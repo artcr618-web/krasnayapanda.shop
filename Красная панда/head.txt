@@ -1,0 +1,373 @@
+<!-- Красная панда / Tilda, 2026-11-26: юридическое меню без рывка, на мобиле верхняя плашка 60px -->
+<style>
+html.kp-legal-page #allrecords {
+  padding-left: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html.kp-legal-page #allrecords.t-records {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (max-width: 1199px) {
+  html.kp-legal-page #allrecords {
+    padding-top: 60px !important;
+  }
+
+  html.kp-legal-page .kp-legal-injected {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 60px !important;
+    min-height: 60px !important;
+    max-height: 60px !important;
+    z-index: 100002 !important;
+  }
+
+  html.kp-legal-page .kp-legal-injected .t830,
+  html.kp-legal-page .kp-legal-injected .t830__panel,
+  html.kp-legal-page .kp-legal-injected .t830__menu__content {
+    height: 60px !important;
+    min-height: 60px !important;
+    max-height: 60px !important;
+  }
+
+  html.kp-legal-page .kp-legal-injected .t830__panel {
+    position: relative !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 60px !important;
+    min-height: 60px !important;
+    max-height: 60px !important;
+    box-sizing: border-box !important;
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #e5e5e5 !important;
+    transform: none !important;
+  }
+
+  html.kp-legal-page .kp-legal-injected .t830__burger.t830__burger_mobile {
+    top: 20px !important;
+    left: 20px !important;
+    right: auto !important;
+    margin-left: 0 !important;
+    transform: none !important;
+  }
+
+  html.kp-legal-page #allrecords > .r:first-child:not(.kp-legal-injected):has(.t588__title, .t-title, h1, h2),
+  html.kp-legal-page .kp-legal-injected + .r:has(.t588__title, .t-title, h1, h2) {
+    padding-top: 24px !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  html.kp-legal-page #allrecords {
+    padding-left: 50px !important;
+    padding-top: 0 !important;
+  }
+
+  html.kp-legal-page .kp-legal-injected .t830__panel {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: 50px !important;
+    max-width: 50px !important;
+    height: 100vh !important;
+    transform: none !important;
+  }
+}
+</style>
+<script>
+(function () {
+  'use strict';
+
+  const TARGETS = ['/legal'];
+  const INCLUDE_CHILDREN = true;
+  const SOURCE = '/legal-menu';
+  const MARKER = 'uc-menu-legal';
+  const CACHE = 'kp_legal_menu_cache_v2';
+
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const allowed = TARGETS.indexOf(path) !== -1 || (INCLUDE_CHILDREN && TARGETS.some(function (t) {
+    return path.indexOf(t + '/') === 0;
+  }));
+  if (!allowed) return;
+
+  const root = document.documentElement;
+  root.classList.add('kp-legal-page');
+
+  function absolute(url) {
+    try { return new URL(url, location.href).href; } catch (e) { return url || ''; }
+  }
+
+  function readCache() {
+    try {
+      const data = JSON.parse(localStorage.getItem(CACHE) || 'null');
+      if (!data || typeof data.html !== 'string' || !Array.isArray(data.js)) return null;
+      return data;
+    } catch (e) { return null; }
+  }
+
+  function writeCache(data) {
+    try { localStorage.setItem(CACHE, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function harvest(text) {
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    const rec = doc.querySelector('.' + MARKER + ', [data-record-type="830"]');
+    if (!rec) return null;
+    const data = { html: rec.outerHTML, css: '', js: [], ts: Date.now() };
+    const css = doc.querySelector('link[rel="stylesheet"][href*="tilda-blocks-page"]');
+    if (css) data.css = absolute(css.getAttribute('href'));
+    doc.querySelectorAll('script[src]').forEach(function (s) {
+      const src = s.getAttribute('src') || '';
+      if (/tilda-menu-1\.0|tilda-search-1\.2|tilda-blocks-page\d+\.min\.js/.test(src)) data.js.push(absolute(src));
+    });
+    return data;
+  }
+
+  function refresh() {
+    fetch(SOURCE, { credentials: 'same-origin' })
+      .then(function (response) { return response.text(); })
+      .then(function (text) {
+        const data = harvest(text);
+        if (data) writeCache(data);
+      })
+      .catch(function () {});
+  }
+
+  function getDonor(done) {
+    const cached = readCache();
+    if (cached) {
+      done(cached);
+      refresh();
+      return;
+    }
+    fetch(SOURCE, { credentials: 'same-origin' })
+      .then(function (response) { return response.text(); })
+      .then(function (text) {
+        const data = harvest(text);
+        if (!data) return;
+        writeCache(data);
+        done(data);
+      })
+      .catch(function () {});
+  }
+
+  function addStyle(href, done) {
+    href = absolute(href);
+    let fired = false;
+    const fire = function () {
+      if (fired) return;
+      fired = true;
+      done();
+    };
+    if (!href || !document.head) { fire(); return; }
+    const existing = document.querySelector('link[rel="stylesheet"][href="' + href + '"]');
+    if (existing) {
+      if (existing.sheet) fire();
+      else {
+        existing.addEventListener('load', fire);
+        existing.addEventListener('error', fire);
+      }
+      setTimeout(fire, 1500);
+      return;
+    }
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.onload = fire;
+    link.onerror = fire;
+    document.head.appendChild(link);
+    setTimeout(fire, 1500);
+  }
+
+  function addScript(src, done) {
+    src = absolute(src);
+    if (!src || !document.head) { done(); return; }
+    if (document.querySelector('script[src="' + src + '"]')) { done(); return; }
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = done;
+    script.onerror = done;
+    document.head.appendChild(script);
+  }
+
+  function when(name, done) {
+    if (typeof window[name] === 'function') { done(); return; }
+    if (typeof window.t_onFuncLoad === 'function') { window.t_onFuncLoad(name, done); return; }
+    let tries = 0;
+    const timer = setInterval(function () {
+      if (typeof window[name] === 'function' || ++tries > 60) {
+        clearInterval(timer);
+        done();
+      }
+    }, 100);
+  }
+
+  function insert(data) {
+    const all = document.getElementById('allrecords');
+    if (!all) { setTimeout(function () { insert(data); }, 50); return; }
+    if (all.querySelector('.' + MARKER)) return;
+    const doc = new DOMParser().parseFromString(data.html, 'text/html');
+    const rec = doc.querySelector('.' + MARKER + ', [data-record-type="830"]');
+    if (!rec) return;
+    const clone = rec.cloneNode(true);
+    clone.classList.add('kp-legal-injected');
+    all.insertBefore(clone, all.firstChild);
+    all.classList.add('kp-legal-offset');
+    all.classList.add('t830__allrecords_padd');
+    const id = (clone.id || '').replace(/^rec/, '');
+    let i = 0;
+    function next() {
+      if (i < data.js.length) { addScript(data.js[i++], next); return; }
+      when('t830_init', function () {
+        if (typeof window.t830_init === 'function') window.t830_init(id);
+        if (typeof window.t_menu__highlightActiveLinks === 'function') window.t_menu__highlightActiveLinks('.t830m__list a');
+        if (typeof window.t_search__init === 'function') window.t_search__init();
+      });
+    }
+    next();
+  }
+
+  function start() {
+    getDonor(function (data) {
+      addStyle(data.css, function () { insert(data); });
+    });
+  }
+
+  const boot = readCache();
+  if (boot && boot.css) addStyle(boot.css, function () {});
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else if (typeof window.t_onReady === 'function') {
+    window.t_onReady(start);
+  } else {
+    start();
+  }
+})();
+</script>
+<!-- Красная панда / Tilda, 2026-11-27: верхнее меню Zero Block 960+ липнет, на мобиле скрыто -->
+<style>
+@media (max-width: 959px) {
+  #rec6254510101 {
+    display: none !important;
+  }
+}
+
+@media (min-width: 960px) {
+  #allrecords {
+    overflow: visible !important;
+  }
+
+  #t-header {
+    display: contents !important;
+  }
+
+  #rec6254510101 {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0 !important;
+    z-index: 999 !important;
+  }
+
+  #rec6254510101 .t396__artboard {
+    position: relative !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: 100% !important;
+  }
+}
+</style>
+
+<!-- Красная панда / Tilda, 2026-11-26: скрытие родных виджетов корзины, избранного и кабинета на всех страницах -->
+<style>
+.t706__carticon,
+.t1002__wishlisticon,
+.tlk-userbar,
+.tlk-userbar__popup,
+.tlk-authModal,
+#authModal,
+.tlk-recaptcha,
+.tlk-tooltip,
+.tlk__bubble,
+.tlk-popup,
+.tlk-accordion {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+</style>
+<script>
+(function () {
+  'use strict';
+
+  const SELECTOR = '.t706__carticon, .t1002__wishlisticon, .tlk-userbar, .tlk-userbar__popup, .tlk-authModal, #authModal, .tlk-recaptcha, .tlk-tooltip, .tlk__bubble, .tlk-popup, .tlk-accordion';
+
+  function alreadyHidden(el) {
+    return el.style.getPropertyValue('display') === 'none' &&
+      el.style.getPropertyPriority('display') === 'important' &&
+      el.style.getPropertyValue('visibility') === 'hidden' &&
+      el.style.getPropertyPriority('visibility') === 'important' &&
+      el.style.getPropertyValue('opacity') === '0' &&
+      el.style.getPropertyPriority('opacity') === 'important' &&
+      el.style.getPropertyValue('pointer-events') === 'none' &&
+      el.style.getPropertyPriority('pointer-events') === 'important';
+  }
+
+  function hide(el) {
+    if (!el || el.nodeType !== 1 || !el.style || alreadyHidden(el)) return;
+    el.style.setProperty('display', 'none', 'important');
+    el.style.setProperty('visibility', 'hidden', 'important');
+    el.style.setProperty('opacity', '0', 'important');
+    el.style.setProperty('pointer-events', 'none', 'important');
+  }
+
+  function sweep(root) {
+    if (!root) return;
+    if (root.nodeType === 1 && root.matches && root.matches(SELECTOR)) hide(root);
+    if (root.querySelectorAll) {
+      Array.prototype.forEach.call(root.querySelectorAll(SELECTOR), hide);
+    }
+  }
+
+  function onRecords(records) {
+    records.forEach(function (record) {
+      if (record.type === 'childList') {
+        Array.prototype.forEach.call(record.addedNodes, function (node) {
+          if (node.nodeType === 1) sweep(node);
+        });
+      } else if (record.type === 'attributes' && record.target.nodeType === 1 && record.target.matches && record.target.matches(SELECTOR)) {
+        hide(record.target);
+      }
+    });
+  }
+
+  sweep(document);
+  document.addEventListener('DOMContentLoaded', function () { sweep(document); });
+  window.addEventListener('load', function () { sweep(document); });
+
+  if (typeof MutationObserver === 'function') {
+    const observer = new MutationObserver(onRecords);
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style']
+    });
+  } else {
+    setInterval(function () { sweep(document); }, 500);
+  }
+})();
+</script>
