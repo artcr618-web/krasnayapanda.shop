@@ -1,0 +1,870 @@
+<!-- Красная панда 12: заполняет Zero-карточки корзины данными штатной ST100 (uc-kp-bk-*), повторяет блок карточки на каждую позицию вместе с её анимацией появления; состав, количество, скидки, избранное и оформление остаются штатными. -->
+<script>
+(function () {
+  'use strict';
+  const CARD_GAP = 24;
+  const CARD_ANIMATION_STAGGER = 0;
+  const VERSION = 13;
+  if (window.kpCartCards && window.kpCartCards.version === VERSION) { window.kpCartCards.refresh(); return; }
+  if (window.kpCartCards && typeof window.kpCartCards.stop === 'function') window.kpCartCards.stop();
+
+  const ROOT = '.uc-kp-cart-products';
+  const NAMES = {
+    card: 'uc-kp-bk-card', summary: 'uc-kp-bk-summary', photo: 'uc-kp-bk-photo', title: 'uc-kp-bk-title',
+    info: 'kp-product-sku', price: 'uc-kp-bk-price', oldsep: 'uc-kp-bk-oldsep', oldprice: 'uc-kp-bk-oldprice',
+    minus: 'uc-kp-bk-qty-minus', qty: 'uc-kp-bk-qty', plus: 'uc-kp-bk-qty-plus', fav: 'uc-kp-bk-fav',
+    share: 'uc-kp-bk-share', del: 'uc-kp-bk-del', sumCount: 'uc-kp-bk-sum-count', sumTotal: 'uc-kp-bk-sum-total',
+    sumDiscount: 'uc-kp-bk-sum-discount', sumPercent: 'uc-kp-bk-sum-percent', sumFinal: 'uc-kp-bk-sum-final',
+    checkout: 'uc-kp-bk-checkout', discountLabel: 'uc-kp-bk-sum-discount-label'
+  };
+  const HOOKS = ['tcart__saveLocalObj', 'tcart__reDrawTotal', 'tcart__reDrawProducts', 'tcart__applyLoadedDiscountsToCart'];
+  const CLONE = 'data-kp-card-clone';
+  const COLUMN = 'data-kp-card-column';
+  const ANIM_PREPARE = 't_animate__setCustomAnimSettings';
+  const ANIM_START = 't_animate__startElementAnimation';
+  const ANIM_STATE = 'data-kp-anim';
+  const ANIM_PROPS = ['transform', 'transition', 'transition-duration', 'transition-delay', 'opacity'];
+  const anim = { visibility: null, watchers: new Map(), timers: [] };
+  const state = { list: [], shown: 0, ready: false, stopped: false, errors: [], wired: {}, layout: {}, timer: null, layoutTimer: null, poll: null, observer: null, resizeObserver: null };
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const listen = controller ? { signal: controller.signal } : false;
+
+  function sel(name) { return '.' + name + (/^uc-/.test(name) ? ', .' + name.slice(3) : ''); }
+  function find(scope, key) { return Array.from(scope.querySelectorAll(sel(NAMES[key]))); }
+  function own(scope, key) { return find(scope, key).filter(function (el) { return !el.closest('[' + CLONE + ']'); }); }
+  function atomOf(el) { return el.classList.contains('tn-atom') ? el : (el.querySelector('.tn-atom') || el); }
+  function num(value) { const n = parseFloat(value); return isFinite(n) ? n : NaN; }
+  function fail(where, error) {
+    state.errors.push(where + ': ' + (error && error.message ? error.message : String(error)));
+    if (state.errors.length > 8) state.errors.shift();
+  }
+  function call(name) {
+    const fn = window[name];
+    if (typeof fn !== 'function') return false;
+    try { fn.apply(window, Array.prototype.slice.call(arguments, 1)); return true; }
+    catch (error) { fail(name, error); return false; }
+  }
+
+  function money(value) {
+    const cart = window.tcart || {};
+    let n = Number(value);
+    if (!isFinite(n)) n = 0;
+    n = Math.round(n * 100) / 100;
+    let text = cart.currency_dec === '00' ? n.toFixed(2) : String(n);
+    const dot = text.indexOf('.');
+    let whole = dot < 0 ? text : text.slice(0, dot);
+    const fraction = dot < 0 ? '' : text.slice(dot + 1);
+    whole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    text = fraction ? whole + (cart.currency_sep === ',' ? ',' : '.') + fraction : whole;
+    const left = String(cart.currency_txt_l || '').trim();
+    const right = String(cart.currency_txt_r || '').trim();
+    return left ? left + text : (right ? text + ' ' + right : text);
+  }
+
+  function activeProducts() {
+    const list = window.tcart && Array.isArray(window.tcart.products) ? window.tcart.products : [];
+    const result = [];
+    list.forEach(function (product, index) {
+      if (!product || typeof product !== 'object' || !Object.keys(product).length) return;
+      if (product.deleted === 'yes' || !(num(product.quantity) > 0)) return;
+      result.push({ index: index, product: product });
+    });
+    return result;
+  }
+
+  function infoLines(product) {
+    const parts = [];
+    if (Array.isArray(product.options)) {
+      const map = {};
+      const order = [];
+      product.options.forEach(function (option) {
+        if (!option || typeof option !== 'object' || !option.variant) return;
+        const key = option.option ? String(option.option) : '';
+        if (!(key in map)) { map[key] = []; order.push(key); }
+        map[key].push(String(option.variant));
+      });
+      order.forEach(function (key) { parts.push(key ? key + ': ' + map[key].join(', ') : map[key].join(', ')); });
+    }
+    if (product.sku !== undefined && product.sku !== null && String(product.sku) !== '') parts.push('Арт. ' + product.sku);
+    return parts;
+  }
+
+  function linePrices(product) {
+    const amount = num(product.amount);
+    const base = isFinite(amount) ? amount : num(product.price) * num(product.quantity);
+    const discounted = num(product.amount_withdiscount);
+    if (isFinite(discounted) && discounted >= 0 && discounted < base - 0.004) return { price: discounted, old: base };
+    return { price: isFinite(base) ? base : 0, old: null };
+  }
+
+  function totals() {
+    const cart = window.tcart || {};
+    const prod = isFinite(num(cart.prodamount)) ? num(cart.prodamount) : 0;
+    const promo = num(cart.prodamount_discountsum);
+    let final = prod;
+    if (promo > 0 && isFinite(num(cart.prodamount_withdiscount))) final = num(cart.prodamount_withdiscount);
+    else if (cart.dyndiscount && isFinite(num(cart.prodamount_withdyndiscount))) final = num(cart.prodamount_withdyndiscount);
+    const discount = Math.max(0, Math.round((prod - final) * 100) / 100);
+    return { count: isFinite(num(cart.total)) ? num(cart.total) : 0, prod: prod, final: final, discount: discount };
+  }
+
+  function loyaltyPercent() {
+    if (typeof window.tcart__getLoyaltyDiscount !== 'function') return '';
+    let discount = null;
+    try { discount = window.tcart__getLoyaltyDiscount(); } catch (error) { return ''; }
+    if (!discount) return '';
+    const applied = state.list.some(function (item) {
+      return item.product.discountid !== undefined && item.product.discountid !== null && String(item.product.discountid) === String(discount.id);
+    });
+    if (!applied) return '';
+    const value = discount.rules && discount.rules.value;
+    if (value === undefined || value === null || value === '') return '';
+    return String(value).replace(/%/g, '') + '%';
+  }
+
+  function writeText(atom, value) {
+    const walker = document.createTreeWalker(atom, window.NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let node;
+    while ((node = walker.nextNode())) nodes.push(node);
+    const first = nodes.filter(function (text) { return text.data.trim(); })[0] || nodes[0];
+    if (!first) { if (atom.textContent !== value) atom.textContent = value; return; }
+    nodes.forEach(function (text) { const next = text === first ? value : ''; if (text.data !== next) text.data = next; });
+  }
+  function setText(scope, key, value) {
+    find(scope, key).forEach(function (el) { writeText(atomOf(el), value); });
+  }
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function textHost(atom) {
+    let node = atom;
+    while (node.children.length === 1 && !Array.prototype.some.call(node.childNodes, function (child) { return child.nodeType === 3 && child.data.trim(); })) node = node.children[0];
+    return node;
+  }
+  function setLines(scope, key, lines) {
+    const html = lines.map(escapeHtml).join('<br>');
+    find(scope, key).forEach(function (el) { const host = textHost(atomOf(el)); if (host.innerHTML !== html) host.innerHTML = html; });
+  }
+  function setVisible(scope, key, visible) {
+    find(scope, key).forEach(function (el) { showNode(el, visible); });
+  }
+  function showNode(el, visible) { el.style.visibility = visible ? '' : 'hidden'; el.setAttribute('aria-hidden', visible ? 'false' : 'true'); }
+  function setPhoto(scope, product) {
+    const src = product && typeof product.img === 'string' ? product.img.trim() : '';
+    const safe = src.replace(/[\s"'()\\]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'); });
+    find(scope, 'photo').forEach(function (el) {
+      const img = el.querySelector('img');
+      if (img) {
+        if (src) { img.removeAttribute('srcset'); img.removeAttribute('data-original'); if (img.getAttribute('src') !== src) img.setAttribute('src', src); img.alt = product && product.name ? String(product.name) : ''; }
+        else img.removeAttribute('src');
+      } else {
+        const atom = atomOf(el);
+        atom.style.backgroundImage = safe ? 'url("' + safe + '")' : '';
+        if (safe) { atom.style.backgroundSize = 'cover'; atom.style.backgroundPosition = 'center'; atom.style.backgroundRepeat = 'no-repeat'; }
+      }
+    });
+  }
+  function prepareAction(scope, key, enabled, label) {
+    find(scope, key).forEach(function (el) {
+      el.setAttribute('data-kp-action', key);
+      if (enabled) { el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', label); el.style.cursor = 'pointer'; el.style.pointerEvents = ''; el.classList.remove('kp-bk-disabled'); el.removeAttribute('aria-disabled'); }
+      else { el.classList.add('kp-bk-disabled'); el.setAttribute('aria-disabled', 'true'); el.style.pointerEvents = 'none'; el.style.cursor = ''; }
+    });
+  }
+
+  function favoritesReady() {
+    return !!(document.querySelector('.t1002') && window.twishlist && Array.isArray(window.twishlist.products)
+      && typeof window.twishlist__checkIfInWishlist === 'function' && typeof window.twishlist__addProduct === 'function'
+      && typeof window.twishlist__updateTotalProductsObj === 'function' && typeof window.twishlist__saveLocalObj === 'function');
+  }
+  function inFavorites(product) {
+    if (!favoritesReady()) return false;
+    try { return !!window.twishlist__checkIfInWishlist(product).flag; } catch (error) { fail('twishlist__checkIfInWishlist', error); return false; }
+  }
+  function shareReady() { return !!((navigator.share) || (navigator.clipboard && navigator.clipboard.writeText)); }
+  function productUrl(product) {
+    if (!product || typeof product.url !== 'string' || !product.url.trim()) return '';
+    try { const url = new URL(product.url.trim(), location.href); return /^https?:$/.test(url.protocol) ? url.href : ''; } catch (error) { return ''; }
+  }
+
+  function renderCard(scope, entry) {
+    const product = entry ? entry.product : null;
+    const url = productUrl(product);
+    const oneProduct = window.tcart_oneproduct === 'y';
+    if (product) {
+      const prices = linePrices(product);
+      setText(scope, 'title', String(product.name || ''));
+      setLines(scope, 'info', infoLines(product));
+      setText(scope, 'price', money(prices.price));
+      setText(scope, 'oldprice', prices.old === null ? '' : money(prices.old));
+      setVisible(scope, 'oldprice', prices.old !== null);
+      setVisible(scope, 'oldsep', prices.old !== null);
+      setText(scope, 'qty', String(num(product.quantity)));
+      setPhoto(scope, product);
+      find(scope, 'fav').forEach(function (el) { const on = inFavorites(product); el.classList.toggle('kp-bk-fav_active', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    setVisible(scope, 'minus', !!product && !oneProduct);
+    setVisible(scope, 'plus', !!product && !oneProduct);
+    prepareAction(scope, 'minus', !!product && !oneProduct, 'Уменьшить количество');
+    prepareAction(scope, 'plus', !!product && !oneProduct, 'Увеличить количество');
+    prepareAction(scope, 'del', !!product, 'Удалить из корзины');
+    prepareAction(scope, 'photo', !!url, 'Открыть товар');
+    prepareAction(scope, 'title', !!url, 'Открыть товар');
+    setVisible(scope, 'fav', !!product && favoritesReady());
+    prepareAction(scope, 'fav', !!product && favoritesReady(), 'Избранное');
+    setVisible(scope, 'share', !!product && !!url && shareReady());
+    prepareAction(scope, 'share', !!product && !!url && shareReady(), 'Поделиться');
+    return { quantity: !!product && !oneProduct, remove: !!product, open: !!url, favorites: !!product && favoritesReady(), share: !!product && !!url && shareReady() };
+  }
+
+  function renderSummary(root, list) {
+    const sums = totals();
+    const percent = sums.discount > 0 ? loyaltyPercent() : '';
+    setText(root, 'sumCount', String(sums.count));
+    setText(root, 'sumTotal', money(sums.prod));
+    setText(root, 'sumDiscount', sums.discount > 0 ? '-' + money(sums.discount) : money(0));
+    setText(root, 'sumPercent', percent);
+    setText(root, 'sumFinal', money(sums.final));
+    setVisible(root, 'discountLabel', sums.discount > 0);
+    if (!(sums.discount > 0)) { setVisible(root, 'sumDiscount', !find(root, 'discountLabel').length); setVisible(root, 'sumPercent', false); }
+    else { setVisible(root, 'sumDiscount', true); setVisible(root, 'sumPercent', !!percent); }
+    const checkoutReady = list.length > 0 && (typeof window.tcart__openCartFullscreen === 'function' || typeof window.tcart__openCart === 'function');
+    prepareAction(root, 'checkout', checkoutReady, 'Перейти к оформлению');
+    find(root, 'checkout').forEach(function (el) { el.style.opacity = checkoutReady ? '' : '0.5'; });
+    return checkoutReady;
+  }
+
+  function templateOf(root) {
+    const groups = own(root, 'card');
+    return groups.length ? groups[0] : null;
+  }
+  function recordMode(root) {
+    return !!(root.classList.contains('t-rec') && templateOf(root) && !own(root, 'sumTotal').length && !own(root, 'checkout').length);
+  }
+  function clonesOf(root) {
+    if (recordMode(root)) return Array.from(document.querySelectorAll('[' + CLONE + '][data-kp-clone-of="' + (root.id || 'root') + '"]'));
+    return Array.from(root.querySelectorAll('[' + CLONE + ']'));
+  }
+  function syncRecordClones(root, needed) {
+    const clones = clonesOf(root);
+    while (clones.length > needed) clones.pop().remove();
+    while (clones.length < needed) {
+      const clone = root.cloneNode(true);
+      clone.querySelectorAll('style, script').forEach(function (node) { node.remove(); });
+      clone.classList.remove('uc-kp-cart-products', 'kp-cart-products');
+      clone.removeAttribute('data-kp-cards-bound');
+      clone.setAttribute(CLONE, '1');
+      clone.setAttribute('data-kp-clone-of', root.id || 'root');
+      clone.querySelectorAll('[' + CLONE + ']').forEach(function (node) { node.remove(); });
+      clone.querySelectorAll('[data-kp-card-index]').forEach(function (node) { node.removeAttribute('data-kp-card-index'); });
+      clone.setAttribute('data-kp-card-index', String(clones.length + 1));
+      (clones.length ? clones[clones.length - 1] : root).after(clone);
+      armAnimation(clone, root);
+      clones.push(clone);
+    }
+    return clones;
+  }
+  const PAIRS = '.t396__artboard, .t396__carrier, .t396__filter, .tn-elem, .tn-group, .tn-molecule';
+  function mirrorRecord(root, clone) {
+    const sources = [root].concat(Array.from(root.querySelectorAll(PAIRS)));
+    const targets = [clone].concat(Array.from(clone.querySelectorAll(PAIRS)));
+    if (sources.length !== targets.length) return false;
+    sources.forEach(function (source, index) {
+      const target = targets[index];
+      const css = source.getAttribute('style') || '';
+      if ((target.getAttribute('style') || '') === css) return;
+      const kept = keepAnimStyles(target);
+      if (css) target.setAttribute('style', css); else target.removeAttribute('style');
+      restoreAnimStyles(target, kept);
+    });
+    return true;
+  }
+
+  function syncClones(root, template, needed) {
+    const clones = clonesOf(root);
+    while (clones.length > needed) clones.pop().remove();
+    while (clones.length < needed) {
+      const clone = template.cloneNode(true);
+      clone.setAttribute(CLONE, '1');
+      clone.setAttribute('data-kp-card-index', String(clones.length + 1));
+      (clones.length ? clones[clones.length - 1] : template).after(clone);
+      armAnimation(clone, template);
+      clones.push(clone);
+    }
+    return clones;
+  }
+
+  function animKey(el) { return el.getAttribute('data-group-id') || el.getAttribute('data-elem-id') || ''; }
+  function animatedNodes(scope) {
+    const list = Array.from(scope.querySelectorAll('[data-animate-style]'));
+    if (scope.hasAttribute('data-animate-style')) list.unshift(scope);
+    return list;
+  }
+  function originalFor(el, index, source) {
+    const nodes = animatedNodes(source);
+    const key = animKey(el);
+    if (key) { const hit = nodes.filter(function (node) { return animKey(node) === key; })[0]; if (hit) return hit; }
+    return nodes[index] || null;
+  }
+  function animState(el) { return el.getAttribute(ANIM_STATE); }
+  function stateOf(original) {
+    if (!original.isConnected || !original.classList.contains('t-animate')) return 'shown';
+    return original.classList.contains('t-animate_started') ? 'started' : 'waiting';
+  }
+  function showPlain(el) { el.classList.remove('t-animate', 't-animate_wait', 't-animate_started'); el.setAttribute(ANIM_STATE, 'done'); }
+  function inViewport(el) {
+    const rect = el.getBoundingClientRect();
+    const height = window.innerHeight || document.documentElement.clientHeight;
+    const width = window.innerWidth || document.documentElement.clientWidth;
+    return rect.bottom > 0 && rect.right > 0 && rect.top < height && rect.left < width;
+  }
+  function play(el) {
+    if (animState(el) !== 'pending' || !el.isConnected) return;
+    el.setAttribute(ANIM_STATE, 'playing');
+    el.classList.remove('t-animate_wait');
+    el.classList.add('t-animate');
+    const card = el.closest('[data-kp-card-index]');
+    const index = card ? parseInt(card.getAttribute('data-kp-card-index'), 10) || 0 : 0;
+    const top = el.getBoundingClientRect().top + window.pageYOffset;
+    try {
+      if (typeof window[ANIM_PREPARE] === 'function') window[ANIM_PREPARE](el, top, window.pageYOffset + window.innerHeight);
+      if (CARD_ANIMATION_STAGGER > 0 && index > 0) el.style.transitionDelay = ((parseFloat(el.getAttribute('data-animate-delay')) || 0) + index * CARD_ANIMATION_STAGGER).toFixed(2) + 's';
+      if (typeof window[ANIM_START] === 'function') window[ANIM_START](el, true); else el.classList.add('t-animate_started');
+    } catch (error) { fail('animation', error); el.classList.add('t-animate_started'); }
+    const settle = function () { el.removeEventListener('transitionend', settle); if (animState(el) === 'playing') el.setAttribute(ANIM_STATE, 'done'); };
+    el.addEventListener('transitionend', settle);
+    anim.timers.push(window.setTimeout(settle, 4000));
+  }
+  function playWhenVisible(el) {
+    if (animState(el) !== 'pending') return;
+    if (inViewport(el) || typeof window.IntersectionObserver !== 'function') { play(el); return; }
+    el.classList.add('t-animate_wait');
+    if (!anim.visibility) {
+      anim.visibility = new window.IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) { if (entry.isIntersecting) { anim.visibility.unobserve(entry.target); play(entry.target); } });
+      });
+    }
+    anim.visibility.observe(el);
+  }
+  function applyFollow(el, original) {
+    const s = stateOf(original);
+    if (s === 'waiting') return false;
+    if (s === 'shown') showPlain(el); else playWhenVisible(el);
+    return true;
+  }
+  function follow(el, original) {
+    if (applyFollow(el, original)) return;
+    let watcher = anim.watchers.get(original);
+    if (!watcher) {
+      const pending = new Set();
+      watcher = new MutationObserver(function () {
+        if (stateOf(original) === 'waiting') return;
+        pending.forEach(function (node) { if (animState(node) === 'pending') applyFollow(node, original); });
+        pending.clear();
+        watcher.disconnect();
+        anim.watchers.delete(original);
+      });
+      watcher.pending = pending;
+      watcher.observe(original, { attributes: true, attributeFilter: ['class'] });
+      anim.watchers.set(original, watcher);
+    }
+    watcher.pending.add(el);
+    anim.timers.push(window.setTimeout(function () {
+      if (animState(el) === 'pending' && el.isConnected && stateOf(original) === 'waiting' && getComputedStyle(original).opacity !== '0') showPlain(el);
+    }, 8000));
+  }
+  function armAnimation(clone, source) {
+    animatedNodes(clone).forEach(function (el, index) {
+      el.setAttribute('observer-ready', 'true');
+      el.setAttribute('data-observer-ready', 'true');
+      el.classList.remove('t-animate_started', 't-animate_wait');
+      ANIM_PROPS.forEach(function (prop) { el.style.removeProperty(prop); });
+      el.setAttribute(ANIM_STATE, 'pending');
+      const original = originalFor(el, index, source);
+      if (original) { el.classList.add('t-animate'); follow(el, original); } else showPlain(el);
+    });
+  }
+  function keepAnimStyles(target) {
+    const s = animState(target);
+    if (s !== 'pending' && s !== 'playing') return null;
+    return ANIM_PROPS.map(function (prop) { return [prop, target.style.getPropertyValue(prop), target.style.getPropertyPriority(prop)]; });
+  }
+  function restoreAnimStyles(target, kept) {
+    if (!kept) return;
+    kept.forEach(function (item) { if (item[1]) target.style.setProperty(item[0], item[1], item[2]); else target.style.removeProperty(item[0]); });
+  }
+  function stopAnimation() {
+    anim.watchers.forEach(function (watcher) { watcher.disconnect(); });
+    anim.watchers.clear();
+    if (anim.visibility) anim.visibility.disconnect();
+    anim.visibility = null;
+    anim.timers.forEach(function (t) { window.clearTimeout(t); });
+    anim.timers = [];
+  }
+
+  function resolutionKey(artboard, field) {
+    const recid = artboard && artboard.getAttribute('data-artboard-recid');
+    const info = recid && window.tn ? window.tn['ab' + recid] : null;
+    if (!info || info.curResolution === undefined) return null;
+    return info.curResolution === info.curResolution_max ? 'data-group-' + field + '-value' : 'data-group-' + field + '-res-' + info.curResolution + '-value';
+  }
+  function layoutMode(template) {
+    if (!template || !template.parentElement) return 'none';
+    if (getComputedStyle(template).position === 'absolute') return 'absolute';
+    const parent = getComputedStyle(template.parentElement);
+    if (!/flex/.test(parent.display)) return 'flow-block';
+    return /^row/.test(parent.flexDirection || '') ? 'flow-row' : 'flow-column';
+  }
+  function gapOf(parentStyle) {
+    const value = parseFloat(parentStyle.rowGap || parentStyle.gap);
+    return isFinite(value) ? value : 0;
+  }
+  function columnOf(template) {
+    const parent = template && template.parentElement;
+    return parent && parent.hasAttribute(COLUMN) ? parent : null;
+  }
+  function ensureColumn(template) {
+    if (!template || !template.parentElement || columnOf(template)) return columnOf(template);
+    if (layoutMode(template) !== 'flow-row') return null;
+    const parent = template.parentElement;
+    const computed = getComputedStyle(template);
+    const column = document.createElement('div');
+    column.setAttribute(COLUMN, '1');
+    column.className = 'kp-bk-column';
+    column.style.display = 'flex';
+    column.style.flexDirection = 'column';
+    column.style.rowGap = CARD_GAP + 'px';
+    column.style.position = 'relative';
+    column.style.boxSizing = 'border-box';
+    ['flexGrow', 'flexShrink', 'flexBasis', 'alignSelf', 'order'].forEach(function (key) { if (computed[key]) column.style[key] = computed[key]; });
+    template.setAttribute('data-kp-orig-width', template.style.width || '');
+    template.setAttribute('data-kp-orig-flex', template.style.flex || '');
+    template.setAttribute('data-kp-orig-position', template.style.position || '');
+    parent.insertBefore(column, template);
+    column.appendChild(template);
+    syncColumn(template, column);
+    return column;
+  }
+  function syncColumn(template, column) {
+    const width = template.style.width;
+    if (width && width !== '100%') { column.style.width = width; template.setAttribute('data-kp-orig-width', width); template.style.width = '100%'; }
+    template.style.flex = '0 0 auto';
+    template.style.position = 'relative';
+  }
+  function releaseColumn(template) {
+    const column = columnOf(template);
+    if (!column) return;
+    column.parentNode.insertBefore(template, column);
+    column.remove();
+    template.style.width = template.getAttribute('data-kp-orig-width') || '';
+    template.style.flex = template.getAttribute('data-kp-orig-flex') || '';
+    template.style.position = template.getAttribute('data-kp-orig-position') || '';
+    ['data-kp-orig-width', 'data-kp-orig-flex', 'data-kp-orig-position'].forEach(function (name) { template.removeAttribute(name); });
+  }
+  const MIRROR = ['position', 'top', 'left', 'right', 'bottom', 'width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'transform', 'display', 'zIndex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf', 'order'];
+  function mirrorGeometry(template, clone) {
+    const sources = template.querySelectorAll('.tn-elem, .tn-group');
+    const targets = clone.querySelectorAll('.tn-elem, .tn-group');
+    if (!sources.length || sources.length !== targets.length) return false;
+    sources.forEach(function (source, index) {
+      const target = targets[index];
+      const computed = getComputedStyle(source);
+      const text = source.getAttribute('data-elem-type') === 'text';
+      MIRROR.forEach(function (prop) {
+        if (text && (prop === 'height' || prop === 'minHeight')) return;
+        if (prop === 'transform' && (animState(target) === 'pending' || animState(target) === 'playing')) return;
+        const value = computed[prop];
+        if (value !== undefined && value !== '' && target.style[prop] !== value) target.style[prop] = value;
+      });
+    });
+    return true;
+  }
+  function containersOf(template, artboard) {
+    const list = [];
+    for (let node = template.parentElement; node; node = node.parentElement) {
+      if (node === artboard) break;
+      if (node.classList.contains('tn-group')) list.push(node);
+    }
+    return list;
+  }
+
+  function fitRecordHeight(clone) {
+    const artboard = clone.querySelector('.t396__artboard');
+    if (!artboard || artboard.getAttribute('data-artboard-heightmode') !== 'hug') return null;
+    let height = 0;
+    if (artboard.classList.contains('t396__artboard-flex')) {
+      const keep = artboard.style.height;
+      artboard.style.height = 'auto';
+      height = artboard.offsetHeight;
+      artboard.style.height = keep;
+    } else {
+      Array.prototype.forEach.call(artboard.querySelectorAll(':scope > .tn-group, :scope > .tn-elem'), function (node) {
+        const axis = node.getAttribute('data-group-axisy-value') || node.getAttribute('data-field-axisy-value') || node.getAttribute('data-group-axisy') || 'top';
+        const units = node.getAttribute('data-group-topunits-value') || node.getAttribute('data-field-topunits-value') || node.getAttribute('data-group-topunits') || 'px';
+        const heightUnits = node.getAttribute('data-group-heightunits-value') || node.getAttribute('data-field-heightunits-value') || 'px';
+        if (axis === 'bottom' || axis === 'center' || units === '%' || heightUnits === '%') return;
+        height = Math.max(height, node.offsetTop + node.offsetHeight);
+      });
+    }
+    if (!(height > 0)) return null;
+    const value = Math.round(height) + 'px';
+    [artboard].concat(Array.from(artboard.querySelectorAll(':scope > .t396__carrier, :scope > .t396__filter'))).forEach(function (layer) { if (layer.style.height !== value) layer.style.height = value; });
+    return Math.round(height);
+  }
+  function layoutRecord(root, template) {
+    const clones = clonesOf(root);
+    const artboard = root.querySelector('.t396__artboard');
+    const result = { mode: 'record', column: false, overlap: false, squeezed: false, mirrored: true, cards: clones.length + 1, step: 0, gap: 0, blocked: '', heights: [artboard ? Math.round(artboard.getBoundingClientRect().height) : 0] };
+    clones.forEach(function (clone, k) {
+      if (!mirrorRecord(root, clone)) result.mirrored = false;
+      clone.setAttribute('data-kp-card-index', String(k + 1));
+      renderCard(clone, state.list[k + 1] || null);
+      const fitted = fitRecordHeight(clone);
+      const cloneArtboard = clone.querySelector('.t396__artboard');
+      result.heights.push(fitted !== null ? fitted : (cloneArtboard ? Math.round(cloneArtboard.getBoundingClientRect().height) : 0));
+    });
+    state.layout = result;
+  }
+
+  function layoutRoot(root) {
+    const template = templateOf(root);
+    if (template && recordMode(root)) { layoutRecord(root, template); return; }
+    const clones = template ? clonesOf(root) : [];
+    const artboard = template ? template.closest('.t396__artboard') : null;
+    const column = template ? columnOf(template) : null;
+    if (column) syncColumn(template, column);
+    const mode = layoutMode(template);
+    const layers = artboard ? [artboard].concat(Array.from(artboard.querySelectorAll(':scope > .t396__carrier, :scope > .t396__filter'))) : [];
+    const groups = template && artboard ? containersOf(template, artboard) : [];
+    const hug = !!artboard && artboard.getAttribute('data-artboard-heightmode') === 'hug' && typeof window.t396__updateAutoHeight === 'function';
+    const result = { mode: mode, column: !!column, overlap: false, squeezed: false, mirrored: true, cards: template ? clones.length + 1 : 0, step: 0, gap: 0, blocked: mode === 'flow-row' && state.list.length > 1 ? 'row' : '' };
+    if (!template) { if (!state.layout.mode) state.layout = result; return; }
+    groups.concat(layers).forEach(function (node) { node.style.minHeight = ''; });
+    clones.forEach(function (clone) {
+      clone.style.marginTop = '';
+      if (column) { clone.style.width = template.style.width; clone.style.flex = '0 0 auto'; clone.style.position = 'relative'; }
+      if (!mirrorGeometry(template, clone)) result.mirrored = false;
+    });
+    if (!clones.length) { if (hug) call('t396__updateAutoHeight', artboard); state.layout = result; return; }
+    clones.forEach(function (clone) { clone.style.display = 'none'; });
+    const templateRect = template.getBoundingClientRect();
+    const naturals = groups.concat(layers).map(function (node) { return node.getBoundingClientRect().height; });
+    clones.forEach(function (clone) { clone.style.display = ''; });
+    const zoom = template.offsetHeight > 0 && templateRect.height > 0 ? templateRect.height / template.offsetHeight : 1;
+    let gapCss = CARD_GAP * zoom;
+    if (mode === 'absolute') {
+      const baseTop = num(template.style.top);
+      const step = template.offsetHeight + CARD_GAP;
+      result.step = step;
+      if (isFinite(baseTop) && step > CARD_GAP) {
+        const units = template.getAttribute('data-group-topunits');
+        const axis = template.getAttribute('data-group-axisy');
+        const key = (!units || units === 'px') && (!axis || axis === 'top') ? resolutionKey(artboard, 'top') : null;
+        clones.forEach(function (clone, k) {
+          const top = baseTop + (k + 1) * step;
+          clone.style.top = top.toFixed(1) + 'px';
+          if (key) clone.setAttribute(key, String(Math.round(top * 10) / 10));
+        });
+      }
+    } else if (mode === 'flow-column') {
+      gapCss = gapOf(getComputedStyle(template.parentElement));
+    } else if (mode === 'flow-block') {
+      clones.forEach(function (clone) { clone.style.marginTop = CARD_GAP + 'px'; });
+    }
+    result.gap = Math.round(gapCss);
+    const added = clones.length * (templateRect.height + gapCss);
+    groups.concat(layers).forEach(function (node, index) {
+      if (hug && layers.indexOf(node) >= 0) return;
+      if (naturals[index] > 0 && added > 0) node.style.minHeight = Math.ceil(naturals[index] + added) + 'px';
+    });
+    if (hug) call('t396__updateAutoHeight', artboard);
+    let previous = template.getBoundingClientRect();
+    clones.forEach(function (clone) {
+      const rect = clone.getBoundingClientRect();
+      if (rect.height && rect.top < previous.bottom - 1) result.overlap = true;
+      if (templateRect.height && rect.height && rect.height < templateRect.height - 1) result.squeezed = true;
+      previous = rect;
+    });
+    state.layout = result;
+  }
+  function layoutAll() {
+    state.layout = {};
+    Array.from(document.querySelectorAll(ROOT)).forEach(function (root) { try { layoutRoot(root); } catch (error) { fail('layout', error); } });
+  }
+  function scheduleLayout() {
+    if (state.layoutTimer !== null) return;
+    state.layoutTimer = window.setTimeout(function () { state.layoutTimer = null; layoutAll(); }, 40);
+  }
+
+  function renderRoot(root, list) {
+    const template = templateOf(root);
+    const wired = {};
+    let shown = 0;
+    if (!template) {
+      const hasCardFields = own(root, 'title').length || own(root, 'photo').length;
+      Object.assign(wired, renderCard(root, list[0] || null));
+      shown = hasCardFields ? Math.min(1, list.length) : 0;
+    } else if (recordMode(root)) {
+      showNode(template, list.length > 0);
+      template.setAttribute('data-kp-card-index', '0');
+      Object.assign(wired, renderCard(template, list[0] || null));
+      const clones = syncRecordClones(root, Math.max(0, list.length - 1));
+      clones.forEach(function (clone, k) { clone.setAttribute('data-kp-card-index', String(k + 1)); renderCard(clone, list[k + 1] || null); });
+      shown = list.length ? clones.length + 1 : 0;
+    } else {
+      showNode(template, list.length > 0);
+      if (list.length > 1) ensureColumn(template);
+      const repeatable = layoutMode(template) !== 'flow-row';
+      const clones = syncClones(root, template, repeatable ? Math.max(0, list.length - 1) : 0);
+      [template].concat(clones).forEach(function (card, index) {
+        card.setAttribute('data-kp-card-index', String(index));
+        const actions = renderCard(card, list[index] || null);
+        if (index === 0) Object.assign(wired, actions);
+      });
+      shown = list.length ? clones.length + 1 : 0;
+    }
+    const checkout = renderSummary(root, list);
+    if (template || shown) { state.wired = Object.assign({}, state.wired, wired); }
+    if (own(root, 'checkout').length) state.wired.checkout = checkout;
+    return shown;
+  }
+
+  function render() {
+    const roots = Array.from(document.querySelectorAll(ROOT));
+    state.ready = !!(window.tcart && Array.isArray(window.tcart.products));
+    state.list = state.ready ? activeProducts() : [];
+    let shown = 0;
+    roots.forEach(function (root) { try { shown = Math.max(shown, renderRoot(root, state.list)); } catch (error) { fail('render', error); } });
+    state.shown = shown;
+    layoutAll();
+    attachLayoutListeners();
+    [400, 1500].forEach(function (ms) { window.setTimeout(function () { if (!state.stopped) layoutAll(); }, ms); });
+  }
+  function schedule() {
+    if (state.timer !== null) return;
+    state.timer = window.setTimeout(function () { state.timer = null; render(); }, 30);
+  }
+
+  function attachLayoutListeners() {
+    Array.from(document.querySelectorAll(ROOT)).forEach(function (root) {
+      if (root.getAttribute('data-kp-cards-bound') === '1') return;
+      root.setAttribute('data-kp-cards-bound', '1');
+      ['artBoardResized', 'artBoardRendered', 'zero:height-changed'].forEach(function (name) {
+        root.addEventListener(name, scheduleLayout, listen);
+        root.querySelectorAll('.t396, .t396__artboard').forEach(function (node) { node.addEventListener(name, scheduleLayout, listen); });
+      });
+      const template = templateOf(root);
+      if (template && typeof ResizeObserver === 'function') {
+        if (!state.resizeObserver) state.resizeObserver = new ResizeObserver(scheduleLayout);
+        state.resizeObserver.observe(template);
+      }
+    });
+  }
+
+  function commit() {
+    call('tcart__updateTotalProductsinCartObj');
+    call('tcart__reDrawCartIcon');
+    call('tcart__reDrawTotal');
+    call('tcart__saveLocalObj');
+    call('tcart__reDrawProducts');
+    schedule();
+  }
+  function roundPrice(value) {
+    if (typeof window.tcart__roundPrice === 'function') { try { return window.tcart__roundPrice(value); } catch (error) { fail('tcart__roundPrice', error); } }
+    const n = num(value); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  }
+  function limitMessage() {
+    try { if (typeof window.tcart_dict === 'function') return window.tcart_dict('limitReached'); } catch (error) {}
+    return 'Достигнуто максимальное количество товара в наличии';
+  }
+  function setQuantity(entry, next) {
+    const products = window.tcart && window.tcart.products;
+    if (!products || products[entry.index] !== entry.product) { schedule(); return; }
+    const product = entry.product;
+    if (next <= 0) { products.splice(entry.index, 1); commit(); return; }
+    const stock = parseInt(product.inv, 10);
+    if (stock > 0 && next > stock) {
+      if (num(product.quantity) >= stock) { window.alert(limitMessage()); return; }
+      next = stock;
+      window.alert(limitMessage());
+    }
+    product.quantity = next;
+    product.amount = roundPrice(num(product.price) * next);
+    commit();
+  }
+  function toggleFavorite(product) {
+    if (!favoritesReady()) return;
+    try {
+      if (typeof window.twishlist__syncProductsObject__LStoObj === 'function') window.twishlist__syncProductsObject__LStoObj();
+      const found = window.twishlist__checkIfInWishlist(product);
+      if (found.flag && found.id !== '' && window.twishlist.products[found.id]) {
+        window.twishlist.products.splice(found.id, 1);
+        window.twishlist__updateTotalProductsObj();
+        call('twishlist__reDrawCartIcon');
+        window.twishlist__saveLocalObj();
+        document.body.dispatchEvent(new Event('twishlist_addbtn'));
+      } else {
+        const copy = Object.assign({}, product);
+        ['quantity', 'amount', 'ts', 'deleted', 'discountid', 'amount_withdiscount', 'price_withdiscount'].forEach(function (key) { delete copy[key]; });
+        window.twishlist__addProduct(copy);
+      }
+    } catch (error) { fail('favorites', error); }
+    schedule();
+  }
+  function share(product) {
+    const url = productUrl(product);
+    if (!url) return;
+    const data = { title: String(product.name || ''), url: url };
+    if (navigator.share) { try { Promise.resolve(navigator.share(data)).catch(function () {}); } catch (error) {} return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      Promise.resolve(navigator.clipboard.writeText(url)).then(function () { call('tcart__showBubble', 'Ссылка на товар скопирована'); }).catch(function () {});
+    }
+  }
+  function navigate(url) { window.location.assign(url); }
+  function openCheckout() {
+    if (window.tcart_fullscreen && typeof window.tcart__openCartFullscreen === 'function') { if (call('tcart__openCartFullscreen')) return; }
+    call('tcart__openCart');
+  }
+  function entryFor(el) {
+    const card = el.closest('[data-kp-card-index]');
+    const index = card ? parseInt(card.getAttribute('data-kp-card-index'), 10) : 0;
+    return state.list[isFinite(index) ? index : 0] || null;
+  }
+  function activate(target) {
+    const el = target.closest ? target.closest('[data-kp-action]') : null;
+    if (!el || !el.closest(ROOT + ', [' + CLONE + ']')) return false;
+    if (el.getAttribute('aria-disabled') === 'true') return true;
+    const action = el.getAttribute('data-kp-action');
+    if (action === 'checkout') { if (state.list.length > 0) openCheckout(); return true; }
+    const entry = entryFor(el);
+    if (!entry) return true;
+    if (action === 'plus') setQuantity(entry, num(entry.product.quantity) + 1);
+    else if (action === 'minus') setQuantity(entry, num(entry.product.quantity) - 1);
+    else if (action === 'del') setQuantity(entry, 0);
+    else if (action === 'fav') toggleFavorite(entry.product);
+    else if (action === 'share') share(entry.product);
+    else if (action === 'photo' || action === 'title') { const url = productUrl(entry.product); if (url) api.navigate(url); }
+    return true;
+  }
+  function onClick(event) { if (event.defaultPrevented) return; if (activate(event.target)) event.preventDefault(); }
+  function onKey(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const el = event.target && event.target.closest ? event.target.closest('[data-kp-action]') : null;
+    if (el && activate(el)) event.preventDefault();
+  }
+
+  function wrap(name) {
+    const fn = window[name];
+    if (typeof fn !== 'function' || fn.kpCartCardsWrapped) return;
+    const wrapped = function () { const result = fn.apply(this, arguments); schedule(); return result; };
+    wrapped.kpCartCardsWrapped = true;
+    wrapped.kpCartCardsOriginal = fn;
+    window[name] = wrapped;
+  }
+  function installHooks() { HOOKS.forEach(wrap); }
+  function unwrapHooks() {
+    HOOKS.forEach(function (name) { const fn = window[name]; if (fn && fn.kpCartCardsWrapped && fn.kpCartCardsOriginal) window[name] = fn.kpCartCardsOriginal; });
+  }
+
+  function report() {
+    const roots = Array.from(document.querySelectorAll(ROOT));
+    const lines = ['КРАСНАЯ ПАНДА — КАРТОЧКИ КОРЗИНЫ, код 12 v' + VERSION, 'Блоков ' + ROOT + ': ' + roots.length,
+      'Модель корзины: ' + (state.ready ? 'готова; активных позиций: ' + state.list.length : 'ещё не готова'),
+      'Показано карточек: ' + state.shown + ' из ' + state.list.length,
+      'Раскладка: ' + (state.layout.mode || 'none') + (state.layout.mode === 'record' ? ' (копируется весь блок на каждую позицию, промежуток — отступы блока)' : '') + (state.layout.column ? ' (колонка-обёртка создана скриптом)' : '') + '; шаг: ' + Math.round(state.layout.step || 0) + 'px; промежуток: ' + (state.layout.gap || 0) + 'px; перекрытие: ' + (state.layout.overlap ? 'ДА — нужна правка' : 'нет') + '; сжатие: ' + (state.layout.squeezed ? 'ДА — нужна правка' : 'нет') + '; геометрия копий зеркалится: ' + (state.layout.mirrored === false ? 'НЕТ — структура копии отличается' : 'да') + (state.layout.blocked ? '; контейнер карточки — строка Flex, копии не создаются' : '') + (state.layout.heights ? '; высоты блоков: ' + state.layout.heights.join(' / ') + ' px' : ''),
+      'ST110 (.t1002): ' + document.querySelectorAll('.t1002').length + '; модель избранного: ' + (window.twishlist && Array.isArray(window.twishlist.products) ? 'готова' : 'нет')];
+    roots.forEach(function (root, index) {
+      const record = root.closest('.t-rec');
+      const artboard = root.querySelector('.t396__artboard');
+      const card = templateOf(root);
+      lines.push('', 'БЛОК ' + (index + 1) + ': ' + (record && /^rec\d+$/.test(record.id) ? record.id : 'ID не определён'));
+      Object.keys(NAMES).forEach(function (key) {
+        const nodes = own(root, key);
+        lines.push((nodes.length ? '  ' : '  нет ') + key + ' .' + NAMES[key] + ': ' + nodes.length + (nodes.length ? '; тип: ' + Array.from(new Set(nodes.map(function (el) { const t = el.closest('[data-elem-type]'); return t ? t.getAttribute('data-elem-type') : (el.classList.contains('tn-group') ? 'group' : 'другой'); }))).join(', ') : ''));
+      });
+      if (artboard) lines.push('Артборд: высота ' + Math.round(artboard.getBoundingClientRect().height) + 'px; режим высоты: ' + (artboard.getAttribute('data-artboard-heightmode') || 'фиксированный') + '; valign: ' + (artboard.getAttribute('data-artboard-valign') || 'top') + '; upscale: ' + (artboard.getAttribute('data-artboard-upscale') || 'grid'));
+      if (card) {
+        const style = getComputedStyle(card);
+        lines.push('Группа карточки: высота ' + Math.round(card.getBoundingClientRect().height) + 'px; позиционирование: ' + style.position + '; display: ' + style.display + '; top: ' + (card.style.top || 'не задан') + '; клонов: ' + clonesOf(root).length);
+        const parent = card.parentElement;
+        if (parent) {
+          const ps = getComputedStyle(parent);
+          lines.push('Контейнер карточки: ' + (parent.classList.contains('t396__artboard') ? 'артборд' : (parent.classList.contains('tn-group') ? 'группа' : parent.tagName.toLowerCase())) + '; display: ' + ps.display + '; direction: ' + (ps.flexDirection || '-') + '; gap: ' + (ps.rowGap || ps.gap || '-') + '; высота: ' + Math.round(parent.getBoundingClientRect().height) + 'px; дочерних элементов: ' + parent.children.length);
+        }
+        if (artboard) lines.push('Классы артборда: ' + Array.from(artboard.classList).join(' '));
+      }
+    });
+    const animatedOriginals = roots.reduce(function (acc, root) { return acc.concat(animatedNodes(root).filter(function (el) { return !el.closest('[' + CLONE + ']'); })); }, []);
+    const animatedClones = Array.from(document.querySelectorAll('[' + CLONE + '] [' + ANIM_STATE + '], [' + CLONE + '][' + ANIM_STATE + ']'));
+    const countAnim = function (s) { return animatedClones.filter(function (el) { return animState(el) === s; }).length; };
+    lines.push('', 'Анимация появления: движок ' + (typeof window[ANIM_START] === 'function' ? 'доступен' : 'не найден') + '; анимированных элементов оригинала: ' + animatedOriginals.length
+      + (animatedOriginals.length ? ' (' + animatedOriginals.map(function (el) { return el.getAttribute('data-animate-style') + ' ' + (el.getAttribute('data-animate-duration') || '1') + 'с, задержка ' + (el.getAttribute('data-animate-delay') || '0') + 'с, состояние: ' + stateOf(el); }).join('; ') + ')' : '')
+      + '; в копиях: ожидают ' + countAnim('pending') + ', проигрываются ' + countAnim('playing') + ', завершены ' + countAnim('done') + '; сдвиг задержки: ' + CARD_ANIMATION_STAGGER + 'с');
+    lines.push('Действия: ' + Object.keys(state.wired).map(function (key) { return key + ' — ' + (state.wired[key] ? 'подключено' : 'нет'); }).join('; '));
+    lines.push('Ошибки: ' + (state.errors.length ? state.errors.join(' | ') : 'нет'));
+    lines.push('Названия, цены, ссылки и контакты в отчёт не включены.');
+    return lines.join('\n');
+  }
+  function start() {
+    installHooks();
+    document.addEventListener('click', onClick, listen);
+    document.addEventListener('keydown', onKey, listen);
+    window.addEventListener('storage', function (event) { if (!event.key || event.key === 'tcart' || event.key === 'twishlist') schedule(); }, listen);
+    window.addEventListener('pageshow', schedule, listen);
+    window.addEventListener('resize', scheduleLayout, listen);
+    document.addEventListener('zero:window-width-changed', scheduleLayout, listen);
+    document.body.addEventListener('twishlist_addbtn', schedule, listen);
+    if (typeof window.t_onFuncLoad === 'function') HOOKS.forEach(function (name) { try { window.t_onFuncLoad(name, function () { wrap(name); schedule(); }); } catch (error) {} });
+    let attempts = 0;
+    let cartSeen = false;
+    let favoritesSeen = false;
+    state.poll = window.setInterval(function () {
+      attempts += 1;
+      installHooks();
+      const cartReady = !!(window.tcart && Array.isArray(window.tcart.products));
+      if (cartReady && !cartSeen) { cartSeen = true; render(); }
+      if (cartReady && !favoritesSeen && favoritesReady()) { favoritesSeen = true; render(); }
+      if ((cartSeen && favoritesSeen) || attempts >= 240) { window.clearInterval(state.poll); state.poll = null; if (!cartSeen) render(); }
+    }, 250);
+    if (!document.querySelector(ROOT)) {
+      state.observer = new MutationObserver(function () {
+        if (document.querySelector(ROOT)) { state.observer.disconnect(); state.observer = null; schedule(); }
+      });
+      state.observer.observe(document.documentElement, { childList: true, subtree: true });
+    }
+    render();
+  }
+  function stop() {
+    state.stopped = true;
+    if (controller) controller.abort();
+    [state.timer, state.layoutTimer].forEach(function (t) { if (t !== null) window.clearTimeout(t); });
+    if (state.poll !== null) window.clearInterval(state.poll);
+    if (state.observer) state.observer.disconnect();
+    if (state.resizeObserver) state.resizeObserver.disconnect();
+    state.timer = null; state.layoutTimer = null; state.poll = null; state.observer = null; state.resizeObserver = null;
+    unwrapHooks();
+    stopAnimation();
+    Array.from(document.querySelectorAll('[' + CLONE + ']')).forEach(function (clone) { clone.remove(); });
+    Array.from(document.querySelectorAll(ROOT)).forEach(function (root) {
+      root.removeAttribute('data-kp-cards-bound');
+      const template = templateOf(root);
+      if (template) releaseColumn(template);
+      root.querySelectorAll('.t396__artboard, .t396__carrier, .t396__filter, .tn-group').forEach(function (layer) { layer.style.minHeight = ''; });
+    });
+    if (window.kpCartCards === api) delete window.kpCartCards;
+  }
+
+  const api = {
+    version: VERSION,
+    refresh: function () { installHooks(); render(); },
+    status: function () { return { ready: state.ready, active: state.list.length, shown: state.shown, layout: Object.assign({}, state.layout), wired: Object.assign({}, state.wired), errors: state.errors.slice() }; },
+    report: report,
+    navigate: navigate,
+    stop: stop
+  };
+  window.kpCartCards = api;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();
+</script>
