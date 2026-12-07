@@ -1,0 +1,127 @@
+!-- КОД 7 СЧЁТЧИКИ НА КАСТОМНЫХ ИКОНКАХ КОРЗИНЫ И ИЗБРАННОГО + ССЫЛКИ --
+style id=kp-badges-style
+.kp-cart,
+.kp-fav {
+  overflow visible !important;
+}
+.kp-cart afocus-visible,
+.kp-fav afocus-visible,
+ahas(.kp-cart, .kp-fav)focus-visible {
+  outline 2px solid #333333;
+  outline-offset 3px;
+}
+.kp-badge {
+  position absolute !important;
+  top -6px !important;
+  right -6px !important;
+  display inline-flex !important;
+  align-items center !important;
+  justify-content center !important;
+  min-width 16px !important;
+  height 16px !important;
+  padding 0 4px !important;
+  box-sizing border-box !important;
+  border-radius 999px !important;
+  background #FF0000 !important;
+  color #FFFFFF !important;
+  font-family inherit !important;
+  font-size 10px !important;
+  font-weight 600 !important;
+  line-height 1 !important;
+  font-variant-numeric tabular-nums !important;
+  white-space nowrap !important;
+  z-index 5 !important;
+  pointer-events none !important;
+}
+.kp-badgeempty {
+  display none !important;
+}
+style
+
+script id=kp-badges-script
+(function () {
+  'use strict';
+
+  const ICONS = {
+    'kp-cart' {
+      attr 'data-menu-widgeticon-cart',
+      counter 'js-carticon-counter',
+      label 'Корзина',
+      href 'membersbasket',
+      obj 'tcart',
+      load 'tcart__loadLocalObj',
+      redraw 'tcart__reDrawCartIcon'
+    },
+    'kp-fav' {
+      attr 'data-menu-widgeticon-wishlist',
+      counter 'js-wishlisticon-counter',
+      label 'Избранное',
+      href 'membersfavorites',
+      obj 'twishlist',
+      load 'twishlist__loadLocalObj',
+      redraw 'twishlist__reDrawCartIcon'
+    }
+  };
+
+  function readSavedTotal(key) {
+    try {
+      const n = Number(JSON.parse(localStorage.getItem(key)  '{}').total);
+      return n  0  String(n)  '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function prepare(el, cfg, fallbackText) {
+    el.setAttribute('data-menu-widgeticons-hide', 'yes');
+    el.setAttribute(cfg.attr, 'yes');
+
+    const link = el.closest('a')  el.querySelector('a');
+    if (link) {
+      if (!link.getAttribute('href')) link.setAttribute('href', cfg.href);
+      if (!link.getAttribute('aria-label') && !link.textContent.trim()) {
+        link.setAttribute('aria-label', cfg.label);
+      }
+    }
+
+    let badge = el.querySelector('.' + cfg.counter);
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = cfg.counter + ' kp-badge';
+      if (fallbackText) badge.textContent = fallbackText;
+      el.appendChild(badge);
+    }
+  }
+
+  function refresh(reload) {
+    Object.keys(ICONS).forEach(function (cls) {
+      const cfg = ICONS[cls];
+      const saved = !window[cfg.obj]  readSavedTotal(cfg.obj)  '';
+      document.querySelectorAll('.' + cls).forEach(function (el) { prepare(el, cfg, saved); });
+      try {
+        if (window[cfg.obj]) {
+          if (reload && typeof window[cfg.load] === 'function') window[cfg.load]();
+          if (typeof window[cfg.redraw] === 'function') window[cfg.redraw]();
+        }
+      } catch (e) {}
+    });
+  }
+
+  function init() {
+    refresh(false);
+    document.addEventListener('artBoardRendered', function () { refresh(false); });
+    window.addEventListener('load', function () { refresh(false); }, { once true });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) refresh(true); });
+    window.addEventListener('storage', function () { refresh(true); });
+    if (typeof window.t_onFuncLoad === 'function') {
+      Object.keys(ICONS).forEach(function (cls) {
+        window.t_onFuncLoad(ICONS[cls].redraw, function () { refresh(false); });
+      });
+    }
+  }
+
+  if (typeof window.t_onReady === 'function') window.t_onReady(init);
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once true });
+  else init();
+})();
+script

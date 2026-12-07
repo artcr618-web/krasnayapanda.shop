@@ -1,0 +1,102 @@
+<script>
+/* Список избранного в штатном блоке каталога товаров Тильда */
+(function () {
+  var BLOCK = '.uc-kp-fav';
+  var LIST_API = 'getproductslist';
+
+  function targetId() {
+    var el = document.querySelector(BLOCK);
+    return el && el.id ? String(el.id).replace('rec', '') : '';
+  }
+
+  function uids() {
+    var list;
+    if (window.twishlist && window.twishlist.products) list = window.twishlist.products;
+    else {
+      try { var raw = localStorage.getItem('twishlist'); list = raw ? (JSON.parse(raw).products || []) : []; } catch (e) { list = []; }
+    }
+    var out = [];
+    for (var i = 0; i < list.length; i++) { if (list[i] && list[i].uid) out.push(String(list[i].uid)); }
+    return out;
+  }
+
+  function list(data) {
+    return data && data.products ? data.products : [];
+  }
+
+  function fresh(url) {
+    return url.replace(/([?&])c=\d+/, '$1c=' + Date.now()).replace(/([?&])size=\d+/, '$1size=500');
+  }
+
+  function index(all) {
+    var map = {}, i, j, p, ed;
+    for (i = 0; i < all.length; i++) {
+      p = all[i];
+      if (!p) continue;
+      map[String(p.uid)] = p;
+      ed = p.editions || [];
+      for (j = 0; j < ed.length; j++) { if (ed[j] && ed[j].uid) map[String(ed[j].uid)] = p; }
+    }
+    return map;
+  }
+
+  function missing(all, ids) {
+    var map = index(all), out = [], i;
+    for (i = 0; i < ids.length; i++) { if (!map[ids[i]]) out.push(ids[i]); }
+    return out;
+  }
+
+  function pick(all, ids) {
+    var map = index(all), out = [], i, hit;
+    for (i = 0; i < ids.length; i++) {
+      hit = map[ids[i]];
+      if (hit && out.indexOf(hit) < 0) out.push(hit);
+    }
+    return out;
+  }
+
+  function put(xhr, data) {
+    var text = JSON.stringify(data);
+    ['responseText', 'response'].forEach(function (p) {
+      Object.defineProperty(xhr, p, { get: function () { return text; }, configurable: true });
+    });
+    Object.defineProperty(xhr, 'readyState', { get: function () { return 4; }, configurable: true });
+    Object.defineProperty(xhr, 'status', { get: function () { return 200; }, configurable: true });
+    if (typeof xhr.onload === 'function') xhr.onload();
+  }
+
+  var rawOpen = XMLHttpRequest.prototype.open;
+  var rawSend = XMLHttpRequest.prototype.send;
+
+  XMLHttpRequest.prototype.open = function (method, url) {
+    this.__kpUrl = String(url);
+    this.__kpMethod = method;
+    return rawOpen.apply(this, arguments);
+  };
+
+  XMLHttpRequest.prototype.send = function (body) {
+    var xhr = this, url = xhr.__kpUrl || '', ids = uids(), tid = targetId();
+    var forUs = tid && url.indexOf(LIST_API) >= 0 && url.indexOf('recid=' + tid) >= 0;
+    if (!forUs || !ids.length) return rawSend.apply(this, arguments);
+
+    fetch(url, { method: xhr.__kpMethod || 'GET' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!missing(list(data), ids).length) return data;
+        return fetch(fresh(url))
+          .then(function (r) { return r.json(); })
+          .then(function (more) {
+            data.products = list(data).concat(list(more));
+            return data;
+          })
+          .catch(function () { return data; });
+      })
+      .then(function (data) {
+        data.products = pick(list(data), ids);
+        data.total = data.products.length;
+        put(xhr, data);
+      })
+      .catch(function () { rawSend.apply(xhr, [body]); });
+  };
+})();
+</script>
