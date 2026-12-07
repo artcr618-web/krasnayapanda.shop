@@ -1,0 +1,145 @@
+<!-- КОД «Остатки под названием» — красная строка с остатком под названием товара -->
+<style>
+/* КОД «Остатки под названием» */
+.kp-stock{
+  color:#FF0000;
+  font-size:15px;
+  font-weight:500;
+  line-height:1.3;
+  margin-top:7px;
+}
+</style>
+<script>
+(function () {
+  var CARD = '[data-product-uid]';
+  var TITLE = '.t-catalog__card__title, .js-product-name, .t-catalog__prod-popup__title';
+
+  var qty = {};        /* uid → остаток (null = не прописан) */
+  var busy = false;
+
+  /* кэш в браузере: остатки живут 10 минут, чтобы не спрашивать сервер на каждой странице */
+  var KEY = 'kp_stock_v1';
+  var TTL = 10 * 60 * 1000;
+
+  function readCache() {
+    try {
+      var raw = sessionStorage.getItem(KEY);
+      if (!raw) { return; }
+      var o = JSON.parse(raw);
+      if (!o || !o.ts || (Date.now() - o.ts) > TTL) { return; }
+      for (var k in o.q) {
+        if (o.q.hasOwnProperty(k)) { qty[k] = o.q[k]; }
+      }
+    } catch (e) {}
+  }
+
+  function writeCache() {
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), q: qty }));
+    } catch (e) {}
+  }
+
+  function line(q) {
+    if (q === null || q === undefined) { return ''; }
+    if (q <= 0 || q >= 10) { return ''; }
+    if (q >= 4) { return 'Осталось менее 10 шт'; }
+    return 'Осталось: ' + q + ' шт';
+  }
+
+  function put(card, text) {
+    var title = card.querySelector(TITLE);
+    if (!title) { return; }
+    var old = card.querySelector('.kp-stock');
+    if (!text) {
+      if (old) { old.parentNode.removeChild(old); }
+      return;
+    }
+    if (old) {
+      if (old.textContent !== text) { old.textContent = text; }
+      return;
+    }
+    var div = document.createElement('div');
+    div.className = 'kp-stock';
+    div.textContent = text;
+    title.parentNode.insertBefore(div, title.nextSibling);
+  }
+
+  function request(list) {
+    if (busy || !list.length) { return; }
+    if (typeof window.t_cart__loadProductsInfoById !== 'function') { return; }
+    busy = true;
+    window.t_cart__loadProductsInfoById(list).then(function (res) {
+      var got = {};
+      var items = (res && res.products) || [];
+      items.forEach(function (p) {
+        var raw = p.quantity;
+        var num = (raw === '' || raw === null || raw === undefined) ? null : parseInt(raw, 10);
+        qty[String(p.uid)] = (num === null || isNaN(num)) ? null : num;
+        got[String(p.uid)] = 1;
+      });
+      list.forEach(function (uid) {
+        if (!got[uid]) { qty[uid] = null; }
+      });
+      busy = false;
+      writeCache();
+      paint();
+    }).catch(function () {
+      busy = false;
+      list.forEach(function (uid) { qty[uid] = null; });
+    });
+  }
+
+  function paint() {
+    var cards = document.querySelectorAll(CARD);
+    var need = [];
+    var i, uid, card;
+
+    for (i = 0; i < cards.length; i++) {
+      card = cards[i];
+      /* берём только внешний элемент товара, иначе строка вставится несколько раз */
+      if (card.parentElement && card.parentElement.closest(CARD)) { continue; }
+      uid = card.getAttribute('data-product-uid');
+      if (!uid) { continue; }
+      if (!qty.hasOwnProperty(uid)) {
+        if (need.indexOf(uid) < 0) { need.push(uid); }
+        continue;
+      }
+      put(card, line(qty[uid]));
+    }
+    if (need.length) { request(need); }
+  }
+
+  var timer = 0;
+
+  function later() {
+    if (timer) { return; }
+    timer = setTimeout(function () { timer = 0; paint(); }, 150);
+  }
+
+  function start() {
+    readCache();
+    paint();
+
+    /* карточки Тильда дорисовывает позже: проверяем разметку, но в сеть
+       уходим только за теми товарами, которых ещё нет в списке остатков */
+    var n = 0;
+    var iv = setInterval(function () {
+      paint();
+      if (++n > 30) { clearInterval(iv); }
+    }, 500);
+
+    if (window.MutationObserver) {
+      new MutationObserver(later).observe(document.documentElement, {
+        childList: true,
+        subtree: true
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>

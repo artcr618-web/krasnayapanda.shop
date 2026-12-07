@@ -1,4 +1,4 @@
-<!-- Красная панда / Tilda, 2026-11-26: юридическое меню без рывка, на мобиле верхняя плашка 60px -->
+<!-- Меню для раздела Юридическая информация -->
 <style>
 html.kp-legal-page #allrecords {
   padding-left: 0 !important;
@@ -85,6 +85,7 @@ html.kp-legal-page #allrecords.t-records {
   }
 }
 </style>
+
 <script>
 (function () {
   'use strict';
@@ -253,121 +254,6 @@ html.kp-legal-page #allrecords.t-records {
     window.t_onReady(start);
   } else {
     start();
-  }
-})();
-</script>
-<!-- Красная панда / Tilda, 2026-11-27: верхнее меню Zero Block 960+ липнет, на мобиле скрыто -->
-<style>
-@media (max-width: 959px) {
-  #rec6254510101 {
-    display: none !important;
-  }
-}
-
-@media (min-width: 960px) {
-  #allrecords {
-    overflow: visible !important;
-  }
-
-  #t-header {
-    display: contents !important;
-  }
-
-  #rec6254510101 {
-    position: -webkit-sticky;
-    position: sticky;
-    top: 0 !important;
-    z-index: 999 !important;
-  }
-
-  #rec6254510101 .t396__artboard {
-    position: relative !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: auto !important;
-    width: 100% !important;
-  }
-}
-</style>
-
-<!-- Красная панда / Tilda, 2026-11-26: скрытие родных виджетов корзины, избранного и кабинета на всех страницах -->
-<style>
-.t706__carticon,
-.t1002__wishlisticon,
-.tlk-userbar,
-.tlk-userbar__popup,
-.tlk-authModal,
-#authModal,
-.tlk-recaptcha,
-.tlk-tooltip,
-.tlk__bubble,
-.tlk-popup,
-.tlk-accordion {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-</style>
-<script>
-(function () {
-  'use strict';
-
-  const SELECTOR = '.t706__carticon, .t1002__wishlisticon, .tlk-userbar, .tlk-userbar__popup, .tlk-authModal, #authModal, .tlk-recaptcha, .tlk-tooltip, .tlk__bubble, .tlk-popup, .tlk-accordion';
-
-  function alreadyHidden(el) {
-    return el.style.getPropertyValue('display') === 'none' &&
-      el.style.getPropertyPriority('display') === 'important' &&
-      el.style.getPropertyValue('visibility') === 'hidden' &&
-      el.style.getPropertyPriority('visibility') === 'important' &&
-      el.style.getPropertyValue('opacity') === '0' &&
-      el.style.getPropertyPriority('opacity') === 'important' &&
-      el.style.getPropertyValue('pointer-events') === 'none' &&
-      el.style.getPropertyPriority('pointer-events') === 'important';
-  }
-
-  function hide(el) {
-    if (!el || el.nodeType !== 1 || !el.style || alreadyHidden(el)) return;
-    el.style.setProperty('display', 'none', 'important');
-    el.style.setProperty('visibility', 'hidden', 'important');
-    el.style.setProperty('opacity', '0', 'important');
-    el.style.setProperty('pointer-events', 'none', 'important');
-  }
-
-  function sweep(root) {
-    if (!root) return;
-    if (root.nodeType === 1 && root.matches && root.matches(SELECTOR)) hide(root);
-    if (root.querySelectorAll) {
-      Array.prototype.forEach.call(root.querySelectorAll(SELECTOR), hide);
-    }
-  }
-
-  function onRecords(records) {
-    records.forEach(function (record) {
-      if (record.type === 'childList') {
-        Array.prototype.forEach.call(record.addedNodes, function (node) {
-          if (node.nodeType === 1) sweep(node);
-        });
-      } else if (record.type === 'attributes' && record.target.nodeType === 1 && record.target.matches && record.target.matches(SELECTOR)) {
-        hide(record.target);
-      }
-    });
-  }
-
-  sweep(document);
-  document.addEventListener('DOMContentLoaded', function () { sweep(document); });
-  window.addEventListener('load', function () { sweep(document); });
-
-  if (typeof MutationObserver === 'function') {
-    const observer = new MutationObserver(onRecords);
-    observer.observe(document.documentElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style']
-    });
-  } else {
-    setInterval(function () { sweep(document); }, 500);
   }
 })();
 </script>

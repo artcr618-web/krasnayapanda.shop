@@ -1,0 +1,10 @@
+<!-- Кнопки в блоке «Смотрите также» на всю ширину карточки -->
+<style>
+.t-catalog__relevants-grid-cont .t-catalog__card__btns-wrapper{
+  width:100%;
+}
+.t-catalog__relevants-grid-cont .t-catalog__card__btn{
+  width:100%;
+  justify-content:center;
+}
+</style>

@@ -1,0 +1,15 @@
+<style>
+/* Красный кошелёк перед ценой товара */
+.js-product-price::before,
+.js-store-prod-price-val::before,
+.t-store__card__price-value::before,
+.t-store__prod__price-value::before{
+  content:"";
+  display:inline-block;
+  width:1.05em;
+  height:1.05em;
+  margin-right:0.25em;
+  vertical-align:-0.16em;
+  background:url("https://static.tildacdn.com/tila6331-3833-4435-b838-383835316535/17-wallet.png") no-repeat center/contain;
+}
+</style>

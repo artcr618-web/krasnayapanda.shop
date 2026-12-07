@@ -1,0 +1,73 @@
+<!-- Счётчики на кастомных иконках корзины и избранного + ссылки  -->
+<style>
+.kp-cart a:focus-visible,
+.kp-fav a:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 3px;
+}
+
+.kp-badge {
+  position: absolute !important;
+  top: -6px !important;
+  right: -6px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  padding: 0 4px !important;
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  background: #ff0000 !important;
+  color: #fff !important;
+  font: 600 10px/16px Arial, Helvetica, sans-serif !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  z-index: 5 !important;
+  pointer-events: none !important;
+}
+
+.kp-badge:empty {
+  display: none !important;
+}
+</style>
+<script>
+(function () {
+  'use strict';
+
+  const ICONS = {
+    'kp-cart': { attr: 'data-menu-widgeticon-cart', counter: 'js-carticon-counter', label: 'Корзина', redraw: 'tcart__reDrawCartIcon' },
+    'kp-fav': { attr: 'data-menu-widgeticon-wishlist', counter: 'js-wishlisticon-counter', label: 'Избранное', redraw: 'twishlist__reDrawCartIcon' }
+  };
+
+  function prepare(el, icon) {
+    el.setAttribute(icon.attr, 'yes');
+    const link = el.querySelector('a');
+    if (link && !link.getAttribute('aria-label') && !link.textContent.trim()) link.setAttribute('aria-label', icon.label);
+    if (!el.querySelector('.' + icon.counter)) {
+      const badge = document.createElement('span');
+      badge.className = icon.counter + ' kp-badge';
+      el.append(badge);
+    }
+  }
+
+  function refresh() {
+    Object.keys(ICONS).forEach(function (cls) {
+      document.querySelectorAll('.' + cls).forEach(function (el) { prepare(el, ICONS[cls]); });
+    });
+    Object.keys(ICONS).forEach(function (cls) {
+      const name = ICONS[cls].redraw;
+      try { if (typeof window[name] === 'function') window[name](); } catch (error) {}
+    });
+  }
+
+  function init() {
+    refresh();
+    document.addEventListener('artBoardRendered', refresh);
+    if (typeof window.t_onFuncLoad === 'function') {
+      Object.keys(ICONS).forEach(function (cls) { window.t_onFuncLoad(ICONS[cls].redraw, refresh); });
+    }
+  }
+
+  if (typeof window.t_onReady === 'function') window.t_onReady(init);
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>

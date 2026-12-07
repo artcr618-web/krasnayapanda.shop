@@ -1,0 +1,53 @@
+<!-- Сердечко избранного Tilda (ST110) -->
+<style>
+.t1002__addBtn{
+  background-color:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.t1002__addBtn:hover,
+.t1002__addBtn:focus{
+  background-color:transparent!important;
+}
+
+.t-catalog__card__imgwrapper{
+  container-type:inline-size;
+}
+
+.t-catalog__card .t1002__addBtn{
+  width:44px!important;
+  height:44px!important;
+  top:0!important;
+  right:0!important;
+  margin:0!important;
+  margin-top:calc(10.13cqw - 22px)!important;
+  margin-right:calc(10.55cqw - 22px)!important;
+  padding:0!important;
+  overflow:visible!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+
+.t-catalog__card .t1002__addBtn svg{
+  width:10.1cqw!important;
+  height:auto!important;
+  max-width:none!important;
+  padding:0!important;
+  flex:0 0 auto!important;
+  filter:drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff);
+}
+
+.t1002__addBtn svg path{
+  fill:#ffffff!important;
+  stroke:##A1A1A1!important;
+  stroke-width:1.1px!important;
+  stroke-linejoin:round!important;
+}
+
+.t1002__addBtn_active svg path{
+  fill:#FF0000!important;
+  stroke:#FF0000!important;
+}
+</style>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a65649f23be80e65',t:'MTc5NjUwNzY2MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a65649f23be80e65',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>

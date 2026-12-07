@@ -1,0 +1,193 @@
+<style>
+/* Подсветка иконки активного пункта меню */
+.uc-kp-lk-nav .tn-atom__button-icon[data-kp-red="1"]::before{content:none!important}
+</style>
+<script>
+(function () {
+  /* меню, к которым привязан код */
+  var GROUPS = ['.uc-kp-header-mob', '.uc-kp-lk-nav'];
+
+  /* имя файла и адрес иконок красного ряда */
+  var RED = {
+    '01-home.png':
+      'https://static.tildacdn.com/tila6531-6635-4337-a630-646236643163/01-home.png',
+    '02-catalog.png':
+      'https://static.tildacdn.com/tila6666-6664-4638-b962-376264353938/02-catalog.png',
+    '03-cart.png':
+      'https://static.tildacdn.com/tila3936-3065-4432-b762-303733326231/03-cart.png',
+    '04-favorites.png':
+      'https://static.tildacdn.com/tila3165-3135-4061-a337-303936373432/04-favorites.png',
+    '04-favorites-line.png':
+      'https://static.tildacdn.com/tila6663-6430-4666-b532-343035636438/04-favorites-line.png',
+    '05-profile.png':
+      'https://static.tildacdn.com/tila6537-3832-4735-b134-336137303335/05-profile.png',
+    '06-orders.png':
+      'https://static.tildacdn.com/tila3139-3862-4737-b534-616136363964/06-orders.png',
+    '07-purchases.png':
+      'https://static.tildacdn.com/tila3865-3362-4364-b139-646132313263/07-purchases.png',
+    '08-settings.png':
+      'https://static.tildacdn.com/tila6233-6463-4336-b163-636631373565/08-settings.png',
+    '09-support.png':
+      'https://static.tildacdn.com/tila3235-3461-4739-b533-316535313233/09-support.png',
+    '11-yandex-market.png':
+      'https://static.tildacdn.com/tila3536-6564-4836-a265-326265643062/11-yandex-market.png',
+    '14-share.png':
+      'https://static.tildacdn.com/tila6236-6265-4634-a334-613738343237/14-share.png',
+    '17-wallet.png':
+      'https://static.tildacdn.com/tila6331-3833-4435-b838-383835316535/17-wallet.png',
+    '84-kp-emblem.png':
+      'https://static.tildacdn.com/tila6162-3436-4133-b131-633536393136/84-kp-emblem.png'
+  };
+
+  var SEL = '.tn-atom.t-bgimg, .tn-atom__button-icon';
+
+  function norm(u) {
+    u = (u || '').replace(/^https?:\/\/[^\/]+/i, '');
+    u = u.split('?')[0].split('#')[0];
+    u = u.replace(/\/+$/, '');
+    return u || '/';
+  }
+
+  function bgName(el, pseudo) {
+    var bg = getComputedStyle(el, pseudo || null).backgroundImage || '';
+    bg = bg.replace(/^url\(["']?/, '').replace(/["']?\)$/, '');
+    return bg.split('/').pop().split('?')[0];
+  }
+
+  function iconName(el) {
+    var src = el.getAttribute('data-original') || el.getAttribute('src') || '';
+    var name = src.split('/').pop().split('?')[0];
+    if (RED[name]) { return name; }
+    name = bgName(el);
+    if (RED[name]) { return name; }
+    return bgName(el, '::before');
+  }
+
+  function isOpen(id) {
+    var pop = document.getElementById(id);
+    return !!(pop && String(pop.className).indexOf('t-popup_show') >= 0);
+  }
+
+  function isActive(link, here) {
+    var href = link.getAttribute('href') || '';
+    if (!href) { return false; }
+    if (href.charAt(0) === '#') { return isOpen(href.slice(1)); }
+    return norm(href) === here;
+  }
+
+  function isPiece(el) {
+    return el.className.indexOf('tn-atom__button-icon') >= 0;
+  }
+
+  function setRed(el, url) {
+    if (isPiece(el)) {
+      el.setAttribute('data-kp-red', '1');
+      el.style.setProperty('background-image', 'url("' + url + '")', 'important');
+      el.style.setProperty('background-size', 'contain', 'important');
+      el.style.setProperty('background-position', 'center', 'important');
+      el.style.setProperty('background-repeat', 'no-repeat', 'important');
+      return;
+    }
+    if (!el.getAttribute('data-kp-gray')) {
+      el.setAttribute('data-kp-gray', el.style.backgroundImage || 'none');
+    }
+    el.style.setProperty('background-image', 'url("' + url + '")', 'important');
+  }
+
+  function setGray(el) {
+    if (isPiece(el)) {
+      if (el.getAttribute('data-kp-red') !== '1') { return; }
+      el.removeAttribute('data-kp-red');
+      el.style.removeProperty('background-image');
+      el.style.removeProperty('background-size');
+      el.style.removeProperty('background-position');
+      el.style.removeProperty('background-repeat');
+      return;
+    }
+    var gray = el.getAttribute('data-kp-gray');
+    if (gray === null) { return; }
+    el.style.setProperty('background-image', gray);
+    el.removeAttribute('data-kp-gray');
+  }
+
+  function paintGroup(root, here) {
+    var items = root.querySelectorAll(SEL);
+    var hits = 0;
+    var i, el, name, link, active;
+
+    for (i = 0; i < items.length; i++) {
+      el = items[i];
+      name = iconName(el);
+      if (!RED[name]) { continue; }
+
+      link = el.closest ? el.closest('a') : null;
+      active = link ? isActive(link, here) : false;
+
+      if (active) {
+        setRed(el, RED[name]);
+        hits++;
+      } else {
+        setGray(el);
+      }
+    }
+
+    /* для дополнительных страниц ЛК без своей иконки */
+    if (!hits && here.indexOf('/members') === 0) {
+      for (i = 0; i < items.length; i++) {
+        link = items[i].closest ? items[i].closest('a') : null;
+        if (iconName(items[i]) === '05-profile.png' && link &&
+            norm(link.getAttribute('href')) === '/members') {
+          setRed(items[i], RED['05-profile.png']);
+          break;
+        }
+      }
+    }
+  }
+
+  function paint() {
+    var here = norm(location.pathname);
+    var i;
+    for (i = 0; i < GROUPS.length; i++) {
+      var roots = document.querySelectorAll(GROUPS[i]);
+      for (var j = 0; j < roots.length; j++) {
+        paintGroup(roots[j], here);
+      }
+    }
+  }
+
+  var t = 0;
+
+  function later() {
+    if (t) { return; }
+    t = setTimeout(function () { t = 0; paint(); }, 150);
+  }
+
+  function start() {
+    paint();
+
+    var n = 0;
+    var iv = setInterval(function () {
+      paint();
+      if (++n > 15) { clearInterval(iv); }
+    }, 400);
+
+    if (window.MutationObserver) {
+      new MutationObserver(later).observe(document.documentElement, {
+        childList: true,
+        subtree: true
+      });
+    }
+
+    document.addEventListener('click', function () {
+      setTimeout(paint, 200);
+      setTimeout(paint, 700);
+    }, true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>

@@ -1,0 +1,26 @@
+<style>
+/* Функция иконки избранного в кастомной карточке товара */
+.uc-kp-bk-card .uc-kp-bk-fav .tn-atom{
+  background-image:none!important;
+  position:relative;
+}
+.uc-kp-bk-card .uc-kp-bk-fav .tn-atom::before{
+  content:'';
+  position:absolute;
+  inset:1px;
+  background:center/contain no-repeat;
+  background-image:url("data:image/svg+xml;charset=utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 18'><path d='M20 6.32647C20 11.4974 10.5 17 10.5 17C10.5 17 1 11.4974 1 6.32647C1 -0.694364 10.5 -0.599555 10.5 5.57947C10.5 -0.599555 20 -0.507124 20 6.32647Z' fill='%23ffffff' stroke='%23A1A1A1' stroke-width='1.8' stroke-linejoin='round'/></svg>");
+}
+
+/* 2. Товар в избранном — сплошное красное */
+.uc-kp-bk-card .uc-kp-bk-fav.kp-bk-fav_active .tn-atom::before{
+  background-image:url("data:image/svg+xml;charset=utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 18'><path d='M20 6.32647C20 11.4974 10.5 17 10.5 17C10.5 17 1 11.4974 1 6.32647C1 -0.694364 10.5 -0.599555 10.5 5.57947C10.5 -0.599555 20 -0.507124 20 6.32647Z' fill='%23FF0000' stroke='%23FF0000' stroke-width='1.8' stroke-linejoin='round'/></svg>");
+}
+
+/* 3. Наведение */
+.uc-kp-bk-card .uc-kp-bk-fav:hover .tn-atom::before{opacity:.7}
+
+/* 4. Толчок при переключении — как t1002__heart-anim у Tilda */
+.uc-kp-bk-card .uc-kp-bk-fav.kp-bk-fav-pop .tn-atom::before{animation:kp-bk-heart-pop .4s ease}
+@keyframes kp-bk-heart-pop{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
+</style>

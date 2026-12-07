@@ -1,10 +1,10 @@
-<!-- Красная панда 12: заполняет Zero-карточки корзины данными штатной ST100 (uc-kp-bk-*), повторяет блок карточки на каждую позицию вместе с её анимацией появления; состав, количество, скидки, избранное и оформление остаются штатными. -->
+<!-- Список штатной корзины Тильда ST100 в кастомном блоке -->
 <script>
 (function () {
   'use strict';
   const CARD_GAP = 24;
   const CARD_ANIMATION_STAGGER = 0;
-  const VERSION = 13;
+  const VERSION = 16;
   if (window.kpCartCards && window.kpCartCards.version === VERSION) { window.kpCartCards.refresh(); return; }
   if (window.kpCartCards && typeof window.kpCartCards.stop === 'function') window.kpCartCards.stop();
 
@@ -25,7 +25,7 @@
   const ANIM_STATE = 'data-kp-anim';
   const ANIM_PROPS = ['transform', 'transition', 'transition-duration', 'transition-delay', 'opacity'];
   const anim = { visibility: null, watchers: new Map(), timers: [] };
-  const state = { list: [], shown: 0, ready: false, stopped: false, errors: [], wired: {}, layout: {}, timer: null, layoutTimer: null, poll: null, observer: null, resizeObserver: null };
+  const state = { list: [], shown: 0, ready: false, stopped: false, errors: [], wired: {}, layout: {}, timer: null, layoutTimer: null, poll: null, observer: null, resizeObserver: null, signature: '', renders: 0, favDirty: false };
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   const listen = controller ? { signal: controller.signal } : false;
 
@@ -56,9 +56,20 @@
     const fraction = dot < 0 ? '' : text.slice(dot + 1);
     whole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     text = fraction ? whole + (cart.currency_sep === ',' ? ',' : '.') + fraction : whole;
-    const left = String(cart.currency_txt_l || '').trim();
-    const right = String(cart.currency_txt_r || '').trim();
-    return left ? left + text : (right ? text + ' ' + right : text);
+    return text;
+  }
+
+  function cartSignature() {
+    const cart = window.tcart || {};
+    const list = Array.isArray(cart.products) ? cart.products : [];
+    const parts = [];
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      if (!p) { parts.push('-'); continue; }
+      parts.push([p.name, p.quantity, p.amount, p.amount_withdiscount, p.price, p.price_withdiscount, p.discountid, p.url, p.sku, p.inv, p.deleted].join('\u0001'));
+    }
+    return [cart.total, cart.prodamount, cart.prodamount_withdiscount, cart.prodamount_discountsum, cart.dyndiscount,
+      cart.prodamount_withdyndiscount, cart.currency_dec, cart.currency_sep, parts.join('\u0002')].join('\u0003');
   }
 
   function activeProducts() {
@@ -119,7 +130,9 @@
     if (!applied) return '';
     const value = discount.rules && discount.rules.value;
     if (value === undefined || value === null || value === '') return '';
-    return String(value).replace(/%/g, '') + '%';
+    const clean = String(value).replace(/%/g, '').trim();
+    if (!clean || Number(clean) === 0) return '';
+    return clean;
   }
 
   function writeText(atom, value) {
@@ -182,7 +195,6 @@
     if (!favoritesReady()) return false;
     try { return !!window.twishlist__checkIfInWishlist(product).flag; } catch (error) { fail('twishlist__checkIfInWishlist', error); return false; }
   }
-  function shareReady() { return !!((navigator.share) || (navigator.clipboard && navigator.clipboard.writeText)); }
   function productUrl(product) {
     if (!product || typeof product.url !== 'string' || !product.url.trim()) return '';
     try { const url = new URL(product.url.trim(), location.href); return /^https?:$/.test(url.protocol) ? url.href : ''; } catch (error) { return ''; }
@@ -202,7 +214,32 @@
       setVisible(scope, 'oldsep', prices.old !== null);
       setText(scope, 'qty', String(num(product.quantity)));
       setPhoto(scope, product);
-      find(scope, 'fav').forEach(function (el) { const on = inFavorites(product); el.classList.toggle('kp-bk-fav_active', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      if (scope && scope.querySelectorAll) {
+        scope.querySelectorAll('[data-kp-product-uid], [data-kp-product-url], [data-kp-product-name]').forEach(function (node) {
+          node.removeAttribute('data-kp-product-uid');
+          node.removeAttribute('data-kp-product-url');
+          node.removeAttribute('data-kp-product-name');
+        });
+      }
+      if (scope && scope.setAttribute) {
+        scope.setAttribute('data-kp-product-uid', String(product.uid || product.gen_uid || ''));
+        scope.setAttribute('data-kp-product-url', url || '');
+        scope.setAttribute('data-kp-product-name', String(product.name || ''));
+      }
+      find(scope, 'fav').forEach(function (el) {
+        const on = inFavorites(product);
+        const was = el.getAttribute('data-kp-fav-on');
+        const now = on ? '1' : '0';
+        el.classList.toggle('kp-bk-fav_active', on);
+        el.setAttribute('aria-pressed', on ? 'true' : 'false');
+        el.setAttribute('data-kp-fav-on', now);
+        if (was !== null && was !== now) {
+          el.classList.remove('kp-bk-fav-pop');
+          void el.offsetWidth;
+          el.classList.add('kp-bk-fav-pop');
+          window.setTimeout(function () { el.classList.remove('kp-bk-fav-pop'); }, 450);
+        }
+      });
     }
     setVisible(scope, 'minus', !!product && !oneProduct);
     setVisible(scope, 'plus', !!product && !oneProduct);
@@ -213,9 +250,9 @@
     prepareAction(scope, 'title', !!url, 'Открыть товар');
     setVisible(scope, 'fav', !!product && favoritesReady());
     prepareAction(scope, 'fav', !!product && favoritesReady(), 'Избранное');
-    setVisible(scope, 'share', !!product && !!url && shareReady());
-    prepareAction(scope, 'share', !!product && !!url && shareReady(), 'Поделиться');
-    return { quantity: !!product && !oneProduct, remove: !!product, open: !!url, favorites: !!product && favoritesReady(), share: !!product && !!url && shareReady() };
+    setVisible(scope, 'share', !!product);
+    prepareAction(scope, 'share', !!product, 'Поделиться');
+    return { quantity: !!product && !oneProduct, remove: !!product, open: !!url, favorites: !!product && favoritesReady(), share: !!product };
   }
 
   function renderSummary(root, list) {
@@ -223,7 +260,7 @@
     const percent = sums.discount > 0 ? loyaltyPercent() : '';
     setText(root, 'sumCount', String(sums.count));
     setText(root, 'sumTotal', money(sums.prod));
-    setText(root, 'sumDiscount', sums.discount > 0 ? '-' + money(sums.discount) : money(0));
+    setText(root, 'sumDiscount', money(sums.discount > 0 ? sums.discount : 0));
     setText(root, 'sumPercent', percent);
     setText(root, 'sumFinal', money(sums.final));
     setVisible(root, 'discountLabel', sums.discount > 0);
@@ -630,7 +667,12 @@
     return shown;
   }
 
-  function render() {
+  function render(force) {
+    const signature = cartSignature();
+    if (!force && !state.favDirty && state.renders > 0 && signature === state.signature) { attachLayoutListeners(); return; }
+    state.signature = signature;
+    state.favDirty = false;
+    state.renders += 1;
     const roots = Array.from(document.querySelectorAll(ROOT));
     state.ready = !!(window.tcart && Array.isArray(window.tcart.products));
     state.list = state.ready ? activeProducts() : [];
@@ -670,6 +712,11 @@
     call('tcart__reDrawProducts');
     schedule();
   }
+  function showLimit() {
+    const text = limitMessage();
+    if (call('tcart__showBubble', text)) return;
+    window.alert(text);
+  }
   function roundPrice(value) {
     if (typeof window.tcart__roundPrice === 'function') { try { return window.tcart__roundPrice(value); } catch (error) { fail('tcart__roundPrice', error); } }
     const n = num(value); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
@@ -685,9 +732,9 @@
     if (next <= 0) { products.splice(entry.index, 1); commit(); return; }
     const stock = parseInt(product.inv, 10);
     if (stock > 0 && next > stock) {
-      if (num(product.quantity) >= stock) { window.alert(limitMessage()); return; }
+      if (num(product.quantity) >= stock) { showLimit(); return; }
       next = stock;
-      window.alert(limitMessage());
+      showLimit();
     }
     product.quantity = next;
     product.amount = roundPrice(num(product.price) * next);
@@ -710,16 +757,8 @@
         window.twishlist__addProduct(copy);
       }
     } catch (error) { fail('favorites', error); }
+    state.favDirty = true;
     schedule();
-  }
-  function share(product) {
-    const url = productUrl(product);
-    if (!url) return;
-    const data = { title: String(product.name || ''), url: url };
-    if (navigator.share) { try { Promise.resolve(navigator.share(data)).catch(function () {}); } catch (error) {} return; }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      Promise.resolve(navigator.clipboard.writeText(url)).then(function () { call('tcart__showBubble', 'Ссылка на товар скопирована'); }).catch(function () {});
-    }
   }
   function navigate(url) { window.location.assign(url); }
   function openCheckout() {
@@ -743,7 +782,6 @@
     else if (action === 'minus') setQuantity(entry, num(entry.product.quantity) - 1);
     else if (action === 'del') setQuantity(entry, 0);
     else if (action === 'fav') toggleFavorite(entry.product);
-    else if (action === 'share') share(entry.product);
     else if (action === 'photo' || action === 'title') { const url = productUrl(entry.product); if (url) api.navigate(url); }
     return true;
   }
@@ -814,7 +852,7 @@
     window.addEventListener('pageshow', schedule, listen);
     window.addEventListener('resize', scheduleLayout, listen);
     document.addEventListener('zero:window-width-changed', scheduleLayout, listen);
-    document.body.addEventListener('twishlist_addbtn', schedule, listen);
+    document.body.addEventListener('twishlist_addbtn', function () { state.favDirty = true; schedule(); }, listen);
     if (typeof window.t_onFuncLoad === 'function') HOOKS.forEach(function (name) { try { window.t_onFuncLoad(name, function () { wrap(name); schedule(); }); } catch (error) {} });
     let attempts = 0;
     let cartSeen = false;
@@ -823,8 +861,8 @@
       attempts += 1;
       installHooks();
       const cartReady = !!(window.tcart && Array.isArray(window.tcart.products));
-      if (cartReady && !cartSeen) { cartSeen = true; render(); }
-      if (cartReady && !favoritesSeen && favoritesReady()) { favoritesSeen = true; render(); }
+      if (cartReady && !cartSeen) { cartSeen = true; render(true); }
+      if (cartReady && !favoritesSeen && favoritesReady()) { favoritesSeen = true; render(true); }
       if ((cartSeen && favoritesSeen) || attempts >= 240) { window.clearInterval(state.poll); state.poll = null; if (!cartSeen) render(); }
     }, 250);
     if (!document.querySelector(ROOT)) {
@@ -857,7 +895,7 @@
 
   const api = {
     version: VERSION,
-    refresh: function () { installHooks(); render(); },
+    refresh: function () { installHooks(); render(true); },
     status: function () { return { ready: state.ready, active: state.list.length, shown: state.shown, layout: Object.assign({}, state.layout), wired: Object.assign({}, state.wired), errors: state.errors.slice() }; },
     report: report,
     navigate: navigate,
