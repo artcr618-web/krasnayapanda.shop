@@ -1,0 +1,142 @@
+<!-- КОД 3: СЧЁТЧИК «− 1 +» В СТИЛЕ КОРЗИНЫ + ПРИКЛЕЕННАЯ КНОПКА «В КОРЗИНУ» НА МОБИЛКЕ -->
+<style id="kp-popup-qty-style">
+:is(.t-popup, .t-catalog__product-snippet, .t-store__product-snippet, .t-catalog__prod-popup, .t-store__prod-popup) .t-catalog__prod__quantity {
+  --kp-q-sym: calc(var(--kp-q-fs, 18px) * 0.66);
+  height: var(--kp-q-h, 50px) !important;
+  background-color: #F3F3F4 !important;
+  border: 0 !important;
+  border-radius: var(--kp-q-r, 10px) !important;
+  margin: 0 8px 0 0 !important;
+  padding: 0 4px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  box-shadow: none !important;
+}
+:is(.t-popup, .t-catalog__product-snippet, .t-store__product-snippet, .t-catalog__prod-popup, .t-store__prod-popup) .t-catalog__prod__quantity-input {
+  height: 100% !important;
+  font-size: var(--kp-q-fs, 18px) !important;
+  font-weight: var(--kp-q-fw, 400) !important;
+  color: #333333 !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+}
+:is(.t-popup, .t-catalog__product-snippet, .t-store__product-snippet, .t-catalog__prod-popup, .t-store__prod-popup) :is(.t-catalog__prod__quantity__minus-wrapper, .t-catalog__prod__quantity__plus-wrapper) {
+  height: 100% !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  margin: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  transition: opacity 0.1s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.t-popup, .t-catalog__product-snippet, .t-store__product-snippet, .t-catalog__prod-popup, .t-store__prod-popup) :is(.t-catalog__prod__quantity__minus-wrapper, .t-catalog__prod__quantity__plus-wrapper):hover {
+    opacity: 0.45;
+  }
+}
+:is(.t-popup, .t-catalog__product-snippet, .t-store__product-snippet, .t-catalog__prod-popup, .t-store__prod-popup) .t-catalog__prod__quantity__minus {
+  width: var(--kp-q-sym) !important;
+  height: var(--kp-q-sym) !important;
+  background: linear-gradient(#333333, #333333) center / 100% 1.5px no-repeat !important;
+}
+:is(.t-popup, .t-catalog__product-snippet, .t-store__product-snippet, .t-catalog__prod-popup, .t-store__prod-popup) .t-catalog__prod__quantity__plus {
+  width: var(--kp-q-sym) !important;
+  height: var(--kp-q-sym) !important;
+  background:
+    linear-gradient(#333333, #333333) center / 100% 1.5px no-repeat,
+    linear-gradient(#333333, #333333) center / 1.5px 100% no-repeat !important;
+}
+
+@media screen and (max-width: 959px) {
+  /* Оставляем обёртку в теле карточки сразу под «Размером», чтобы «− 1 +» стоял там */
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) {
+    position: static !important;
+    display: flex !important;
+    width: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    z-index: auto !important;
+  }
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper):has(.t-catalog__prod__quantity) {
+    margin: 16px 0 4px 0 !important;
+  }
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) .t-catalog__prod__quantity {
+    --kp-q-h: 44px;
+    margin: 0 !important;
+  }
+
+  /* Саму кнопку «В корзину» приклеиваем к низу экрана 1 в 1 как кнопку в /members/basket/, сохраняя её цвет */
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) > .t-btn {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    margin: 0 !important;
+    padding: 0 22px !important;
+    border-radius: 0 !important;
+    z-index: 999 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) > .t-btn .t-btnflex__text {
+    font-size: 20px !important;
+    font-weight: 500 !important;
+  }
+  @media screen and (max-width: 639px) {
+    html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) > .t-btn .t-btnflex__text {
+      font-size: 18px !important;
+    }
+  }
+
+  .t-popup_show .t-popup__container,
+  .t-catalog__product-snippet,
+  .t-store__product-snippet {
+    padding-bottom: 72px !important;
+  }
+  body:has(.t-popup_show, .t-catalog__product-snippet, .t-store__product-snippet) :is(.t1002__bubble-container, .t706__bubble-container) {
+    bottom: 68px !important;
+  }
+}
+</style>
+
+<script id="kp-popup-qty-script">
+(() => {
+  if (window.__kpPopupQty) return;
+  window.__kpPopupQty = 1;
+
+  const ROW = '.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper';
+  const REL = '.t-catalog__relevants__container, .t-store__relevants__container';
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => sched()) : null;
+
+  const sync = () => document.querySelectorAll(ROW).forEach(row => {
+    if (row.closest(REL)) return;
+    const btn = row.querySelector(':scope > .t-btn');
+    if (!btn) return;
+    if (ro && !btn.__kpRo) { btn.__kpRo = 1; ro.observe(btn); }
+
+    const mob = window.matchMedia('(max-width: 959px)').matches;
+    const csBtn = getComputedStyle(btn);
+    const csTxt = getComputedStyle(btn.querySelector('.t-btnflex__text') || btn);
+
+    if (!mob && btn.offsetHeight > 0) row.style.setProperty('--kp-q-h', btn.offsetHeight + 'px');
+    else row.style.removeProperty('--kp-q-h');
+
+    const rMatch = (btn.querySelector('style')?.textContent || '').match(/border-radius:\s*([^;!}]+)/);
+    row.style.setProperty('--kp-q-r', (mob ? rMatch?.[1]?.trim() : csBtn.borderRadius) || '10px');
+    row.style.setProperty('--kp-q-fs', mob ? '16px' : csTxt.fontSize);
+    row.style.setProperty('--kp-q-fw', csTxt.fontWeight);
+  });
+
+  let q = 0;
+  const sched = () => { q ||= requestAnimationFrame(() => (q = 0, sync())); };
+  new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('resize', sched, { passive: true });
+  sync();
+})();
+</script>

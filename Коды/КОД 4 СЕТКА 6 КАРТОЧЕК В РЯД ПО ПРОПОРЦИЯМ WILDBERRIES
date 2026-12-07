@@ -1,0 +1,49 @@
+!-- КОД 4 СЕТКА 6 КАРТОЧЕК В РЯД ПО ПРОПОРЦИЯМ WILDBERRIES (= 1200px) --
+style id=kp-catalog-6col-style
+@media screen and (min-width 1200px) {
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card-list {
+    --t-catalog-col-gap 12px !important;
+    --t-catalog-row-gap 38px !important;
+  }
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card.t-catalog__stretch-col {
+    width calc((100% - var(--t-catalog-col-gap, 12px)  5)  6) !important;
+  }
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card-preloader.t-catalog__stretch-col {
+    flex 0 0 calc((100% - var(--t-catalog-col-gap, 12px)  5)  6) !important;
+  }
+
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card__wrap_txt-and-btns {
+    padding-top 12px !important;
+  }
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card__price {
+    font-size 17px !important;
+    line-height 20px !important;
+  }
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card__price_old {
+    font-size 13px !important;
+    line-height 17px !important;
+  }
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card__title {
+    font-size 14px !important;
+    line-height 18px !important;
+  }
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card__btns-wrapper {
+    margin-top 12px !important;
+  }
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card__btn {
+    height 36px !important;
+    min-height 36px !important;
+    padding 0 12px !important;
+    gap 6px !important;
+    --t-btn-icon-size 16px !important;
+  }
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card__btn .t-btnflex__icon {
+    width 16px !important;
+    height 16px !important;
+  }
+  is(.t-catalog__grid-cont, .js-catalog-grid-cont)not(.t-catalog__relevants-grid-cont) .t-catalog__card__btn .t-btnflex__text {
+    font-size 15px !important;
+    line-height 20px !important;
+  }
+}
+style

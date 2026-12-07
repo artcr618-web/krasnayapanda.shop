@@ -1,0 +1,105 @@
+<!-- КОД 2: МОБИЛЬНАЯ ВЕРСИЯ ПОПАПА (<= 959px) — ИЗБРАННОЕ И БЕЛАЯ КНОПКА ПОДЕЛИТЬСЯ ПОД НИМ НА ФОТО -->
+<style id="kp-popup-mobile-style">
+.kp-mob-photo-actions { display: none; }
+
+@media screen and (max-width: 959px) {
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) {
+    display: flex !important;
+    width: 100% !important;
+  }
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) > .t-btn {
+    flex: 1 1 100% !important;
+    max-width: 100% !important;
+  }
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) > :is(a.t1002__addBtn, button.kp-share-btn) {
+    display: none !important;
+  }
+
+  :is(.t-catalog__prod-popup__slider, .t-store__prod-popup__slider) .t-slds__main > .t-slds__container {
+    position: relative !important;
+    container-type: inline-size;
+  }
+  .kp-mob-photo-actions {
+    --kp-icon: clamp(22px, 11cqw, 46px);
+    --kp-pad: max(8px, calc((40px - var(--kp-icon)) / 2));
+    --kp-box: calc(var(--kp-icon) + var(--kp-pad) * 2);
+    position: absolute;
+    top: calc(var(--kp-icon) * 10 / 24 - var(--kp-pad));
+    right: calc(var(--kp-icon) * 10 / 24 - var(--kp-pad));
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+  }
+  div.kp-mob-photo-actions > button {
+    all: unset;
+    display: grid;
+    place-items: center;
+    width: var(--kp-box);
+    height: var(--kp-box);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button.kp-mob-fav::before,
+  button.kp-mob-fav::after {
+    content: "";
+    grid-area: 1 / 1;
+    width: var(--kp-icon);
+    height: var(--kp-icon);
+    -webkit-mask: var(--kp-m) center / 100% 100% no-repeat;
+    mask: var(--kp-m) center / 100% 100% no-repeat;
+  }
+  button.kp-mob-fav::before { --kp-m: var(--kp-m-halo); background: #FFFFFF; }
+  button.kp-mob-fav::after { --kp-m: var(--kp-m-line); background: #C8C8D1; transition: background-color 0.1s ease; }
+  button.kp-mob-fav.is-active::after { --kp-m: var(--kp-m-fill); background: #FF0000; }
+
+  button.kp-mob-share { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.22)); }
+  button.kp-mob-share::after { background: #FFFFFF !important; }
+  button.kp-mob-share:active::after { background: #FF0000 !important; }
+}
+</style>
+
+<script id="kp-popup-mobile-script">
+(() => {
+  if (window.__kpPopupMobile) return;
+  window.__kpPopupMobile = 1;
+
+  const SCOPE = '.js-product, .t-popup';
+  const SLIDER = ':is(.t-catalog__prod-popup__slider, .t-store__prod-popup__slider) .t-slds__main > .t-slds__container';
+  const ROW = '.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper';
+  const REL = '.t-catalog__relevants__container, .t-store__relevants__container';
+
+  const getHeart = root => root && [...root.querySelectorAll(ROW)].find(r => !r.closest(REL))?.querySelector('a.t1002__addBtn');
+
+  const sync = () => document.querySelectorAll(SLIDER).forEach(cont => {
+    if (cont.closest(REL)) return;
+    const heart = getHeart(cont.closest(SCOPE));
+    if (!heart) return;
+
+    let wrap = cont.querySelector(':scope > .kp-mob-photo-actions');
+    if (!wrap) {
+      cont.insertAdjacentHTML('beforeend',
+        '<div class="kp-mob-photo-actions">' +
+          '<button type="button" class="kp-mob-fav" aria-label="В избранное"></button>' +
+          '<button type="button" class="kp-share-btn kp-mob-share" aria-label="Поделиться товаром"></button>' +
+        '</div>');
+      wrap = cont.lastElementChild;
+      ['pointerdown', 'touchstart'].forEach(ev => wrap.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+    }
+    wrap.firstElementChild.classList.toggle('is-active', heart.classList.contains('t1002__addBtn_active'));
+  });
+
+  let q = 0;
+  new MutationObserver(() => { q ||= requestAnimationFrame(() => (q = 0, sync())); })
+    .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  sync();
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest?.('.kp-mob-fav');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    getHeart(btn.closest(SCOPE))?.click();
+  }, true);
+})();
+</script>

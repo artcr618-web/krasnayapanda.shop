@@ -1,0 +1,174 @@
+<!-- КОД 2: МОБИЛЬНАЯ ВЕРСИЯ ПОПАПА (<= 959px) — ИЗБРАННОЕ И БЕЛАЯ КНОПКА ПОДЕЛИТЬСЯ ПОД НИМ НА ФОТО -->
+<style id="kp-popup-mobile-style">
+.kp-mob-photo-actions { display: none; }
+
+@media screen and (max-width: 959px) {
+  /* Внизу остаётся только кнопка «Купить» на всю ширину */
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) {
+    width: 100% !important;
+    display: flex !important;
+  }
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) > .t-btn {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  html body div:is(.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper) > :is(a.t1002__addBtn, button.kp-share-btn) {
+    display: none !important;
+  }
+
+  /* Контейнер основного фото галереи — те же пропорции 11cqw, что и на карточке каталога */
+  :is(.t-catalog__prod-popup__slider, .t-store__prod-popup__slider) .t-slds__main > .t-slds__container {
+    position: relative !important;
+    container-type: inline-size;
+  }
+
+  .kp-mob-photo-actions {
+    --kp-icon: clamp(22px, 11cqw, 46px);
+    --kp-pad: max(8px, calc((40px - var(--kp-icon)) / 2));
+    position: absolute;
+    top: calc(var(--kp-icon) * 10 / 24 - var(--kp-pad));
+    right: calc(var(--kp-icon) * 10 / 24 - var(--kp-pad));
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  html body .kp-mob-photo-actions > button {
+    position: relative !important;
+    display: inline-grid !important;
+    place-items: center !important;
+    width: calc(var(--kp-icon) + var(--kp-pad) * 2) !important;
+    height: calc(var(--kp-icon) + var(--kp-pad) * 2) !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 1. Мобильное Избранное на фото (1 в 1 двухслойное сердце каталога) */
+  html body button.kp-mob-fav::before,
+  html body button.kp-mob-fav::after {
+    content: "";
+    grid-area: 1 / 1;
+    width: var(--kp-icon);
+    height: var(--kp-icon);
+    pointer-events: none;
+  }
+  html body button.kp-mob-fav::before {
+    background: #FFFFFF;
+    -webkit-mask: var(--kp-m-halo) no-repeat center / 100% 100%;
+    mask: var(--kp-m-halo) no-repeat center / 100% 100%;
+  }
+  html body button.kp-mob-fav::after {
+    background: #C8C8D1;
+    -webkit-mask: var(--kp-m-line) no-repeat center / 100% 100%;
+    mask: var(--kp-m-line) no-repeat center / 100% 100%;
+    transition: background-color 0.1s ease;
+  }
+  html body button.kp-mob-fav.is-active::after {
+    background: #FF0000;
+    -webkit-mask: var(--kp-m-fill) no-repeat center / 100% 100%;
+    mask: var(--kp-m-fill) no-repeat center / 100% 100%;
+  }
+
+  /* 2. Мобильная кнопка Поделиться ПОД избранным — белая (#FFFFFF) на изображении */
+  html body button.kp-mob-share {
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.22));
+  }
+  html body button.kp-mob-share::after {
+    background: #FFFFFF !important;
+  }
+  html body button.kp-mob-share:active::after {
+    background: #FF0000 !important;
+  }
+}
+</style>
+
+<script id="kp-popup-mobile-script">
+(function () {
+  'use strict';
+  if (window.kpIconLayout && window.kpIconLayout.stop) window.kpIconLayout.stop();
+  if (window.kpPopupMobile && window.kpPopupMobile.stop) window.kpPopupMobile.stop();
+
+  var SCOPE = '.t-popup, .t-catalog__prod-popup, .t-store__prod-popup, .js-catalog-product, .js-product-single';
+  var SLIDER_CONT = ':is(.t-catalog__prod-popup__slider, .t-store__prod-popup__slider) .t-slds__main > .t-slds__container';
+  var ROW = '.t-catalog__prod-popup__btn-wrapper, .t-store__prod-popup__btn-wrapper';
+
+  function findOwnHeart(root) {
+    var rows = root.querySelectorAll(ROW);
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].closest('.t-catalog__relevants__container, .t-store__relevants__container')) continue;
+      var h = rows[i].querySelector('a.t1002__addBtn');
+      if (h) return h;
+    }
+    return null;
+  }
+
+  function syncMobileOverlay() {
+    var containers = document.querySelectorAll(SLIDER_CONT);
+    for (var i = 0; i < containers.length; i++) {
+      var cont = containers[i];
+      if (cont.closest('.t-catalog__relevants__container, .t-store__relevants__container')) continue;
+      var root = cont.closest(SCOPE);
+      if (!root) continue;
+      var realHeart = findOwnHeart(root);
+      if (!realHeart) continue;
+
+      var wrap = cont.querySelector(':scope > .kp-mob-photo-actions');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.className = 'kp-mob-photo-actions';
+        wrap.innerHTML =
+          '<button type="button" class="kp-mob-fav" aria-label="В избранное"></button>' +
+          '<button type="button" class="kp-share-btn kp-mob-share" aria-label="Поделиться товаром"></button>';
+        ['pointerdown', 'touchstart'].forEach(function (ev) {
+          wrap.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+        });
+        wrap.querySelector('.kp-mob-fav').addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var r = e.currentTarget.closest(SCOPE);
+          var h = r ? findOwnHeart(r) : null;
+          if (h) h.click();
+        });
+        cont.appendChild(wrap);
+      }
+
+      var mobFav = wrap.querySelector('.kp-mob-fav');
+      if (mobFav) {
+        mobFav.classList.toggle('is-active', realHeart.classList.contains('t1002__addBtn_active'));
+      }
+    }
+  }
+
+  var scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(function () { scheduled = false; syncMobileOverlay(); });
+  }
+
+  var obs = new MutationObserver(schedule);
+  obs.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class']
+  });
+  syncMobileOverlay();
+
+  window.kpPopupMobile = {
+    stop: function () { obs.disconnect(); }
+  };
+})();
+</script>
