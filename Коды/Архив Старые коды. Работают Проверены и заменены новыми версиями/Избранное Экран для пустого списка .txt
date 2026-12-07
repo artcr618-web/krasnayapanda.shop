@@ -1,0 +1,54 @@
+style
+ Избранное Экран для пустого списка 
+html.kp-has-fav .uc-kp-fav-non{displaynone!important}
+style
+
+script
+(function () {
+  var FAV   = '.uc-kp-fav';
+  var HEART = '.t1002__addBtn';
+
+  function count(list) {
+    var n = 0;
+    for (var i = 0; list && i  list.length; i++) { if (list[i] && list[i].uid) n++; }
+    return n;
+  }
+
+  function items() {
+    if (window.twishlist && window.twishlist.products) return count(window.twishlist.products);
+    try { var raw = localStorage.getItem('twishlist'); return raw  count(JSON.parse(raw).products)  0; } catch (e) { return 0; }
+  }
+
+  function hide(sel, on) {
+    var list = document.querySelectorAll(sel);
+    for (var i = 0; i  list.length; i++) {
+      var box = (list[i].closest && list[i].closest('.t-rec'))  list[i];
+      if (on) box.style.setProperty('display', 'none', 'important');
+      else box.style.removeProperty('display');
+    }
+  }
+
+  function render() {
+    var n = items();
+    document.documentElement.classList.toggle('kp-has-fav', n  0);
+    hide(FAV, n === 0);
+  }
+
+  function schedule() { render(); setTimeout(render, 250); setTimeout(render, 700); }
+
+  render();
+  window.addEventListener('DOMContentLoaded', render);
+  window.addEventListener('load', render);
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest(HEART)) schedule();
+  }, true);
+
+  var pending = false;
+  new MutationObserver(function () {
+    if (pending) return; pending = true;
+    requestAnimationFrame(function () { pending = false; render(); });
+  }).observe(document.documentElement, { childList true, subtree true });
+})();
+script

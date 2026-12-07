@@ -1,0 +1,269 @@
+<!-- КОД 8: ИЗБРАННОЕ В ШТАТНОМ КАТАЛОГЕ (.uc-kp-fav) НА БАЗЕ ШТАТНЫХ ФУНКЦИЙ TILDA -->
+<style id="kp-fav-catalog-style">
+html.kp-has-fav .uc-kp-fav-non,
+html.kp-no-fav .uc-kp-fav {
+  display: none !important;
+}
+.uc-kp-fav .t-catalog__card[data-kp-leaving="1"] {
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transform: scale(0.9) !important;
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.4, 0, 1, 1) !important;
+}
+</style>
+
+<script id="kp-fav-catalog-script">
+(function () {
+  'use strict';
+
+  // uid раздела магазина с товарами (тот же, что у каталога на главной).
+  // Нужен, потому что у блока в Избранном раздел может быть пустым -> API вернёт 0 товаров.
+  const STOREPART = '526060387462';
+
+  const FAV_SEL = '.uc-kp-fav';
+  const CARD_SEL = '.t-catalog__card';
+  const savedBlocks = new Map(); // recid -> штатный options от Tilda
+  const readyBlocks = new Set(); // recid, завершившие первичный рендер
+  const familyByUid = new Map(); // uid -> все uid этого товара (родитель + размеры)
+  let syncing = false;
+
+  function isFavRec(recid) {
+    const el = document.getElementById('rec' + recid);
+    return Boolean(el && el.matches(FAV_SEL));
+  }
+
+  function getWishProducts() {
+    if (window.twishlist && Array.isArray(window.twishlist.products)) return window.twishlist.products;
+    try {
+      return (JSON.parse(localStorage.getItem('twishlist') || '{}').products) || [];
+    } catch (e) { return []; }
+  }
+
+  function getWishUidSet() {
+    const set = new Set();
+    getWishProducts().forEach(function (p) {
+      if (p && p.uid && p.deleted !== 'yes') set.add(String(p.uid));
+    });
+    return set;
+  }
+
+  function syncEmptyState(count) {
+    const has = (typeof count === 'number' ? count : getWishUidSet().size) > 0;
+    document.documentElement.classList.toggle('kp-has-fav', has);
+    document.documentElement.classList.toggle('kp-no-fav', !has);
+  }
+
+  function purgeUids(uidsToRemove) {
+    if (!uidsToRemove.size) return;
+    const keep = getWishProducts().filter(function (p) {
+      return p && p.uid && p.deleted !== 'yes' && !uidsToRemove.has(String(p.uid));
+    });
+    if (window.twishlist) {
+      window.twishlist.products = keep;
+      if (typeof window.twishlist__updateTotalProductsObj === 'function') window.twishlist__updateTotalProductsObj();
+      if (typeof window.twishlist__saveLocalObj === 'function') window.twishlist__saveLocalObj();
+      if (typeof window.twishlist__reDrawCartIcon === 'function') window.twishlist__reDrawCartIcon();
+      if (typeof window.twishlist__addProductButtons === 'function') window.twishlist__addProductButtons();
+    } else {
+      try {
+        localStorage.setItem('twishlist', JSON.stringify({ products: keep, total: keep.length, updated: Math.floor(Date.now() / 1000) }));
+        window.dispatchEvent(new Event('storage'));
+      } catch (e) {}
+    }
+  }
+
+  function syncFavHearts() {
+    document.querySelectorAll(FAV_SEL + ' ' + CARD_SEL + ':not([data-kp-leaving="1"]) a.t1002__addBtn').forEach(function (btn) {
+      btn.classList.add('t1002__addBtn_active');
+    });
+  }
+
+  // Плавное смыкание карточек без перезагрузки каталога (FLIP)
+  function animateRemoveCard(card) {
+    if (!card || card.dataset.kpLeaving === '1') return;
+    const listEl = card.parentElement;
+    if (!listEl) return;
+    card.dataset.kpLeaving = '1';
+
+    setTimeout(function () {
+      const rest = Array.from(listEl.querySelectorAll(':scope > ' + CARD_SEL + ':not([data-kp-leaving="1"])'));
+      if (!rest.length) {
+        card.remove();
+        syncEmptyState(0);
+        return;
+      }
+      const first = new Map(rest.map(function (el) { return [el, el.getBoundingClientRect()]; }));
+      card.remove();
+      rest.forEach(function (el) {
+        const r0 = first.get(el), r1 = el.getBoundingClientRect();
+        const dx = r0.left - r1.left, dy = r0.top - r1.top;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          el.style.transition = 'none';
+          el.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+        }
+      });
+      void listEl.offsetHeight;
+      requestAnimationFrame(function () {
+        rest.forEach(function (el) {
+          if (!el.style.transform) return;
+          el.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+          el.style.transform = 'translate3d(0,0,0)';
+          el.addEventListener('transitionend', function done(e) {
+            if (e.propertyName === 'transform') {
+              el.style.transition = '';
+              el.style.transform = '';
+              el.removeEventListener('transitionend', done);
+            }
+          });
+        });
+        if (typeof window.t_lazyload_update === 'function') window.t_lazyload_update();
+      });
+    }, 180);
+  }
+
+  // Подключаемся к штатной функции Tilda: через её же t_onFuncLoad + страховочный опрос,
+  // чтобы код успел встать до инициализации каталога, в каком бы месте страницы он ни стоял.
+  function hookTilda(fnName, wrapper) {
+    function apply() {
+      const orig = window[fnName];
+      if (typeof orig === 'function' && !orig.__kpFavWrapped) {
+        const next = wrapper(orig);
+        next.__kpFavWrapped = true;
+        window[fnName] = next;
+      }
+    }
+    if (typeof window.t_onFuncLoad === 'function') window.t_onFuncLoad(fnName, apply);
+    let tries = 0;
+    (function poll() {
+      if (window[fnName] && window[fnName].__kpFavWrapped) return;
+      if (typeof window[fnName] === 'function') { apply(); return; }
+      if (++tries > 600) return; // ~30 секунд
+      setTimeout(poll, 50);
+    })();
+  }
+
+  syncEmptyState();
+
+  // 1. Штатная загрузка каталога Tilda
+  hookTilda('t_catalog_loadProducts', function (origLoad) {
+    return function (type, recid, options) {
+      if (type !== 'relevants' && isFavRec(recid) && options) {
+        savedBlocks.set(recid, options);
+        readyBlocks.delete(recid);
+        options.size = 500;
+        if (STOREPART) options.storepart = STOREPART;
+      }
+      return origLoad.apply(this, arguments);
+    };
+  });
+
+  // 2. Штатный рендер каталога Tilda: отдаём на отрисовку только товары из Tilda Wishlist
+  hookTilda('t_catalog_process', function (origProcess) {
+    return function (products, recid, options, isSlice, isRelevants, fullData, extra) {
+      // Пустой раздел в настройках блока: товары ещё не выбраны — не трогаем избранное!
+      if (!isRelevants && isFavRec(recid) && Array.isArray(products) && products.length === 0) {
+        syncEmptyState(getWishUidSet().size);
+        return origProcess.apply(this, arguments);
+      }
+
+      if (!isRelevants && isFavRec(recid) && Array.isArray(products)) {
+        const byUid = new Map();
+        products.forEach(function (p) {
+          if (!p || !p.uid) return;
+          const fam = new Set([String(p.uid)]);
+          (p.editions || []).forEach(function (ed) { if (ed && ed.uid) fam.add(String(ed.uid)); });
+          fam.forEach(function (u) { byUid.set(u, p); familyByUid.set(u, fam); });
+        });
+
+        const wished = getWishUidSet();
+        const picked = [];
+        const seen = new Set();
+        const dead = new Set();
+
+        wished.forEach(function (u) {
+          const prod = byUid.get(u);
+          if (!prod) { dead.add(u); return; }
+          const key = String(prod.uid);
+          if (!seen.has(key)) { seen.add(key); picked.push(prod); }
+        });
+
+        readyBlocks.add(recid);
+        syncing = true;
+        if (dead.size && products.length > 0 && products.length < 500) purgeUids(dead);
+        syncing = false;
+        syncEmptyState(picked.length);
+
+        const res = origProcess.call(this, picked, recid, options, isSlice, isRelevants, fullData, extra);
+        // сердечки: если штатная отрисовка уже прошла раньше наших карточек — дорисуем сами
+        if (typeof window.twishlist__addProductButtons === 'function') window.twishlist__addProductButtons();
+        syncFavHearts();
+        setTimeout(syncFavHearts, 300);
+        return res;
+      }
+      return origProcess.apply(this, arguments);
+    };
+  });
+
+  // 3. Штатная отрисовка сердечек Tilda
+  hookTilda('twishlist__addProductButtons', function (origBtns) {
+    return function () {
+      const res = origBtns.apply(this, arguments);
+      syncFavHearts();
+      return res;
+    };
+  });
+
+  // 4. Штатное обновление избранного Tilda
+  hookTilda('twishlist__reDrawCartIcon', function (origRedraw) {
+    return function () {
+      const res = origRedraw.apply(this, arguments);
+      if (syncing || !readyBlocks.size) return res;
+
+      const wished = getWishUidSet();
+      const renderedUids = new Set();
+      let removed = false;
+
+      document.querySelectorAll(FAV_SEL + ' ' + CARD_SEL + ':not([data-kp-leaving="1"])').forEach(function (card) {
+        const uid = String(card.getAttribute('data-product-uid') || '');
+        const fam = familyByUid.get(uid) || new Set([uid]);
+        let alive = false;
+        fam.forEach(function (u) { renderedUids.add(u); if (wished.has(u)) alive = true; });
+        if (!alive) { removed = true; animateRemoveCard(card); }
+      });
+
+      if (!removed) {
+        let addedNew = false;
+        wished.forEach(function (u) { if (!renderedUids.has(u)) addedNew = true; });
+        if (addedNew && typeof window.t_catalog_loadProducts === 'function') {
+          syncEmptyState(wished.size);
+          savedBlocks.forEach(function (opts, recid) { window.t_catalog_loadProducts('', recid, opts); });
+        }
+      }
+      return res;
+    };
+  });
+
+  // Снятие сердечка прямо на карточке в .uc-kp-fav (корректно удаляет и дефолтный, и выбранный в попапе размер)
+  document.addEventListener('click', function (e) {
+    const heart = e.target && e.target.closest ? e.target.closest(FAV_SEL + ' ' + CARD_SEL + ' a.t1002__addBtn') : null;
+    if (!heart) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const card = heart.closest(CARD_SEL);
+    const uid = String(card.getAttribute('data-product-uid') || '');
+    const fam = familyByUid.get(uid) || new Set([uid]);
+    heart.classList.remove('t1002__addBtn_active');
+    animateRemoveCard(card);
+    syncing = true;
+    purgeUids(fam);
+    syncing = false;
+  }, true);
+
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && savedBlocks.size && typeof window.t_catalog_loadProducts === 'function') {
+      syncEmptyState();
+      savedBlocks.forEach(function (opts, recid) { window.t_catalog_loadProducts('', recid, opts); });
+    }
+  });
+})();
+</script>

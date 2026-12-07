@@ -1,0 +1,96 @@
+<script>
+/* Обновление каталога избранного */
+(function () {
+  var BLOCK = '.uc-kp-fav';
+  var CARD = '.t-catalog__card';
+  var HEART = '.t1002__addBtn';
+
+  var options = null;
+  var lastSig = null;
+
+  function targetId() {
+    var el = document.querySelector(BLOCK);
+    return el && el.id ? String(el.id).replace('rec', '') : '';
+  }
+
+  function uids() {
+    var list;
+    if (window.twishlist && window.twishlist.products) list = window.twishlist.products;
+    else {
+      try { var raw = localStorage.getItem('twishlist'); list = raw ? (JSON.parse(raw).products || []) : []; } catch (e) { list = []; }
+    }
+    var out = [];
+    for (var i = 0; i < list.length; i++) { if (list[i] && list[i].uid) out.push(String(list[i].uid)); }
+    return out;
+  }
+
+  function grabOptions() {
+    if (options) return options;
+    var block = document.querySelector(BLOCK);
+    if (!block) return null;
+    var scripts = block.querySelectorAll('script'), i;
+    for (i = 0; i < scripts.length; i++) {
+      var txt = scripts[i].textContent || '';
+      if (txt.indexOf('t_catalog_init') < 0) continue;
+      var found = null;
+      var run = function (cb) { try { cb(); } catch (e) {} };
+      try {
+        new Function('t_onReady', 't_onFuncLoad', 'setTimeout', 't_catalog_init', txt)(
+          function (cb) { run(cb); },
+          function (name, cb) { if (String(name) === 't_catalog_init' && cb) run(cb); },
+          function (cb) { run(cb); },
+          function (recid, opts) { found = opts; }
+        );
+      } catch (e) {}
+      if (found) { options = found; return options; }
+    }
+    return null;
+  }
+
+  function reload() {
+    var tid = targetId(), opts = grabOptions();
+    if (!tid || !opts) return false;
+    try {
+      if (typeof window.t_catalog_init === 'function') window.t_catalog_init(tid, opts);
+      else if (typeof window.t_catalog_loadProducts === 'function') window.t_catalog_loadProducts('', tid, opts);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function shown() {
+    var cards = document.querySelectorAll(BLOCK + ' ' + CARD), out = [];
+    for (var i = 0; i < cards.length; i++) out.push(String(cards[i].getAttribute('data-product-uid') || ''));
+    return out.join(',');
+  }
+
+  function render() {
+    if (window.kpFavAnim) return;
+    var ids = uids(), sig = ids.join(',');
+    if (sig !== lastSig) {
+      var prev = lastSig;
+      lastSig = sig;
+      if (ids.length && prev !== null && shown() !== sig) reload();
+    }
+  }
+
+  function schedule() { render(); setTimeout(render, 250); setTimeout(render, 700); setTimeout(render, 1500); }
+
+  render();
+  window.addEventListener('DOMContentLoaded', render);
+  window.addEventListener('load', schedule);
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest(HEART)) schedule();
+  }, true);
+
+  document.addEventListener('kp-fav-render', function () { lastSig = '#'; render(); });
+
+  var pending = false;
+  new MutationObserver(function () {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () { pending = false; render(); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>

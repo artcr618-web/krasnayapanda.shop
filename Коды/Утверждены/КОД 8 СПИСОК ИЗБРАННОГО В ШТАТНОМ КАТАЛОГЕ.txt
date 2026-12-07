@@ -1,0 +1,367 @@
+<!-- КОД 8: СПИСОК ИЗБРАННОГО В ШТАТНОМ КАТАЛОГЕ (.uc-kp-fav) + ПЛАВНОЕ УДАЛЕНИЕ КАРТОЧЕК + ПУСТОЙ ЭКРАН (.uc-kp-fav-non) -->
+<style id="kp-fav-catalog-style">
+html.kp-has-fav .uc-kp-fav-non,
+html.kp-no-fav .uc-kp-fav {
+  display: none !important;
+}
+.uc-kp-fav .t-catalog__card[data-kp-leaving="1"] {
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transform: scale(0.9) !important;
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.4, 0, 1, 1) !important;
+}
+</style>
+
+<script id="kp-fav-catalog-script">
+(function () {
+  'use strict';
+
+  const FAV_SEL = '.uc-kp-fav';
+  const CARD_SEL = '.t-catalog__card';
+  const HEART_SEL = 'a.t1002__addBtn';
+  const familyByUid = new Map(); // uid -> Set of all sibling uids (parent + editions)
+  const optsByRecId = new Map();
+
+  function getFavBlocks() {
+    return Array.from(document.querySelectorAll(FAV_SEL));
+  }
+
+  function getFavRecIds() {
+    return new Set(getFavBlocks().map(function (el) {
+      return el.id ? el.id.replace(/^rec/, '') : '';
+    }).filter(Boolean));
+  }
+
+  function readWishlistItems() {
+    if (window.twishlist && Array.isArray(window.twishlist.products)) {
+      return window.twishlist.products;
+    }
+    try {
+      const raw = JSON.parse(localStorage.getItem('twishlist') || '{}');
+      return Array.isArray(raw.products) ? raw.products : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function readWishlistUids() {
+    const out = [];
+    readWishlistItems().forEach(function (item) {
+      if (item && item.uid && item.deleted !== 'yes') out.push(String(item.uid));
+    });
+    return out;
+  }
+
+  function syncEmptyState(count) {
+    const has = (typeof count === 'number' ? count : readWishlistUids().length) > 0;
+    const root = document.documentElement;
+    root.classList.toggle('kp-has-fav', has);
+    root.classList.toggle('kp-no-fav', !has);
+  }
+
+  function removeUidsFromWishlist(uidSet) {
+    if (!uidSet || !uidSet.size) return;
+    try {
+      if (typeof window.twishlist__syncProductsObject__LStoObj === 'function') {
+        window.twishlist__syncProductsObject__LStoObj();
+      }
+      if (window.twishlist && Array.isArray(window.twishlist.products)) {
+        window.twishlist.products = window.twishlist.products.filter(function (p) {
+          return p && p.uid && p.deleted !== 'yes' && !uidSet.has(String(p.uid));
+        });
+        if (typeof window.twishlist__updateTotalProductsObj === 'function') window.twishlist__updateTotalProductsObj();
+        if (typeof window.twishlist__saveLocalObj === 'function') window.twishlist__saveLocalObj();
+        if (typeof window.twishlist__reDrawCartIcon === 'function') window.twishlist__reDrawCartIcon();
+        if (typeof window.twishlist__addProductButtons === 'function') window.twishlist__addProductButtons();
+        markFavHeartsActive();
+      } else {
+        const data = JSON.parse(localStorage.getItem('twishlist') || '{}');
+        if (Array.isArray(data.products)) {
+          data.products = data.products.filter(function (p) {
+            return p && p.uid && p.deleted !== 'yes' && !uidSet.has(String(p.uid));
+          });
+          data.total = data.products.length;
+          localStorage.setItem('twishlist', JSON.stringify(data));
+        }
+      }
+      try { window.dispatchEvent(new Event('storage')); } catch (e) {}
+    } catch (e) {}
+  }
+
+  function indexProducts(products) {
+    const byUid = new Map();
+    (products || []).forEach(function (p) {
+      if (!p || !p.uid) return;
+      const fam = new Set([String(p.uid)]);
+      (p.editions || []).forEach(function (ed) {
+        if (ed && ed.uid) fam.add(String(ed.uid));
+      });
+      fam.forEach(function (u) {
+        byUid.set(u, p);
+        familyByUid.set(u, fam);
+      });
+    });
+    return byUid;
+  }
+
+  function markFavHeartsActive() {
+    getFavBlocks().forEach(function (block) {
+      block.querySelectorAll(CARD_SEL + ':not([data-kp-leaving="1"]) ' + HEART_SEL).forEach(function (btn) {
+        btn.classList.add('t1002__addBtn_active');
+      });
+    });
+  }
+
+  function getCardFamily(card) {
+    const uid = String(card.getAttribute('data-product-uid') || '');
+    return familyByUid.get(uid) || (uid ? new Set([uid]) : new Set());
+  }
+
+  // Плавное удаление карточки в стиле Wildberries / Ozon (FLIP без перезагрузки сети)
+  function animateRemoveCard(card) {
+    if (!card || card.dataset.kpLeaving === '1') return;
+    const listEl = card.parentElement;
+    if (!listEl) return;
+
+    card.dataset.kpLeaving = '1';
+
+    setTimeout(function () {
+      const siblings = Array.from(listEl.querySelectorAll(':scope > ' + CARD_SEL + ':not([data-kp-leaving="1"])'));
+      if (!siblings.length) {
+        card.remove();
+        syncEmptyState(0);
+        return;
+      }
+
+      const firstRects = new Map();
+      siblings.forEach(function (el) {
+        firstRects.set(el, el.getBoundingClientRect());
+      });
+
+      card.remove();
+
+      siblings.forEach(function (el) {
+        const first = firstRects.get(el);
+        const last = el.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          el.style.transition = 'none';
+          el.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+        }
+      });
+
+      void listEl.offsetHeight;
+
+      requestAnimationFrame(function () {
+        siblings.forEach(function (el) {
+          if (!el.style.transform) return;
+          el.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+          el.style.transform = 'translate3d(0,0,0)';
+          el.addEventListener('transitionend', function cleanup(ev) {
+            if (ev.propertyName !== 'transform') return;
+            el.style.transition = '';
+            el.style.transform = '';
+            el.removeEventListener('transitionend', cleanup);
+          });
+        });
+        if (typeof window.t_lazyload_update === 'function') {
+          try { window.t_lazyload_update(); } catch (e) {}
+        }
+      });
+    }, 180);
+  }
+
+  function grabBlockOptions(block) {
+    const recid = block.id ? block.id.replace(/^rec/, '') : '';
+    if (!recid) return null;
+    if (optsByRecId.has(recid)) return optsByRecId.get(recid);
+
+    const scripts = block.querySelectorAll('script');
+    for (let i = 0; i < scripts.length; i++) {
+      const txt = scripts[i].textContent || '';
+      if (txt.indexOf('t_catalog_init') < 0) continue;
+      let captured = null;
+      const run = function (fn) { try { if (typeof fn === 'function') fn(); } catch (e) {} };
+      try {
+        new Function('t_onReady', 't_onFuncLoad', 'setTimeout', 't_catalog_init', txt)(
+          run,
+          function (name, cb) { if (name === 't_catalog_init') run(cb); },
+          run,
+          function (id, opts) { captured = opts; }
+        );
+      } catch (e) {}
+      if (captured) {
+        optsByRecId.set(recid, captured);
+        return captured;
+      }
+    }
+    return null;
+  }
+
+  function reloadAllFavBlocks() {
+    if (typeof window.t_catalog_editCache__reset === 'function') {
+      try { window.t_catalog_editCache__reset(); } catch (e) {}
+    }
+    getFavBlocks().forEach(function (block) {
+      const recid = block.id ? block.id.replace(/^rec/, '') : '';
+      const opts = grabBlockOptions(block);
+      if (recid && opts && typeof window.t_catalog_init === 'function') {
+        try { window.t_catalog_init(recid, opts); } catch (e) {}
+      }
+    });
+  }
+
+  // Перехват запроса каталога только для блоков с классом .uc-kp-fav
+  function fulfillXhr(xhr, data) {
+    const text = JSON.stringify(data);
+    ['responseText', 'response'].forEach(function (prop) {
+      Object.defineProperty(xhr, prop, { get: function () { return text; }, configurable: true });
+    });
+    Object.defineProperty(xhr, 'readyState', { get: function () { return 4; }, configurable: true });
+    Object.defineProperty(xhr, 'status', { get: function () { return 200; }, configurable: true });
+    if (typeof xhr.onreadystatechange === 'function') xhr.onreadystatechange();
+    if (typeof xhr.onload === 'function') xhr.onload();
+    try { xhr.dispatchEvent(new Event('load')); } catch (e) {}
+  }
+
+  const rawOpen = XMLHttpRequest.prototype.open;
+  const rawSend = XMLHttpRequest.prototype.send;
+
+  XMLHttpRequest.prototype.open = function (method, url) {
+    this.__kpFavUrl = String(url || '');
+    this.__kpFavMethod = method || 'GET';
+    return rawOpen.apply(this, arguments);
+  };
+
+  XMLHttpRequest.prototype.send = function (body) {
+    const xhr = this;
+    const url = xhr.__kpFavUrl || '';
+    if (url.indexOf('getproductslist') < 0) return rawSend.apply(this, arguments);
+
+    const recMatch = url.match(/[?&]recid=(\d+)/);
+    const recid = recMatch ? recMatch[1] : '';
+    if (!recid || !getFavRecIds().has(recid)) return rawSend.apply(this, arguments);
+
+    const wished = readWishlistUids();
+    if (!wished.length) {
+      syncEmptyState(0);
+      fulfillXhr(xhr, { products: [], total: 0 });
+      return;
+    }
+
+    const fullUrl = url
+      .replace(/([?&])slice=\d+/, '$1slice=1')
+      .replace(/([?&])size=\d+/, '$1size=500')
+      .replace(/([?&])c=\d+/, '$1c=' + Date.now());
+
+    fetch(fullUrl, { method: xhr.__kpFavMethod })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        const all = Array.isArray(data.products) ? data.products : [];
+        const byUid = indexProducts(all);
+        const picked = [];
+        const seen = new Set();
+        const deadUids = new Set();
+
+        wished.forEach(function (u) {
+          const prod = byUid.get(u);
+          if (!prod) {
+            deadUids.add(u);
+            return;
+          }
+          const key = String(prod.uid);
+          if (!seen.has(key)) {
+            seen.add(key);
+            picked.push(prod);
+          }
+        });
+
+        // Автоочистка удалённых из магазина товаров, чтобы не было «Ничего не найдено» при счётчике > 0
+        if (deadUids.size && all.length < 500) {
+          removeUidsFromWishlist(deadUids);
+        }
+
+        data.products = picked;
+        data.total = picked.length;
+        syncEmptyState(picked.length);
+        fulfillXhr(xhr, data);
+        setTimeout(markFavHeartsActive, 50);
+        setTimeout(markFavHeartsActive, 300);
+      })
+      .catch(function () {
+        rawSend.apply(xhr, [body]);
+      });
+  };
+
+  // Обработка кликов по сердечкам: внутри .uc-kp-fav (плавный уход) и снаружи (в попапе или «Недавно смотрели»)
+  document.addEventListener('click', function (e) {
+    const heart = e.target && e.target.closest ? e.target.closest(HEART_SEL) : null;
+    if (!heart || !getFavBlocks().length) return;
+
+    const favCard = heart.closest(FAV_SEL + ' ' + CARD_SEL);
+    if (favCard) {
+      e.preventDefault();
+      e.stopPropagation();
+      heart.classList.remove('t1002__addBtn_active');
+      const fam = getCardFamily(favCard);
+      animateRemoveCard(favCard);
+      removeUidsFromWishlist(fam);
+      return;
+    }
+
+    // Клик по сердечку вне .uc-kp-fav (в попапе товара или блоке «Вы недавно смотрели»)
+    setTimeout(function () {
+      const currentUids = new Set(readWishlistUids());
+      const blocks = getFavBlocks();
+      if (!blocks.length) return;
+
+      // 1) Если сняли лайк внутри попапа — плавно убираем карточку из сетки
+      let removedAny = false;
+      blocks.forEach(function (block) {
+        block.querySelectorAll(CARD_SEL + ':not([data-kp-leaving="1"])').forEach(function (card) {
+          const fam = getCardFamily(card);
+          let stillLiked = false;
+          fam.forEach(function (u) { if (currentUids.has(u)) stillLiked = true; });
+          if (!stillLiked) {
+            removedAny = true;
+            animateRemoveCard(card);
+          }
+        });
+      });
+      if (removedAny) return;
+
+      // 2) Если добавили новый товар со страницы (например, из «Вы недавно смотрели») — подгружаем в каталог
+      const renderedFamilies = new Set();
+      blocks.forEach(function (block) {
+        block.querySelectorAll(CARD_SEL + ':not([data-kp-leaving="1"])').forEach(function (card) {
+          getCardFamily(card).forEach(function (u) { renderedFamilies.add(u); });
+        });
+      });
+      let hasNew = false;
+      currentUids.forEach(function (u) { if (!renderedFamilies.has(u)) hasNew = true; });
+      if (hasNew) {
+        syncEmptyState(currentUids.size);
+        reloadAllFavBlocks();
+      }
+    }, 60);
+  }, true);
+
+  function init() {
+    if (!getFavBlocks().length) return;
+    syncEmptyState();
+    const obs = new MutationObserver(function () { markFavHeartsActive(); });
+    getFavBlocks().forEach(function (b) { obs.observe(b, { childList: true, subtree: true }); });
+  }
+
+  syncEmptyState();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && getFavBlocks().length) {
+      syncEmptyState();
+      reloadAllFavBlocks();
+    }
+  });
+})();
+</script>

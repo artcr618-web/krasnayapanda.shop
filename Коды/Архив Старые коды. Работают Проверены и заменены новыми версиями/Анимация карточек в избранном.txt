@@ -1,0 +1,69 @@
+<style>
+/* Анимация карточек в избранном */
+.uc-kp-fav .t-catalog__card{transform:none!important;animation:none!important}
+.uc-kp-fav .t-catalog__card.kp-fade{transition:opacity .5s cubic-bezier(.19,1,.22,1)!important;opacity:0!important}
+.uc-kp-fav .t-catalog__card.kp-fade.kp-show{opacity:1!important}
+.uc-kp-fav .t-catalog__card.kp-old{transition:none!important;opacity:1!important}
+</style>
+
+<script>
+(function () {
+  var BLOCK = '.uc-kp-fav';
+  var CARD = '.t-catalog__card';
+  var HEART = '.t1002__addBtn';
+  var DURATION = 500;
+
+  var prev = null;
+
+  function uids() {
+    var list = document.querySelectorAll(BLOCK + ' ' + CARD), out = [], i;
+    for (i = 0; i < list.length; i++) out.push(String(list[i].getAttribute('data-product-uid') || ''));
+    return out;
+  }
+
+  function show(card) {
+    card.classList.add('kp-fade');
+    requestAnimationFrame(function () { card.classList.add('kp-show'); });
+  }
+
+  function fadeOut(card, done) {
+    card.classList.remove('kp-old');
+    card.classList.add('kp-fade');
+    card.classList.add('kp-show');
+    requestAnimationFrame(function () {
+      card.classList.remove('kp-show');
+      setTimeout(done, DURATION);
+    });
+  }
+
+  function check() {
+    var list = document.querySelectorAll(BLOCK + ' ' + CARD), i, card, uid;
+    for (i = 0; i < list.length; i++) {
+      card = list[i];
+      if (card.kpDone) continue;
+      card.kpDone = true;
+      uid = String(card.getAttribute('data-product-uid') || '');
+      if (prev && prev.indexOf(uid) >= 0) card.classList.add('kp-old');
+      else show(card);
+    }
+    if (prev === null) prev = uids();
+  }
+
+  check();
+
+  new MutationObserver(function () { check(); }).observe(document.documentElement, { childList: true, subtree: true });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest || !t.closest(HEART)) return;
+    prev = uids();
+    var card = t.closest(BLOCK + ' ' + CARD);
+    if (!card) return;
+    window.kpFavAnim = true;
+    fadeOut(card, function () {
+      window.kpFavAnim = false;
+      document.dispatchEvent(new Event('kp-fav-render'));
+    });
+  }, true);
+})();
+</script>
