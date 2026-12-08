@@ -1,0 +1,409 @@
+<!-- ===================================================================
+     КОД 9 · КОРЗИНА В ОФОРМЛЕНИИ МАРКЕТПЛЕЙСА
+     Штатная корзина Тильды (блок 706) + оформление как у Ozon / WB.
+     Куда вставлять: Настройки сайта → Ещё → HTML-код для HEAD
+     Перед установкой: удалить блоки #rec6418649501 и #rec6531624901
+     =================================================================== -->
+
+<style id="kp-cart-style">
+/* ================= КОД 10 · КОРЗИНА В ОФОРМЛЕНИИ МАРКЕТПЛЕЙСА =================
+   Работает поверх штатной корзины Тильды (.t706). Данные, количество, удаление,
+   форма заказа и кнопка «Заказать» — всё родное. Здесь только оформление. */
+
+html.kp-cart-page .t706__cartpage { display: block !important; }
+
+/* ---------- контейнер страницы ---------- */
+html.kp-cart-page .t706__cartpage {
+  background: #ffffff;
+  overflow-y: auto;
+}
+html.kp-cart-page .t706__cartpage-content {
+  display: flex;
+  flex-direction: column;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 32px 24px 140px;
+  box-sizing: border-box;
+}
+
+/* служебную шапку Тильды внутри страницы убираем */
+html.kp-cart-page .t706__cartpage-top,
+html.kp-cart-page .t706__cartpage-close { display: none !important; }
+
+/* ---------- две колонки: позиции слева, итоги справа ---------- */
+html.kp-cart-page .t706__cartpage-info,
+html.kp-cart-page .t706__cartpage-form {
+  width: 100% !important;
+  max-width: 100% !important;
+  float: none !important;
+  box-sizing: border-box;
+}
+html.kp-cart-page .t706__cartpage-info {
+  order: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 40px;
+  align-items: start;
+}
+html.kp-cart-page .t706__cartpage-info-wrapper {
+  display: contents;               /* продукты и итоги раскладываем сами */
+}
+html.kp-cart-page .t706__cartpage-products { grid-column: 1; grid-row: 1; }
+html.kp-cart-page .t706__cartpage-totals {
+  grid-column: 2; grid-row: 1;
+  position: sticky; top: 24px;
+  padding: 24px;
+  border-radius: 14px;
+  background: #fafafa;
+}
+
+/* форма заказа — под списком, на всю ширину */
+html.kp-cart-page .t706__cartpage-form {
+  order: 2;
+  width: 100% !important;
+  max-width: 100% !important;
+  float: none !important;
+  margin-top: 8px;
+}
+
+/* кнопка «Заказать» — нужна только на мобиле (на десктопе форма уже открыта) */
+html.kp-cart-page .t706__cartpage-open-form-wrap { display: none !important; }
+html.kp-cart-page .t706__cartpage-open-form {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .2px;
+  cursor: pointer;
+}
+
+/* ---------- строка товара ---------- */
+html.kp-cart-page .t706__cartpage .t706__product {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "photo title   price"
+    "photo stepper price";
+  column-gap: 18px;
+  row-gap: 6px;
+  align-items: center;
+  height: auto !important;
+  min-height: 112px;
+  padding: 14px 40px 14px 4px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #ececf0;
+}
+html.kp-cart-page .t706__cartpage .t706__product:first-child { border-top: 1px solid #ececf0; }
+
+html.kp-cart-page .t706__cartpage .t706__product-thumb {
+  grid-area: photo;
+  display: block !important;
+  width: 96px; height: 96px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f3f3f4;
+}
+html.kp-cart-page .t706__cartpage .t706__product-imgdiv {
+  display: block !important;
+  width: 100%; height: 100%;
+  background-size: cover !important;
+  background-position: center !important;
+}
+
+html.kp-cart-page .t706__cartpage .t706__product-title {
+  grid-area: title;
+  display: block !important;
+  align-self: end;
+  padding: 0 !important;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #333333;
+}
+html.kp-cart-page .t706__cartpage .t706__product-title a { color: inherit; text-decoration: none; }
+html.kp-cart-page .t706__cartpage .t706__product-title a:hover { color: #ff0000; }
+html.kp-cart-page .t706__cartpage .t706__product-title__option {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #8a8a95;
+}
+
+/* степпер */
+html.kp-cart-page .t706__cartpage .t706__product-plusminus {
+  grid-area: stepper;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: space-between;
+  align-self: start;
+  width: 116px;
+  height: 38px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #f3f3f4;
+}
+html.kp-cart-page .t706__cartpage .t706__product-plusminus > span {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 30px; height: 30px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background .15s;
+}
+html.kp-cart-page .t706__cartpage .t706__product-plusminus > span:hover { background: #e6e6ea; }
+html.kp-cart-page .t706__cartpage .t706__product-plusminus img { width: 14px !important; height: 14px !important; opacity: .7; }
+html.kp-cart-page .t706__cartpage .t706__product-quantity {
+  min-width: 26px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333333;
+}
+
+/* цена */
+html.kp-cart-page .t706__cartpage .t706__product-amount {
+  grid-area: price;
+  display: block !important;
+  justify-self: end;
+  align-self: start;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 17px;
+  font-weight: 600;
+  color: #333333;
+  font-variant-numeric: tabular-nums;
+}
+html.kp-cart-page .t706__cartpage .t706__cartwin-prodamount-price { font-size: 17px; font-weight: 600; }
+html.kp-cart-page .t706__cartpage .t706__product-amount-old-price { color: #a3a3ad; font-weight: 400; }
+html.kp-cart-page .t706__cartpage .t706__product-amount-badge {
+  display: inline-block; margin-left: 6px; padding: 1px 6px;
+  border-radius: 4px; background: #ff0000; color: #fff;
+  font-size: 11px; font-weight: 600;
+}
+
+/* удаление */
+html.kp-cart-page .t706__cartpage .t706__product-del-wrapper {
+  position: absolute; top: 50%; right: 4px;
+  transform: translateY(-50%);
+  display: block !important;
+  opacity: .35;
+  transition: opacity .15s;
+}
+html.kp-cart-page .t706__cartpage .t706__product-del-wrapper:hover { opacity: 1; }
+html.kp-cart-page .t706__cartpage .t706__product-del { display: block !important; cursor: pointer; }
+html.kp-cart-page .t706__cartpage .t706__product-del img { width: 16px !important; height: 16px !important; }
+
+/* ---------- итоги ---------- */
+html.kp-cart-page .t706__cartpage-totals { font-size: 15px; color: #333333; }
+html.kp-cart-page .t706__cartwin-prodamount-label,
+html.kp-cart-page .t706__cartwin-totalamount-label { color: #8a8a95; font-size: 14px; }
+html.kp-cart-page .t706__cartwin-prodamount,
+html.kp-cart-page .t706__cartwin-prodamount-wrap { font-size: 15px; }
+html.kp-cart-page .t706__cartwin-totalamount-wrap {
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #ececf0;
+}
+html.kp-cart-page .t706__cartwin-totalamount {
+  font-size: 26px;
+  font-weight: 700;
+  color: #333333;
+  font-variant-numeric: tabular-nums;
+}
+
+html.kp-cart-page .t706__cartpage-totals .t706__cartwin-totalamount-row:empty,
+html.kp-cart-page .t706__cartpage-totals .t706__cartwin-prodamount-wrap:not(:has(> *)) { display: none; }
+
+/* ---------- пустая корзина ---------- */
+html.kp-cart-page.kp-cart-empty .t706__cartpage-products,
+html.kp-cart-page.kp-cart-empty .t706__cartpage-totals,
+html.kp-cart-page.kp-cart-empty .t706__cartpage-open-form-wrap,
+html.kp-cart-page.kp-cart-empty .t706__cartpage-form { display: none !important; }
+html.kp-cart-page.kp-cart-has-items .uc-kp-cart-non { display: none !important; }
+
+/* ---------- мобильная версия ---------- */
+@media screen and (max-width: 1199px) {
+  html.kp-cart-page .t706__cartpage-info { grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; }
+}
+@media screen and (max-width: 959px) {
+  html.kp-cart-page .t706__cartpage-content { padding: 16px 14px 120px; }
+  html.kp-cart-page .t706__cartpage-info { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  html.kp-cart-page .t706__cartpage-totals { display: none !important; }
+  html.kp-cart-page .t706__cartpage .t706__product {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 8px;
+    height: auto !important;
+    min-height: 0;
+    padding: 14px 34px 14px 2px;
+  }
+  html.kp-cart-page .t706__cartpage .t706__product-thumb { width: 80px; height: 80px; border-radius: 8px; }
+  html.kp-cart-page .t706__cartpage .t706__product-title { font-size: 14px; }
+  html.kp-cart-page .t706__cartpage .t706__product-plusminus { width: 104px; height: 34px; }
+  html.kp-cart-page .t706__cartpage .t706__product-amount { font-size: 16px; }
+  /* главная кнопка закреплена внизу, как в приложении */
+  html.kp-cart-page .t706__cartpage-open-form-wrap {
+    display: block !important;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 101;
+    margin: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: #ffffff;
+    box-shadow: 0 -6px 20px rgba(0,0,0,.08);
+  }
+  html.kp-cart-page .t706__cartpage-open-form { min-height: 50px; }
+}
+
+/* ---------- сумма внутри кнопки (мобильная версия) ---------- */
+html.kp-cart-page .kp-btn-sum { margin-left: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+</style>
+
+<script id="kp-cart-script">
+/* КОД 10 · Штатная корзина Тильды в оформлении маркетплейса */
+(function () {
+  'use strict';
+
+  var PAGE = '/members/basket';
+  if (location.pathname.replace(/\/+$/, '').indexOf(PAGE) === -1) return;
+  if (window.kpNativeCart) return;
+
+  var root = document.documentElement;
+  root.classList.add('kp-cart-page');
+
+  // Тильда рисует строки в .t706__cartpage-products только в «полноэкранном» режиме
+  window.tcart_fullscreen = true;
+
+  function products() {
+    return (window.tcart && Array.isArray(window.tcart.products)) ? window.tcart.products : [];
+  }
+
+  function activeCount() {
+    var n = 0;
+    products().forEach(function (p) { if (p && p.name && p.deleted !== 'yes' && Number(p.quantity) > 0) n++; });
+    return n;
+  }
+
+  function render() {
+    var page = document.querySelector('.t706__cartpage');
+    if (!page) return;
+
+    // пустая корзина: закрываем полноэкранный слой, чтобы показать блок «пока нет товаров»
+    if (activeCount() === 0) {
+      if (document.body.classList.contains('t706__body_cartpageshowed') &&
+          typeof window.tcart__closeCartFullscreen === 'function') {
+        try { window.tcart__closeCartFullscreen(); } catch (e) {}
+      }
+      root.classList.remove('kp-cart-has-items');
+      root.classList.add('kp-cart-empty');
+      return;
+    }
+
+    // штатный «полноэкранный» режим: .t706__cartpage становится видимой страницей
+    if (typeof window.tcart__openCartFullscreen === 'function' &&
+        !document.body.classList.contains('t706__body_cartpageshowed')) {
+      try { window.tcart__openCartFullscreen(); } catch (e) {}
+    }
+
+    var has = activeCount() > 0;
+    root.classList.toggle('kp-cart-has-items', has);
+    root.classList.toggle('kp-cart-empty', !has);
+
+    if (!document.body.classList.contains('t706__body_cartpageshowed')) {
+      document.body.classList.add('t706__body_cartpageshowed');
+    }
+    if (typeof window.tcart__reDrawProducts === 'function') window.tcart__reDrawProducts();
+    if (typeof window.tcart__reDrawTotal === 'function') window.tcart__reDrawTotal();
+    if (typeof window.tcart__updateLazyload === 'function') window.tcart__updateLazyload();
+
+    // «Заказать» (в мобильной версии закреплена внизу) + сумма в кнопке
+    var openWrap = page.querySelector('.t706__cartpage-open-form-wrap');
+    if (openWrap && has) openWrap.style.removeProperty('display');
+    paintButtonTotal();
+  }
+
+  function paintButtonTotal() {
+    var btn = document.querySelector('.t706__cartpage-open-form');
+    if (!btn) return;
+    var totalEl = document.querySelector('.t706__cartpage .t706__cartwin-totalamount') ||
+                  document.querySelector('.t706__cartwin-totalamount');
+    var txt = totalEl ? (totalEl.innerText || '').replace(/\s+/g, ' ').trim() : '';
+    var span = btn.querySelector('.kp-btn-sum');
+    if (!span) {
+      span = document.createElement('span');
+      span.className = 'kp-btn-sum';
+      btn.appendChild(span);
+    }
+    if (span.textContent !== txt) span.textContent = txt;
+  }
+
+  function hook(fn, after) {
+    function apply() {
+      var orig = window[fn];
+      if (typeof orig !== 'function' || orig.__kp) return;
+      var wrapped = function () {
+        var res = orig.apply(this, arguments);
+        try { after && after(); } catch (e) {}
+        return res;
+      };
+      wrapped.__kp = true;
+      window[fn] = wrapped;
+    }
+    if (typeof window.t_onFuncLoad === 'function') window.t_onFuncLoad(fn, apply);
+    var tries = 0;
+    (function poll() {
+      if (typeof window[fn] === 'function' && !window[fn].__kp) { apply(); return; }
+      if (++tries > 600) return;
+      setTimeout(poll, 50);
+    })();
+  }
+
+  // после любой штатной перерисовки — снова приводим в порядок
+  ['tcart__reDrawProducts', 'tcart__reDrawTotal', 'tcart__product__updateQuantity'].forEach(function (fn) {
+    hook(fn, function () {
+      var has = activeCount() > 0;
+      root.classList.toggle('kp-cart-has-items', has);
+      root.classList.toggle('kp-cart-empty', !has);
+      if (!has && document.body.classList.contains('t706__body_cartpageshowed') &&
+          typeof window.tcart__closeCartFullscreen === 'function') {
+        try { window.tcart__closeCartFullscreen(); } catch (e) {}
+      }
+      paintButtonTotal();
+    });
+  });
+
+  function boot() {
+    if (!window.tcart) return false;
+    render();
+    return true;
+  }
+
+  var tries = 0;
+  (function poll() {
+    if (boot()) return;
+    if (++tries > 600) return;
+    setTimeout(poll, 50);
+  })();
+
+  [0, 300, 900, 1800, 3000].forEach(function (ms) { setTimeout(boot, ms); });
+
+  // сумма в кнопке обновляется после любых изменений корзины
+  ['tcart__reDrawTotal', 'tcart__reDrawProducts', 'tcart__product__updateQuantity'].forEach(function (fn) {
+    if (typeof window.t_onFuncLoad === 'function') {
+      window.t_onFuncLoad(fn, function () {
+        var orig = window[fn];
+        if (typeof orig !== 'function' || orig.__kpTotal) return;
+        var wrapped = function () {
+          var res = orig.apply(this, arguments);
+          try { paintButtonTotal(); } catch (e) {}
+          return res;
+        };
+        wrapped.__kpTotal = true;
+        window[fn] = wrapped;
+      });
+    }
+  });
+
+  window.kpNativeCart = { render: render, count: activeCount };
+})();
+</script>
