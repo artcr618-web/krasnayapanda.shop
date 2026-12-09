@@ -1,0 +1,108 @@
+<style id="kp-catalog-5col-style">
+/* КОД 4 · СЕТКА 5 КАРТОЧЕК В РЯД ПО ПРОПОРЦИЯМ WILDBERRIES */
+@media screen and (min-width: 1200px) {
+
+  /* ---------- 1. ОБЩИЕ ПЕРЕМЕННЫЕ СЕТКИ ---------- */
+  :root,
+  .t-catalog__grid-cont,
+  .js-catalog-grid-cont,
+  .t-store__grid-cont,
+  .js-store-grid-cont {
+    --kp-col-gap: 16px;   /* WB, страница товаров */
+    --kp-row-gap: 36px;
+  }
+
+  /* ---------- 2. НОВЫЙ КАТАЛОГ (.t-catalog) ---------- */
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card-list {
+    --t-catalog-col-gap: var(--kp-col-gap, 16px) !important;
+    --t-catalog-row-gap: var(--kp-row-gap, 36px) !important;
+    gap: var(--kp-row-gap, 36px) var(--kp-col-gap, 16px) !important;
+  }
+
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card.t-catalog__stretch-col {
+    width: calc((100% - var(--kp-col-gap, 16px) * 4) / 5) !important;
+    max-width: calc((100% - var(--kp-col-gap, 16px) * 4) / 5) !important;
+    flex: 0 0 calc((100% - var(--kp-col-gap, 16px) * 4) / 5) !important;
+  }
+
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card-preloader.t-catalog__stretch-col {
+    width: calc((100% - var(--kp-col-gap, 16px) * 4) / 5) !important;
+    flex: 0 0 calc((100% - var(--kp-col-gap, 16px) * 4) / 5) !important;
+  }
+
+  /* ---------- 3. СТАРЫЙ МАГАЗИН (.t-store, ST100 и др.) ---------- */
+  :is(.t-store__grid-cont, .js-store-grid-cont) .t-store__card,
+  :is(.t-store__grid-cont, .js-store-grid-cont) .js-product {
+    width: calc((100% - var(--kp-col-gap, 16px) * 4) / 5) !important;
+    max-width: calc((100% - var(--kp-col-gap, 16px) * 4) / 5) !important;
+  }
+  :is(.t-store__grid-cont, .js-store-grid-cont) .t-store__card-list,
+  :is(.t-store__grid-cont, .js-store-grid-cont) .js-store-grid-cont-inner {
+    column-gap: var(--kp-col-gap, 16px) !important;
+    row-gap: var(--kp-row-gap, 36px) !important;
+  }
+
+  /* ---------- 4. ПРОПОРЦИИ ТЕКСТА ПОД КАРТОЧКУ ~224–272px ---------- */
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__wrap_txt-and-btns {
+    padding-top: 16px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__title {
+    font-size: 14px !important;
+    line-height: 18px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__price {
+    font-size: 17px !important;
+    line-height: 20px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__price_old {
+    font-size: 13px !important;
+    line-height: 16px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__btns-wrapper {
+    margin-top: 10px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__btn {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 12px !important;
+    gap: 6px !important;
+    --t-btn-icon-size: 18px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__btn .t-btnflex__icon {
+    width: 18px !important;
+    height: 18px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__btn .t-btnflex__text {
+    font-size: 14px !important;
+    line-height: 18px !important;
+  }
+}
+
+@media screen and (min-width: 1600px) {
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__title {
+    font-size: 15px !important;
+    line-height: 19px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__price {
+    font-size: 18px !important;
+    line-height: 21px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__price_old {
+    font-size: 13px !important;
+    line-height: 17px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__btn {
+    height: 40px !important;
+    min-height: 40px !important;
+    --t-btn-icon-size: 19px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__btn .t-btnflex__icon {
+    width: 19px !important;
+    height: 19px !important;
+  }
+  :is(.t-catalog__grid-cont, .js-catalog-grid-cont):not(.t-catalog__relevants-grid-cont):not(.js-catalog-relevants-grid-cont) .t-catalog__card__btn .t-btnflex__text {
+    font-size: 15px !important;
+    line-height: 19px !important;
+  }
+}
+</style>

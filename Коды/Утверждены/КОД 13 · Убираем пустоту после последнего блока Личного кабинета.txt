@@ -1,0 +1,8 @@
+<!-- ============================================================================
+КОД 13 · Убираем пустоту после последнего блока Личного кабинета
+============================================================================ -->
+<style id="kp-members-tail">
+html #allrecords > #app { min-height: 0; flex: 0 0 auto; }
+html #allrecords #app .tmst-wrap { padding-bottom: 0 !important; }
+html #allrecords #app .tmst-profile .tmst-container:not(.tmst-breadcrumbs) { padding-bottom: 0 !important; }
+</style>

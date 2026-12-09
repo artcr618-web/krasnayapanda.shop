@@ -1,0 +1,159 @@
+<!-- ============================================================================
+
+     КОД 14 · Мобильное меню на штатной анимации Tilda (t-popup-anim-appearfrombottom), закрытие свайпом
+
+============================================================================ -->
+<style id="kp-mmenu-style">
+/* меню не висит в шапке ни мгновения, пока скрипт не отработал */
+#t-header > #rec6286799201 { display: none !important; }
+
+/* обёртка попапа: разметку и анимацию даёт Tilda, здесь только раскладка на весь экран */
+#kp_mmenu_rec { position: fixed; inset: 0; z-index: 990; pointer-events: none; }  /* ниже нижней панели (999) */
+#kp_mmenu_rec .t-popup {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  padding: 0; background: transparent; overflow: hidden; pointer-events: auto;
+  z-index: 990 !important;          /* Tilda ставит 10000002 — опускаем ниже нижней панели (999) */
+}
+#kp_mmenu_rec .t-popup__bg { display: none; }
+#kp_mmenu_rec .t-popup__container {
+  left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important;
+  width: 100% !important; height: 100% !important; max-height: 100% !important;
+  margin: 0 !important; padding: 0 !important;
+  background: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  pointer-events: auto;
+}
+#kp_mmenu_rec .t-popup__container > #rec6286799201 {
+  position: relative !important; width: 100% !important; height: 100% !important; min-height: 100%;
+}
+#kp_mmenu_rec .t-popup__container > #rec6286799201 .t396__artboard {
+  position: absolute !important; inset: 0 !important;
+  width: 100% !important; height: 100% !important; min-height: 100% !important;
+}
+html.kp-mmenu-lock, html.kp-mmenu-lock body { overflow: hidden !important; }
+
+@media (min-width: 981px) { #kp_mmenu_rec { display: none !important; } }
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__kpMMenuNative) return;
+  window.__kpMMenuNative = true;
+
+  var MENU_ID = 'rec6286799201';
+  var WRAP_ID = 'kp_mmenu_rec';
+  var popup, container;
+
+  /* разметка ровно та, которую Tilda ждёт для своей анимации:
+     t1093 + t-popup-anim-appearfrombottom + t-popup-transition;
+     открытие и закрытие — переключение класса t-popup_show силами самой Tilda */
+  function build() {
+    if (document.getElementById(WRAP_ID)) return true;
+    var menu = document.getElementById(MENU_ID);
+    if (!menu) return false;
+
+    var wrap = document.createElement('div');
+    wrap.id = WRAP_ID;
+    wrap.className = 't1093';
+    wrap.innerHTML =
+      '<div class="t-popup t-popup-anim-appearfrombottom t-popup-transition" role="dialog" aria-modal="true">' +
+        '<div class="t-popup__container t-width t-valign_bottom"></div>' +
+      '</div>' +
+      '<div class="t-popup__bg"></div>';
+
+    (document.getElementById('t-header') || document.body).appendChild(wrap);
+
+    popup = wrap.querySelector('.t-popup');
+    container = wrap.querySelector('.t-popup__container');
+    container.appendChild(menu);
+
+    /* скорость и кривая — те же, что у штатного попапа сайта */
+    popup.setAttribute('data-anim-timeout', '0.8');
+    container.style.transitionDuration = '0.8s';
+
+    bind();
+    return true;
+  }
+
+  function open() {
+    if (!build()) return;
+    popup.style.display = 'block';
+    popup.nextElementSibling.classList.add('t-popup__bg-active');
+    void popup.offsetWidth;
+    popup.classList.add('t-popup_show');       /* штатная анимация Tilda: выезд снизу */
+    document.documentElement.classList.add('kp-mmenu-lock');
+  }
+
+  function close() {
+    if (!popup) return;
+    popup.classList.remove('t-popup_show');    /* та же анимация в обратную сторону */
+    document.documentElement.classList.remove('kp-mmenu-lock');
+    setTimeout(function () {
+      if (popup && !popup.classList.contains('t-popup_show')) {
+        popup.style.display = 'none';
+        popup.nextElementSibling.classList.remove('t-popup__bg-active');
+      }
+    }, 800);
+  }
+
+  function toggle() {
+    if (popup && popup.classList.contains('t-popup_show')) close();
+    else open();
+  }
+
+  function bind() {
+    if (!popup || popup.__kpBound) return;
+    popup.__kpBound = true;
+
+    var y0 = 0, dy = 0, drag = false, t0 = 0;
+
+    popup.addEventListener('touchstart', function (e) {
+      if (!popup.classList.contains('t-popup_show') || container.scrollTop > 0) return;
+      y0 = e.touches[0].clientY;
+      dy = 0;
+      t0 = Date.now();
+      drag = true;
+      container.style.transitionDuration = '0s';
+    }, { passive: true });
+
+    popup.addEventListener('touchmove', function (e) {
+      if (!drag) return;
+      dy = Math.max(0, e.touches[0].clientY - y0);
+      container.style.transform = 'translateY(' + dy + 'px)';
+    }, { passive: true });
+
+    popup.addEventListener('touchend', function () {
+      if (!drag) return;
+      drag = false;
+      container.style.transform = '';
+      container.style.transitionDuration = '';
+      var speed = dy / Math.max(1, Date.now() - t0);
+      if (dy > 90 || (dy > 30 && speed > 0.5)) close();   /* закрытие — той же анимацией Tilda */
+    }, { passive: true });
+  }
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a[href="#menu_mobile"]');
+    if (!link) return;
+    e.preventDefault();
+    toggle();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.keyCode === 27) close();
+  });
+
+  function boot() {
+    if (build()) return;
+    var tries = 0;
+    var timer = setInterval(function () {
+      if (build() || ++tries > 80) clearInterval(timer);
+    }, 250);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  if (typeof window.t_onReady === 'function') t_onReady(function () { build(); });
+  window.addEventListener('load', function () { setTimeout(build, 300); });
+})();
+</script>

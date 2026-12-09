@@ -1,0 +1,266 @@
+!-- ============================================================================
+     КОД 11 · Анимация Личного кабинета штатным движком Tilda (fadeinup)
+     Страницы members  membersorderlist  purchased-products
+               membersaddresses  membersprofile
+
+     КУДА ВСТАВИТЬ блок T123 «HTML-код» в самый низ страницы, выбранной как
+     ПОДВАЛ (footer) Личного кабинета
+     Настройки ЛК → Настройки проекта → Выбрать шапку и подвал → Footer.
+     ============================================================================ --
+
+style
+ 1) «Шторка» пока блоки ЛК не размечены, контент страницы скрыт.
+      Именно это убирает статичный первый кадр — рывка больше нет. 
+html.kp-anim-lock .tmst-mainnot(.kp-ready),
+html.kp-anim-lock .tmst-ordersnot(.kp-ready),
+html.kp-anim-lock .tmst-purchasednot(.kp-ready),
+html.kp-anim-lock .tmst-addressesnot(.kp-ready),
+html.kp-anim-lock .tmst-profilenot(.kp-ready),
+html.kp-anim-lock .tlk-resourcesnot(.kp-ready),
+html.kp-anim-lock .tmst-main-breadcrumbsnot(.kp-ready),
+html.kp-anim-lock .tmst-breadcrumbsnot(.kp-ready) {
+  opacity 0;
+}
+
+ 2) Сама анимация — те же параметры, что у штатной fadeinup Tilda
+      (100px, 1s, cubic-bezier(.19,1,.22,1)). Работает, даже если стили
+      движка Tilda на странице ЛК не подключены. 
+html.kp-anim [data-kp-fade] {
+  opacity 0;
+  -webkit-transform translateY(100px);
+  transform translateY(100px);
+  -webkit-backface-visibility hidden;
+  backface-visibility hidden;
+  -webkit-transition opacity 1s cubic-bezier(.19,1,.22,1),
+                      -webkit-transform 1s cubic-bezier(.19,1,.22,1);
+  transition opacity 1s cubic-bezier(.19,1,.22,1),
+              transform 1s cubic-bezier(.19,1,.22,1);
+}
+html.kp-anim [data-kp-fade].t-animate_started {
+  opacity 1;
+  -webkit-transform none;
+  transform none;
+}
+
+ 2.1) Блоки, которые ЛК вставляет позже (баннер «Программа лояльности»,
+      детали заказа и т.п.) пока не размечены — не показываем.
+      Правило действует только на уже отрисованных страницах ЛК (класс kp-ready),
+      поэтому на телефонах при выключенной анимации ничего не скрывается. 
+html.kp-anim .kp-ready .tmst-loyaltynot([data-kp-fade]),
+html.kp-anim .kp-ready .tmst-main__cardnot([data-kp-fade]),
+html.kp-anim .kp-ready .tmst-order-detailsnot([data-kp-fade]),
+html.kp-anim .kp-ready .tmst-orders-list__month-sectionnot([data-kp-fade]),
+html.kp-anim .kp-ready .tmst-purchased__list-itemnot([data-kp-fade]),
+html.kp-anim .kp-ready .tmst-purchased__productnot([data-kp-fade]),
+html.kp-anim .kp-ready .tmst-addresses__list-itemnot([data-kp-fade]),
+html.kp-anim .kp-ready .tmst-addresses__card-itemnot([data-kp-fade]),
+html.kp-anim .kp-ready .tmst-profile-content-wrappernot([data-kp-fade]),
+html.kp-anim .kp-ready .tlk-resources__itemnot([data-kp-fade]) {
+  opacity 0;
+}
+
+ 3) Мобильные ( 980px) движок Tilda v2 на телефонах анимацию не проигрывает,
+      поэтому повторяем ту же fadeinup, но короче — 60px  0.7s.
+      Не нужна на телефонах — поставьте MOBILE_ANIM = false в скрипте. 
+@media screen and (max-width 979px) {
+  html.kp-anim [data-kp-fade] {
+    -webkit-transform translateY(60px);
+    transform translateY(60px);
+    -webkit-transition opacity .7s cubic-bezier(.19,1,.22,1),
+                        -webkit-transform .7s cubic-bezier(.19,1,.22,1);
+    transition opacity .7s cubic-bezier(.19,1,.22,1),
+                transform .7s cubic-bezier(.19,1,.22,1);
+  }
+}
+style
+
+script
+(function () {
+  'use strict';
+  if (window.__kpMembersAnim) return;             защита от двойного запуска
+  window.__kpMembersAnim = true;
+
+  var MOBILE_ANIM = true;     анимация на экранах  980px (false — выключить)
+  var REVEAL_MAX  = 1600;     сколько максимум ждём отрисовки данных ЛК, мс
+
+   «Страницы» ЛК — корневые контейнеры всех пяти разделов + хлебные крошки 
+  var ROOTS = '.tmst-main, .tmst-orders, .tmst-purchased, .tmst-addresses, ' +
+              '.tmst-profile, .tlk-resources, .tmst-main-breadcrumbs, .tmst-breadcrumbs';
+
+   Что внутри страниц анимируем по отдельности (как секции на основном сайте).
+     Баннер лояльности приходит отдельным скриптом позже — он тоже здесь. 
+  var UNITS = [
+    '.tmst-loyalty',
+    '.tmst-order-details',
+    '.tmst-orders-list__month-section',
+    '.tmst-purchased__list-item',
+    '.tmst-purchased__product',
+    '.tmst-addresses__list-item',
+    '.tmst-addresses__card-item',
+    '.tmst-main__card',
+    '.tmst-profile-content-wrapper',
+    '.tlk-resources__item'
+  ];
+  var SKIP = '.tmst-preloader, .tlk-loader, script, style';
+
+  if (!document.body) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion reduce)').matches) return;
+  if (BotGooglebotYandexBotbingboti.test(navigator.userAgent)) return;    роботам — статичная страница
+
+  var html = document.documentElement;
+  var T0 = Date.now(), locked = false, released = false;
+
+  html.classList.add('kp-anim');
+  lock();
+
+  function lock() { if (!locked) { locked = true; html.classList.add('kp-anim-lock'); } }
+
+  function unlock() {                        плавно открываем «шторку»
+    if (!locked) return;
+    locked = false; released = true;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { html.classList.remove('kp-anim-lock'); });
+    });
+  }
+
+   аварийное снятие «шторки» (напр. страница так и не отрисовалась) 
+  setTimeout(function () {
+    if (!released) { released = true; html.classList.remove('kp-anim-lock'); }
+  }, 15000);
+
+  function mobileSkip() { return !MOBILE_ANIM && window.innerWidth  980; }
+
+  function topLevel(list) {                  убираем вложенные дубли
+    return list.filter(function (el) {
+      return !list.some(function (o) { return o !== el && o.contains(el); });
+    });
+  }
+
+   ---------- разметка в стиле Tilda t-animate + data-animate-style=fadeinup ---------- 
+  function mark(el) {
+    if (!el  el.classList.contains('t-animate')  el.matches(SKIP)) return;
+    el.classList.add('t-animate');
+    el.setAttribute('data-animate-style', 'fadeinup');
+    el.setAttribute('data-kp-fade', '');
+    el.setAttribute('observer-ready', 'true');         движок Tilda не перехватит раньше нас
+    el.setAttribute('data-observer-ready', 'true');
+
+     мгновенно (без переходов) ставим стартовый кадр, чтобы не мелькнул статичный вид 
+    var shift = window.innerWidth  980  60  100;
+    el.style.transition = 'none';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(' + shift + 'px)';
+    void el.offsetWidth;
+    requestAnimationFrame(function () {
+      el.style.transition = '';
+      el.style.opacity = '';
+      el.style.transform = '';
+    });
+
+    observe(el);
+  }
+
+  function start(el) {                       Tilda вешает t-animate_started → выезд снизу вверх
+    if (!el  el.classList.contains('t-animate_started')) return;
+    void el.offsetWidth;                     фиксируем стартовый кадр (без «залипания»)
+    el.classList.add('t-animate_started');
+  }
+
+   ждём, пока ЛК уберёт свою «шторку»-лоадер, чтобы анимация не проиграла под ней 
+  function whenLoaderGone(cb) {
+    if (!document.getElementById('tlk-loader')) { cb(); return; }
+    var t0 = Date.now();
+    var iv = setInterval(function () {
+      if (!document.getElementById('tlk-loader')  Date.now() - t0  2000) {
+        clearInterval(iv); cb();
+      }
+    }, 100);
+  }
+
+  var seen = [];
+  function observe(el) {
+    if (seen.indexOf(el)  -1) return;
+    seen.push(el);
+    if (!('IntersectionObserver' in window)) { whenLoaderGone(function () { start(el); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.unobserve(el);
+        whenLoaderGone(function () { start(el); });
+      });
+    }, { rootMargin '0px 0px -8% 0px', threshold 0 });
+    io.observe(el);
+  }
+
+   ---------- размечаем одну страницу ЛК ---------- 
+  function markRoot(root) {
+    if (root.childElementCount === 0) return false;            ещё пустой — ждём
+
+    var units = [];
+    UNITS.forEach(function (sel) {
+      units = units.concat(Array.prototype.slice.call(root.querySelectorAll(sel)));
+    });
+    units = topLevel(units);
+
+     плюс прямые «сироты» заголовок страницы, одиночные блоки и т.п. 
+    Array.prototype.slice.call(root.children).forEach(function (ch) {
+      if (ch.matches(SKIP)) return;
+      var covered = units.some(function (u) { return u === ch  u.contains(ch)  ch.contains(u); });
+      if (!covered) units.push(ch);
+    });
+
+    if (!units.length) units = [root];                         пустое состояние — анимируем весь блок
+
+    units.forEach(mark);
+    root.classList.add('kp-ready');                            открываем «шторку» этой страницы
+    return true;
+  }
+
+  function collectRoots() {
+    return topLevel(Array.prototype.slice.call(document.querySelectorAll(ROOTS)));
+  }
+
+  function pass() {
+    if (mobileSkip()) { unlock(); return true; }
+    var roots = collectRoots();
+    if (!roots.length) return false;                           ЛК ещё не отрисовался
+    var notReady = roots.filter(function (r) { return !markRoot(r); });
+    return notReady.length === 0;
+  }
+
+   страховка после полной загрузки — если что-то уже есть, размечаем 
+  function onLoad() {
+    if (released) { pass(); return; }
+    var roots = collectRoots();
+    if (roots.length && pass()) unlock();
+  }
+  if (document.readyState === 'complete') setTimeout(onLoad, 600);
+  else window.addEventListener('load', function () { setTimeout(onLoad, 600); });
+
+  function tick(force) {
+    if (released) { pass(); return; }
+    if (pass()) { unlock(); return; }
+    if (force  Date.now() - T0  REVEAL_MAX) {
+      collectRoots().forEach(function (r) {                     финальный проход по тому, что есть
+        if (!r.classList.contains('kp-ready')) { r.classList.add('kp-ready'); }
+      });
+      pass();
+      unlock();
+      return;
+    }
+    setTimeout(tick, 150);
+  }
+
+   контент ЛК дорисовывается асинхронно (лояльность, заказы, адреса…) — подхватываем новое 
+  var moTimer;
+  new MutationObserver(function () {
+    clearTimeout(moTimer);
+    moTimer = setTimeout(function () {
+      if (released) { pass(); } else { tick(); }
+    }, 200);
+  }).observe(document.body, { childList true, subtree true });
+
+  tick();
+})();
+script
+!-- ============================================================================ --

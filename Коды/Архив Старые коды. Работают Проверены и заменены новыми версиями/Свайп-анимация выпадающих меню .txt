@@ -1,0 +1,256 @@
+<!-- Свайп-анимация выпадающих меню (T1093) -->
+<!-- Вставьте в блок T123 на странице шапки — рядом с остальными кодами. -->
+
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     НАСТРОЙКИ
+     ===================================================================== */
+
+  // Общие параметры жеста
+  var KP_SWIPE = {
+    maxWidth: 1200,     // свайп работает только на экранах УЖЕ этого значения, px
+    minDistance: 40,    // минимальная длина свайпа, px
+    maxDuration: 1000,  // максимальное время свайпа, мс
+    maxAngle: 45,       // допустимое отклонение от оси свайпа, градусы
+    lockScroll: true    // не прокручивать страницу под пальцем, пока он ведёт по меню
+  };
+
+  // Блоки по направлениям свайпа.
+  // Указывайте ID блока ('rec6286799201') или CSS-селектор ('#rec6286799201', '.uc-kp-menu-mob').
+  // Можно перечислять несколько блоков через запятую. Можно указать и сам блок попапа (T1093).
+  // Меню уезжает в ту же сторону, куда свайп, штатной анимацией Tilda.
+  var KP_SWIPE_BLOCKS = {
+    right: [],                    // свайп вправо — блоков пока нет
+    left:  [],                    // свайп влево — блоков пока нет
+    down:  ['rec6286799201'],     // нижнее выпадающее меню, мобильное
+    up:    ['rec6263588501']      // верхнее выпадающее меню, десктоп и планшеты
+
+    // У шапки личного кабинета свои ID. Чтобы свайп работал и там, замените две строки выше:
+    // down: ['rec6286799201', 'rec6539967101'],
+    // up:   ['rec6263588501', 'rec6329884401']
+  };
+
+  /* =====================================================================
+     ДАЛЬШЕ — ТЕХНИЧЕСКАЯ ЧАСТЬ, МЕНЯТЬ НЕ НУЖНО
+     ===================================================================== */
+
+  // Какой штатный класс Tilda отвечает за выезд в нужную сторону
+  var EXIT_CLASS = {
+    up:    'appearfromtop',
+    down:  'appearfrombottom',
+    left:  'appearfromleft',
+    right: 'appearfromright'
+  };
+  var DIRECTIONS = ['right', 'left', 'down', 'up'];
+
+  function warn(text) {
+    if (window.console && console.warn) console.warn('Свайп-меню: ' + text);
+  }
+
+  function findElement(code) {
+    if (typeof code !== 'string' || !code) return null;
+    var first = code.charAt(0);
+    var selector = (first === '#' || first === '.') ? code : '#' + (/^rec/.test(code) ? code : 'rec' + code);
+    try { return document.querySelector(selector); } catch (e) { return null; }
+  }
+
+  function findPopup(el) {
+    if (el.classList.contains('t-popup')) return el;
+    return el.closest('.t-popup') || el.querySelector('.t-popup');
+  }
+
+  function isEnabled() {
+    return window.innerWidth < KP_SWIPE.maxWidth;
+  }
+
+  // Ось жеста: 'right' | 'left' | 'down' | 'up' или null, если движение слишком косое
+  function axisDirection(dx, dy) {
+    var ax = Math.abs(dx), ay = Math.abs(dy);
+    var main = Math.max(ax, ay), other = Math.min(ax, ay);
+    if (!main || other > main * Math.tan(KP_SWIPE.maxAngle * Math.PI / 180)) return null;
+    return ax > ay ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  }
+
+  // Куда свайпнули: то же, но жест должен быть достаточно длинным
+  function getDirection(dx, dy) {
+    var dir = axisDirection(dx, dy);
+    return dir && Math.max(Math.abs(dx), Math.abs(dy)) >= KP_SWIPE.minDistance ? dir : null;
+  }
+
+  // Если меню длиннее экрана и прокручено, свайп сначала прокручивает его, а не закрывает
+  function atEdge(popup, dir) {
+    if (dir === 'down') return popup.scrollTop <= 0;
+    if (dir === 'up') return popup.scrollTop + popup.clientHeight >= popup.scrollHeight - 1;
+    return true;
+  }
+
+  function isScrollable(popup) {
+    return popup.scrollHeight > popup.clientHeight + 1;
+  }
+
+  function getTouch(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
+    return list[0] || null;
+  }
+
+  // Попап ищем в момент жеста: Tilda переносит выпадающее меню внутрь попапа уже после загрузки страницы
+  function getPopup(item) {
+    return item.popup || (item.popup = findPopup(item.el));
+  }
+
+  function onStart(item, e) {
+    item.touch = null;
+    if (!isEnabled() || e.touches.length !== 1) return;
+    var popup = getPopup(item);
+    if (!popup) return;
+    var t = e.touches[0];
+    item.touch = {
+      id: t.identifier,
+      x: t.clientX,
+      y: t.clientY,
+      time: Date.now(),
+      locked: false,
+      free: !isScrollable(popup)   // меню помещается на экране — страницу под ним не двигаем
+    };
+  }
+
+  function onMove(item, e) {
+    var st = item.touch;
+    if (!st) return;
+    var t = getTouch(e.touches, st.id);
+    if (!t) return;
+    if (!st.locked) {
+      var dir = axisDirection(t.clientX - st.x, t.clientY - st.y);
+      var popup = getPopup(item);
+      // блокируем прокрутку с первого же движения, иначе браузер уже начнёт скроллить
+      st.locked = !!(KP_SWIPE.lockScroll && popup && (st.free || (dir && item.dirs[dir] && atEdge(popup, dir))));
+    }
+    if (st.locked && e.cancelable) e.preventDefault();
+  }
+
+  function onEnd(item, e) {
+    var st = item.touch;
+    item.touch = null;
+    if (!st || item.busy || !isEnabled()) return;
+    var t = getTouch(e.changedTouches, st.id);
+    if (!t || Date.now() - st.time > KP_SWIPE.maxDuration) return;
+    var dir = getDirection(t.clientX - st.x, t.clientY - st.y);
+    if (!dir || !item.dirs[dir]) return;
+    var popup = getPopup(item);
+    if (!popup || !atEdge(popup, dir)) return;
+    closePopup(item, popup, dir);
+  }
+
+  function onCancel(item) {
+    item.touch = null;
+  }
+
+  function isAnimClass(name) {
+    return name.indexOf('t-popup-anim-') === 0;
+  }
+
+  function clearAnimClasses(popup) {
+    Array.prototype.slice.call(popup.classList).forEach(function (name) {
+      if (isAnimClass(name)) popup.classList.remove(name);
+    });
+  }
+
+  function closePopup(item, popup, dir) {
+    if (!popup.classList.contains('t-popup_show')) return;   // меню не открыто
+
+    item.busy = true;
+    var timeout = (parseFloat(popup.getAttribute('data-anim-timeout')) || 0.8) * 1000;
+    window.setTimeout(function () { item.busy = false; }, timeout + 300);
+
+    var container = popup.querySelector('.t-popup__container');
+    var nativeTiming = container ? window.getComputedStyle(container).transitionTimingFunction : '';
+
+    // 1. Ставим штатный класс Tilda, который отвечает за выезд в сторону свайпа
+    var exitClass = 't-popup-anim-' + EXIT_CLASS[dir];
+    var saved = [];
+    Array.prototype.slice.call(popup.classList).forEach(function (name) {
+      if (name === 't-popup-transition' || isAnimClass(name)) saved.push(name);
+    });
+    if (saved.indexOf(exitClass) === -1 || saved.indexOf('t-popup-transition') === -1) {
+      clearAnimClasses(popup);
+      popup.classList.remove('t-popup-transition');
+      popup.classList.add(exitClass, 't-popup-transition');
+      // длительность и плавность — как у родной анимации этого меню
+      if (container && nativeTiming) container.style.transitionTimingFunction = nativeTiming;
+      // после закрытия возвращаем родные классы, чтобы меню снова открывалось как раньше
+      window.setTimeout(function () {
+        clearAnimClasses(popup);
+        popup.classList.remove('t-popup-transition');
+        saved.forEach(function (c) { popup.classList.add(c); });
+        if (container) container.style.removeProperty('transition-timing-function');
+      }, timeout + 150);
+    }
+
+    // 2. Закрываем попап штатной функцией Tilda — она сама уберёт фон и вернёт прокрутку
+    var hook = popup.getAttribute('data-tooltip-hook') || '';
+    var openList = (window.tPopupObj && window.tPopupObj.openPopUpList) || [];
+    var index = openList.indexOf(hook);
+
+    if (typeof window.t1093__closePopup === 'function' && index !== -1) {
+      // если у попапа закрытие «без анимации», на время свайпа включаем штатное
+      var attr = window.t1093_isMobRes ? 'data-anim-close-mobile' : 'data-anim-close';
+      var value = popup.getAttribute(attr);
+      var temporary = value === 'empty';
+      if (temporary) popup.setAttribute(attr, 'reverse');
+      window.t1093__closePopup(false, index, true);
+      if (temporary) {
+        window.setTimeout(function () {
+          if (value === null) popup.removeAttribute(attr); else popup.setAttribute(attr, value);
+        }, timeout + 150);
+      }
+    } else {
+      // запасной путь: клик по фону попапа — его обработает сам Tilda
+      popup.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+    }
+  }
+
+  var bindTries = 0;
+
+  function bind() {
+    var found = [];
+    var missing = [];
+    DIRECTIONS.forEach(function (dir) {
+      (KP_SWIPE_BLOCKS[dir] || []).forEach(function (code) {
+        var el = findElement(code);
+        if (!el) { missing.push(code); return; }
+        var item = null;
+        for (var i = 0; i < found.length; i++) if (found[i].el === el) item = found[i];
+        if (!item) {
+          item = { el: el, popup: null, dirs: {}, touch: null, busy: false };
+          found.push(item);
+        }
+        item.dirs[dir] = true;
+      });
+    });
+
+    found.forEach(function (item) {
+      if (item.el.kpSwipeBound) return;
+      item.el.kpSwipeBound = true;
+      item.el.addEventListener('touchstart', function (e) { onStart(item, e); }, { passive: true });
+      item.el.addEventListener('touchmove', function (e) { onMove(item, e); }, { passive: !KP_SWIPE.lockScroll });
+      item.el.addEventListener('touchend', function (e) { onEnd(item, e); }, { passive: true });
+      item.el.addEventListener('touchcancel', function () { onCancel(item); }, { passive: true });
+    });
+
+    // если блоки ещё не появились в коде страницы, подождём и попробуем ещё раз
+    if (missing.length && bindTries < 25) {
+      bindTries++;
+      window.setTimeout(bind, 400);
+    } else if (missing.length) {
+      warn('не найдены блоки: ' + missing.join(', '));
+    }
+  }
+
+  if (typeof window.t_onReady === 'function') window.t_onReady(bind);
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+</script>

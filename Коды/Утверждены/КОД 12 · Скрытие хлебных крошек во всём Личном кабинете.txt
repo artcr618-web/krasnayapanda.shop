@@ -1,0 +1,27 @@
+<!-- ============================================================================
+     КОД 12 · Скрытие хлебных крошек во всём Личном кабинете
+     ============================================================================ -->
+<style>
+#allrecords .tmst-breadcrumbs,
+#allrecords .tmst-main-breadcrumbs,
+#allrecords .js-addresses-breadcrumbs {
+  display: none !important;
+}
+</style>
+
+<script>
+/* Необязательно: убрать крошки из HTML совсем (SEO-чистота).
+   Перехватывает и те, что ЛК создаёт заново при переходах. */
+(function () {
+  if (window.__kpNoCrumbs) return;
+  window.__kpNoCrumbs = true;
+  var SEL = '.tmst-breadcrumbs,.tmst-main-breadcrumbs,.js-addresses-breadcrumbs';
+  function clean() {
+    Array.prototype.forEach.call(document.querySelectorAll(SEL), function (el) {
+      el.parentNode && el.parentNode.removeChild(el);
+    });
+  }
+  clean();
+  new MutationObserver(clean).observe(document.body, { childList: true, subtree: true });
+})();
+</script>

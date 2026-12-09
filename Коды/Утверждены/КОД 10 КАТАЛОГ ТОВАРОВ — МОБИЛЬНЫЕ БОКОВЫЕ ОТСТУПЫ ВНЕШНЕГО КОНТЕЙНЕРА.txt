@@ -1,0 +1,12 @@
+<!-- КОД 10: КАТАЛОГ ТОВАРОВ — МОБИЛЬНЫЕ БОКОВЫЕ ОТСТУПЫ ВНЕШНЕГО КОНТЕЙНЕРА (до 640 px) -->
+<style>
+/* КОД 10 — Каталоги Tilda
+   Меняет только внешний контейнер каталога, не сетку карточек.
+   До 640 px включительно не применяется: правило действует строго ниже 640 px. */
+@media screen and (max-width: 639.98px) {
+  .t-catalog .js-catalog-cont-w-filter {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+}
+</style>
