@@ -1,0 +1,38 @@
+<!-- ============================================================================
+КОД 12 · KRASNAYA PANDA · Подсветка активного пункта меню
+============================================================================ -->
+<style id="kp-navstyle-style">
+.kp-on{--kp-f:brightness(0) saturate(100%) invert(50%)}
+.uc-kp-header-mob .kp-on{--kp-f:brightness(0) saturate(100%) invert(15%) sepia(99%) saturate(7486%) hue-rotate(3deg) brightness(97%) contrast(118%)}
+.kp-on .tn-atom.t-bgimg{filter:var(--kp-f)!important}
+.kp-on .tn-atom__button-icon::before{filter:var(--kp-f)!important}
+</style>
+<script>
+(function(){
+'use strict';
+if(window.__kpNav){return}
+window.__kpNav=1;
+var MENUS=['.uc-kp-header','.uc-kp-header-mob','.uc-kp-lk-nav','.uc-menudrawer_mobile'];
+var SEL=MENUS.join(' a[href],')+' a[href]';
+function P(u){return(u||'').replace(/^https?:\/\/[^\/]+/i,'').split(/[?#]/)[0].replace(/\/+$/,'')}
+function paint(){
+  var here=P(location.pathname),a=document.querySelectorAll(SEL),H=[],best='',i,h;
+  for(i=0;i<a.length;i++){
+    h=H[i]=P(a[i].getAttribute('href'));
+    if(h&&h!=='/'&&(here===h||here.indexOf(h+'/')===0)&&h.length>best.length)best=h;
+  }
+  for(i=0;i<a.length;i++)a[i].classList.toggle('kp-on',!!best&&H[i]===best);
+}
+function start(){
+  paint();
+  var n=0,iv=setInterval(function(){paint();if(++n>10)clearInterval(iv)},400),t;
+  if(window.MutationObserver){
+    new MutationObserver(function(){
+      if(!t)t=setTimeout(function(){t=0;paint()},150);
+    }).observe(document.documentElement,{childList:true,subtree:true});
+  }
+  document.addEventListener('click',function(){setTimeout(paint,250)},{passive:true});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>

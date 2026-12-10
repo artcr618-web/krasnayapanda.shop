@@ -1,137 +1,109 @@
-<!-- ============================================================================
-
-     КОД 14 · KRASNAYA PANDA · Мобильное меню на штатной анимации Tilda + закрытие свайпом
-
-     Привязка: ОДИН класс — .uc-menudrawer_mobile
-     Никаких ID записей, никаких запасных вариантов.
-
-     Куда поставить класс: на запись с меню (T396), в поле «CSS-класс» —
-     так же, как у вас стоит uc-kp-header.
-
-     Меню может лежать в шапке основного сайта или в шапке ЛК —
-     код найдёт его по классу на любой странице.
-
-============================================================================ -->
+<!-- КОД 9 · KRASNAYA PANDA · Мобильное меню -->
 <style id="kp-mmenu-style">
-/* Меню скрыто на своём старом месте. Ставим класс на <html>,
-   чтобы если скрипт не загрузился — меню осталось видимым. */
-html.kp-mmenu-ready .uc-menudrawer_mobile { display: none !important; }
-
-/* Внутри попапа меню должно быть видно — перебиваем правило выше */
-html.kp-mmenu-ready .kp-mmenu-popup .uc-menudrawer_mobile { display: block !important; }
-
-/* попап: размеры и position:fixed Tilda даёт сама, нужно только опустить ниже нижней панели */
-.kp-mmenu-popup .t-popup { z-index: 990 !important; }
-
-/* контейнер на весь экран; выезд снизу играет Tilda по классу t-popup-anim-appearfrombottom */
-.kp-mmenu-popup .t-popup__container {
-  left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important;
-  width: 100% !important; height: 100% !important; padding: 0 !important; margin: 0 !important;
-  background: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
-  transition-duration: .8s !important;   /* скорость как у штатного попапа сайта */
+html.kp-mmenu-ready .uc-menudrawer_mobile{display:none!important}
+html.kp-mmenu-ready .kp-mmenu-popup .uc-menudrawer_mobile{display:block!important}
+.kp-mmenu-popup .t-popup{z-index:990!important}
+.kp-mmenu-popup .t-popup__container{
+  left:0!important;right:0!important;top:0!important;bottom:0!important;
+  width:100%!important;height:100%!important;padding:0!important;margin:0!important;
+  background:#fff;overflow-y:auto;transition-duration:.8s!important
 }
-.kp-mmenu-popup .t-popup__container > .uc-menudrawer_mobile {
-  position: relative !important; width: 100% !important; height: 100% !important;
+.kp-mmenu-popup .t-popup__container>.uc-menudrawer_mobile{
+  position:relative!important;width:100%!important;height:100%!important
 }
-.kp-mmenu-popup .t396__artboard {
-  position: absolute !important; inset: 0 !important;
-  width: 100% !important; height: 100% !important; min-height: 100% !important;
+.kp-mmenu-popup .t396__artboard{
+  position:absolute!important;inset:0!important;
+  width:100%!important;height:100%!important;min-height:100%!important
 }
-html.kp-mmenu-lock, html.kp-mmenu-lock body { overflow: hidden !important; }
-
-@media (min-width: 981px) { .kp-mmenu-popup { display: none !important; } }
+html.kp-mmenu-lock,html.kp-mmenu-lock body{overflow:hidden!important}
+@media(min-width:981px){.kp-mmenu-popup{display:none!important}}
 </style>
 <script>
-(function () {
-  'use strict';
-  if (window.__kpMMenuNative) return;
-  window.__kpMMenuNative = true;
+(function(){
+'use strict';
+if(window.__kpMMenuNative)return;
+window.__kpMMenuNative=true;
+var MENU='.uc-menudrawer_mobile',ANIM=800;
+var popup=null,container=null,dy=0,y0=0,t0=0,drag=false;
 
-  /* ── единственная привязка ── */
-  var MENU = '.uc-menudrawer_mobile';
+function mk(){
+  var menu=document.querySelector(MENU);
+  if(!menu)return null;
+  var w=document.createElement('div');
+  w.className='t1093 kp-mmenu-popup';
+  w.innerHTML='<div class="t-popup t-popup-anim-appearfrombottom t-popup-transition"><div class="t-popup__container t-width t-valign_bottom"></div></div>';
+  document.body.appendChild(w);
+  return w;
+}
 
-  var popup = null, container = null, dy = 0, y0 = 0, t0 = 0, drag = false;
+function build(){
+  if(popup)return true;
+  var wrap=document.querySelector('.kp-mmenu-popup')||mk();
+  if(!wrap)return false;
+  popup=wrap.querySelector('.t-popup');
+  container=wrap.querySelector('.t-popup__container');
+  var menu=document.querySelector(MENU);
+  if(menu&&!container.contains(menu))container.appendChild(menu);
+  document.documentElement.classList.add('kp-mmenu-ready');
+  return true;
+}
 
-  /* разметка, которую ждёт анимация Tilda: t1093 + t-popup-anim-appearfrombottom */
-  function build() {
-    if (popup) return true;
-    var menu = document.querySelector(MENU);
-    if (!menu) return false;
-
-    var wrap = document.createElement('div');
-    wrap.className = 't1093 kp-mmenu-popup';
-    wrap.innerHTML =
-      '<div class="t-popup t-popup-anim-appearfrombottom t-popup-transition">' +
-        '<div class="t-popup__container t-width t-valign_bottom"></div>' +
-      '</div>';
-
-    document.body.appendChild(wrap);
-    popup = wrap.firstElementChild;
-    container = popup.firstElementChild;
-    container.appendChild(menu);
-
-    /* теперь меню можно скрыть на его старом месте */
-    document.documentElement.classList.add('kp-mmenu-ready');
-    return true;
-  }
-
-  function open() {
-    if (!build()) return;
-    popup.style.display = 'block';
+function show(on){
+  if(on&&!build())return;
+  if(!popup)return;
+  var c=document.documentElement.classList;
+  if(on){
+    popup.style.display='block';
     void popup.offsetWidth;
-    popup.classList.add('t-popup_show');       /* выезд снизу — анимация Tilda */
-    document.documentElement.classList.add('kp-mmenu-lock');
+    popup.classList.add('t-popup_show');
+    c.add('kp-mmenu-lock');
+  }else{
+    popup.classList.remove('t-popup_show');
+    c.remove('kp-mmenu-lock');
+    setTimeout(function(){
+      if(!popup.classList.contains('t-popup_show'))popup.style.display='none';
+    },ANIM);
   }
+}
 
-  function close() {
-    if (!popup) return;
-    popup.classList.remove('t-popup_show');    /* обратный выезд — та же анимация */
-    document.documentElement.classList.remove('kp-mmenu-lock');
-    setTimeout(function () {
-      if (!popup.classList.contains('t-popup_show')) popup.style.display = 'none';
-    }, 800);
-  }
+function isOpen(){return popup&&popup.classList.contains('t-popup_show');}
 
-  document.addEventListener('click', function (e) {
-    var link = e.target.closest && e.target.closest('a[href="#menu_mobile"]');
-    if (!link) return;
-    e.preventDefault();
-    if (popup && popup.classList.contains('t-popup_show')) close();
-    else open();
-  });
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href="#menu_mobile"]');
+  if(!a)return;
+  e.preventDefault();
+  show(!isOpen());
+});
 
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' || e.keyCode === 27) close();
-  });
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape')show(0);
+});
 
-  /* свайп вниз: тянем за пальцем, отпускаем — доигрывает анимация Tilda */
-  document.addEventListener('touchstart', function (e) {
-    if (!popup || !popup.classList.contains('t-popup_show') || container.scrollTop > 0) return;
-    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); drag = true;
-    container.style.transitionDuration = '0s';
-  }, { passive: true });
+document.addEventListener('touchstart',function(e){
+  if(!isOpen()||container.scrollTop>0)return;
+  y0=e.touches[0].clientY;dy=0;t0=Date.now();drag=true;
+  container.style.transitionDuration='0s';
+},{passive:true});
 
-  document.addEventListener('touchmove', function (e) {
-    if (!drag) return;
-    dy = Math.max(0, e.touches[0].clientY - y0);
-    container.style.transform = 'translateY(' + dy + 'px)';
-  }, { passive: true });
+document.addEventListener('touchmove',function(e){
+  if(!drag)return;
+  dy=Math.max(0,e.touches[0].clientY-y0);
+  container.style.transform='translateY('+dy+'px)';
+},{passive:true});
 
-  document.addEventListener('touchend', function () {
-    if (!drag) return;
-    drag = false;
-    container.style.transform = '';
-    container.style.transitionDuration = '';
-    if (dy > 90 || (dy > 30 && dy / Math.max(1, Date.now() - t0) > 0.5)) close();
-  }, { passive: true });
+document.addEventListener('touchend',function(){
+  if(!drag)return;
+  drag=false;
+  container.style.transform='';
+  container.style.transitionDuration='';
+  if(dy>90||(dy>30&&dy/Math.max(1,Date.now()-t0)>0.5))show(0);
+},{passive:true});
 
-  /* Ждём появление меню.
-     В Личном кабинете записи приходят с сервера позже — поэтому ждём до 20 секунд. */
-  var tries = 0;
-  (function wait() {
-    if (build()) return;
-    if (++tries > 66) return;
-    setTimeout(wait, 300);
-  })();
+var n=0;
+(function wait(){
+  if(build())return;
+  if(++n>66)return;
+  setTimeout(wait,300);
+})();
 })();
 </script>
