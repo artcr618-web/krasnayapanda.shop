@@ -1,0 +1,108 @@
+<!-- ============================================================================
+
+     КОД 19 · KRASNAYA PANDA · Кошелёк перед ценой + остатки под названием товара
+
+============================================================================ -->
+<style id="kp-products-style">
+/* Красный кошелёк перед ценой товара */
+.js-product-price::before,
+.js-store-prod-price-val::before,
+.t-store__card__price-value::before,
+.t-store__prod__price-value::before {
+  content: "";
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.25em;
+  vertical-align: -0.16em;
+  background: url("https://static.tildacdn.com/tila6331-3833-4435-b838-383835316535/17-wallet.png") no-repeat center/contain;
+}
+
+/* Остатки под названием товара.
+   Цвет здесь не задан специально: блок наследует штатный цвет текста Тильды */
+.kp-stock {
+  margin-top: 7px;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.3;
+}
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__kpStock) return;
+  window.__kpStock = true;
+
+  var CARD = '[data-product-inv]';
+  var TITLE = '.t-catalog__card__title, .js-product-name';
+  var RED = '#FF0000';
+
+  /* остаток → что показать. red: true — красным, false — штатным цветом сайта */
+  function zone(q) {
+    if (q <= 0) return null;                                              /* нет остатка — строки нет */
+    if (q <= 3) return { text: 'Осталось: ' + q + ' шт', red: true };
+    if (q <= 9) return { text: 'Осталось мало', red: true };
+    return { text: 'Есть в наличии', red: false };
+  }
+
+  function paintCard(card) {
+    var raw = card.getAttribute('data-product-inv');
+    var q = (raw === '' || raw === null) ? NaN : parseInt(raw, 10);
+    var z = isNaN(q) ? null : zone(q);
+
+    var title = card.querySelector(TITLE);
+    if (!title) return;
+
+    var el = card.querySelector('.kp-stock');
+
+    if (!z) {
+      if (el) el.parentNode.removeChild(el);
+      return;
+    }
+
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'kp-stock';
+      title.parentNode.insertBefore(el, title.nextSibling);
+      /* шрифт берём у названия товара — это штатный шрифт сайта */
+      el.style.fontFamily = getComputedStyle(title).fontFamily;
+    }
+
+    if (el.textContent !== z.text) el.textContent = z.text;
+
+    var color = z.red ? RED : '';
+    if (el.style.color !== color) el.style.color = color;
+  }
+
+  function paintAll() {
+    var cards = document.querySelectorAll(CARD);
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].parentElement && cards[i].parentElement.closest(CARD)) continue;
+      paintCard(cards[i]);
+    }
+  }
+
+  function start() {
+    paintAll();
+
+    if (!window.MutationObserver || !document.body) return;
+
+    var timer = 0;
+    new MutationObserver(function () {
+      if (timer) return;
+      timer = setTimeout(function () { timer = 0; paintAll(); }, 150);
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-product-inv']
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>

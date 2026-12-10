@@ -1,0 +1,135 @@
+<!-- ============================================================================
+
+     КОД 18 Кошелёк перед ценой + остатки с градусником
+
+============================================================================ -->
+<style id="kp-products-style">
+/* Красный кошелёк перед ценой товара */
+.js-product-price::before,
+.js-store-prod-price-val::before,
+.t-store__card__price-value::before,
+.t-store__prod__price-value::before {
+  content: "";
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.25em;
+  vertical-align: -0.16em;
+  background: url("https://static.tildacdn.com/tila6331-3833-4435-b838-383835316535/17-wallet.png") no-repeat center/contain;
+}
+
+/* Остатки: текст + градусник под названием товара */
+.kp-stock-block {
+  margin-top: 7px;
+}
+
+.kp-stock {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.kp-meter {
+  margin-top: 6px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.09);
+  overflow: hidden;
+}
+
+.kp-meter__fill {
+  width: 0;
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.35s ease, background-color 0.35s ease;
+}
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__kpStockMeter) return;
+  window.__kpStockMeter = true;
+
+  var CARD = '[data-product-inv]';
+  var TITLE = '.t-catalog__card__title, .js-product-name';
+  var GREEN = '#16A34A';
+  var ORANGE = '#F59E0B';
+  var RED = '#FF0000';
+
+  /* остаток → что показать: текст, цвет и заполнение шкалы */
+  function zone(q) {
+    if (q <= 0) return null;                                   /* нет остатка — строки нет */
+    if (q <= 3) return { text: 'Осталось: ' + q + ' шт', color: RED, fill: q * 10 };
+    if (q <= 9) return { text: 'Осталось мало', color: ORANGE, fill: q * 10 };
+    return { text: 'Есть в наличии', color: GREEN, fill: 100 };
+  }
+
+  function paintCard(card) {
+    var raw = card.getAttribute('data-product-inv');
+    var q = (raw === '' || raw === null) ? NaN : parseInt(raw, 10);
+    var z = isNaN(q) ? null : zone(q);
+
+    var title = card.querySelector(TITLE);
+    if (!title) return;
+
+    var block = card.querySelector('.kp-stock-block');
+
+    if (!z) {
+      if (block) block.parentNode.removeChild(block);
+      return;
+    }
+
+    if (!block) {
+      block = document.createElement('div');
+      block.className = 'kp-stock-block';
+      block.innerHTML =
+        '<div class="kp-stock"></div>' +
+        '<div class="kp-meter"><div class="kp-meter__fill"></div></div>';
+      title.parentNode.insertBefore(block, title.nextSibling);
+      /* шрифт берём у названия товара — это штатный шрифт сайта */
+      block.style.fontFamily = getComputedStyle(title).fontFamily;
+    }
+
+    var text = block.firstChild;
+    var fill = block.querySelector('.kp-meter__fill');
+
+    if (text.textContent !== z.text) text.textContent = z.text;
+    if (text.style.color !== z.color) text.style.color = z.color;
+
+    var width = z.fill + '%';
+    if (fill.style.width !== width) fill.style.width = width;
+    if (fill.style.backgroundColor !== z.color) fill.style.backgroundColor = z.color;
+  }
+
+  function paintAll() {
+    var cards = document.querySelectorAll(CARD);
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].parentElement && cards[i].parentElement.closest(CARD)) continue;
+      paintCard(cards[i]);
+    }
+  }
+
+  function start() {
+    paintAll();
+
+    if (!window.MutationObserver || !document.body) return;
+
+    var timer = 0;
+    new MutationObserver(function () {
+      if (timer) return;
+      timer = setTimeout(function () { timer = 0; paintAll(); }, 150);
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-product-inv']
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>

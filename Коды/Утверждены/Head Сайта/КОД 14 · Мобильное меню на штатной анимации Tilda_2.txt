@@ -1,0 +1,114 @@
+<!-- ============================================================================
+
+     КОД 14 · KRASNAYA PANDA · Мобильное меню на штатной анимации Tilda + закрытие свайпом
+
+============================================================================ -->
+<style id="kp-mmenu-style">
+/* меню не висит в шапке, пока скрипт не отработал */
+#t-header > #rec6286799201 { display: none !important; }
+
+/* попап: размеры и position:fixed Tilda уже даёт сама, нужно только опустить ниже нижней панели */
+#kp_mmenu_rec .t-popup { z-index: 990 !important; }
+
+/* контейнер на весь экран; выезд снизу играет Tilda по классу t-popup-anim-appearfrombottom */
+#kp_mmenu_rec .t-popup__container {
+  left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important;
+  width: 100% !important; height: 100% !important; padding: 0 !important; margin: 0 !important;
+  background: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  transition-duration: .8s !important;   /* скорость как у штатного попапа сайта */
+}
+#kp_mmenu_rec .t-popup__container > #rec6286799201 {
+  position: relative !important; width: 100% !important; height: 100% !important;
+}
+#kp_mmenu_rec .t396__artboard {
+  position: absolute !important; inset: 0 !important;
+  width: 100% !important; height: 100% !important; min-height: 100% !important;
+}
+html.kp-mmenu-lock, html.kp-mmenu-lock body { overflow: hidden !important; }
+
+@media (min-width: 981px) { #kp_mmenu_rec { display: none !important; } }
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.__kpMMenuNative) return;
+  window.__kpMMenuNative = true;
+
+  var popup = null, container = null, dy = 0, y0 = 0, t0 = 0, drag = false;
+
+  /* разметка, которую ждёт анимация Tilda: t1093 + t-popup-anim-appearfrombottom */
+  function build() {
+    if (popup) return true;
+    var menu = document.getElementById('rec6286799201');
+    if (!menu) return false;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'kp_mmenu_rec';
+    wrap.className = 't1093';
+    wrap.innerHTML =
+      '<div class="t-popup t-popup-anim-appearfrombottom t-popup-transition">' +
+        '<div class="t-popup__container t-width t-valign_bottom"></div>' +
+      '</div>';
+
+    (document.getElementById('t-header') || document.body).appendChild(wrap);
+    popup = wrap.firstElementChild;
+    container = popup.firstElementChild;
+    container.appendChild(menu);
+    return true;
+  }
+
+  function open() {
+    if (!build()) return;
+    popup.style.display = 'block';
+    void popup.offsetWidth;
+    popup.classList.add('t-popup_show');       /* выезд снизу — анимация Tilda */
+    document.documentElement.classList.add('kp-mmenu-lock');
+  }
+
+  function close() {
+    if (!popup) return;
+    popup.classList.remove('t-popup_show');    /* обратный выезд — та же анимация Tilda */
+    document.documentElement.classList.remove('kp-mmenu-lock');
+    setTimeout(function () {
+      if (!popup.classList.contains('t-popup_show')) popup.style.display = 'none';
+    }, 800);
+  }
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a[href="#menu_mobile"]');
+    if (!link) return;
+    e.preventDefault();
+    if (popup && popup.classList.contains('t-popup_show')) close();
+    else open();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.keyCode === 27) close();
+  });
+
+  /* свайп вниз: тянем за пальцем, отпускаем — доигрывает анимация Tilda */
+  document.addEventListener('touchstart', function (e) {
+    if (!popup || !popup.classList.contains('t-popup_show') || container.scrollTop > 0) return;
+    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); drag = true;
+    container.style.transitionDuration = '0s';
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function (e) {
+    if (!drag) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    container.style.transform = 'translateY(' + dy + 'px)';
+  }, { passive: true });
+
+  document.addEventListener('touchend', function () {
+    if (!drag) return;
+    drag = false;
+    container.style.transform = '';
+    container.style.transitionDuration = '';
+    if (dy > 90 || (dy > 30 && dy / Math.max(1, Date.now() - t0) > 0.5)) close();
+  }, { passive: true });
+
+  function boot() { if (!build()) setTimeout(boot, 300); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
