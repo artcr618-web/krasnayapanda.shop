@@ -108,5 +108,3 @@
   sync();
 })();
 </script>
-
-<style id="kp-catalog-5col-style">
