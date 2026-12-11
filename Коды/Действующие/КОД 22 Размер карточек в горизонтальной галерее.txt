@@ -1,0 +1,15 @@
+<!-- ============================================================================
+     КОД 22: Размер карточек в горизонтальной галерее
+============================================================================ -->
+<style>
+@media screen and (max-width: 960px) {
+  .t1291__slider_row > .t-catalog__card,
+  .t1291__slider_row > .t-catalog__card-preloader,
+  .t1291__slider_row > .t1291__skeleton {
+    flex: 0 0 calc(50% - var(--t-catalog-mobile-col-gap, 0px) / 2) !important;
+    width: calc(50% - var(--t-catalog-mobile-col-gap, 0px) / 2) !important;
+    min-width: calc(50% - var(--t-catalog-mobile-col-gap, 0px) / 2) !important;
+    max-width: calc(50% - var(--t-catalog-mobile-col-gap, 0px) / 2) !important;
+  }
+}
+</style>
