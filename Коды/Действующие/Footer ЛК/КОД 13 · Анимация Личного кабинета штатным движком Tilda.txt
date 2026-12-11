@@ -1,0 +1,123 @@
+<!-- ============================================================================
+     КОД 13 · Анимация Личного кабинета штатным движком Tilda
+     ============================================================================ -->
+<style>
+html.kp-anim-lock :is(.tmst-main,.tmst-orders,.tmst-purchased,.tmst-addresses,
+  .tmst-profile,.tlk-resources,.tmst-main-breadcrumbs,.tmst-breadcrumbs):not(.kp-ready) {
+  opacity: 0;
+}
+
+html.kp-anim [data-kp-fade] {
+  opacity: 0;
+  transform: translateY(100px);
+  transition: opacity 1s cubic-bezier(.19,1,.22,1), transform 1s cubic-bezier(.19,1,.22,1);
+}
+html.kp-anim [data-kp-fade].t-animate_started {
+  opacity: 1;
+  transform: none;
+}
+
+html.kp-anim .kp-ready :is(.tmst-loyalty,.tmst-order-details,.tmst-orders-list__month-section,
+  .tmst-main__card,.tmst-purchased__list-item,.tmst-purchased__product,.tmst-addresses__list-item,
+  .tmst-addresses__card-item,.tmst-profile-content-wrapper,.tlk-resources__item):not([data-kp-fade]) {
+  opacity: 0;
+}
+
+@media screen and (max-width: 979px) {
+  html.kp-anim [data-kp-fade] {
+    transform: translateY(60px);
+    transition: opacity .7s cubic-bezier(.19,1,.22,1), transform .7s cubic-bezier(.19,1,.22,1);
+  }
+}
+</style>
+
+<script>
+(function () {
+  'use strict';
+  if (window.__kpMembersAnim) return;
+  window.__kpMembersAnim = true;
+
+  var MOBILE_ANIM = true;
+
+  var ROOTS = '.tmst-main,.tmst-orders,.tmst-purchased,.tmst-addresses,.tmst-profile,' +
+              '.tlk-resources,.tmst-main-breadcrumbs,.tmst-breadcrumbs';
+  var UNITS = '.tmst-loyalty,.tmst-order-details,.tmst-orders-list__month-section,' +
+              '.tmst-main__card,.tmst-purchased__list-item,.tmst-purchased__product,' +
+              '.tmst-addresses__list-item,.tmst-addresses__card-item,' +
+              '.tmst-profile-content-wrapper,.tlk-resources__item';
+
+  if (!document.body) return;
+  if (!MOBILE_ANIM && window.innerWidth < 980) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (/Bot|Googlebot|YandexBot|bingbot/i.test(navigator.userAgent)) return;
+
+  var html = document.documentElement, T0 = Date.now();
+  html.classList.add('kp-anim', 'kp-anim-lock');
+
+  function all(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
+  function unlock() { html.classList.remove('kp-anim-lock'); }
+
+  function mark(el) {
+    if (el.classList.contains('t-animate') || el.matches('.tmst-preloader,.tlk-loader')) return;
+    el.classList.add('t-animate');
+    el.setAttribute('data-animate-style', 'fadeinup');
+    el.setAttribute('data-kp-fade', '');
+    el.setAttribute('observer-ready', 'true');
+
+    el.style.transition = 'none';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(' + (window.innerWidth < 980 ? 60 : 100) + 'px)';
+    void el.offsetWidth;
+    requestAnimationFrame(function () { el.style.transition = el.style.opacity = el.style.transform = ''; });
+
+    watch(el);
+  }
+
+  function start(el) {
+    if (el.classList.contains('t-animate_started')) return;
+    if (document.getElementById('tlk-loader') && Date.now() - T0 < 2500) {
+      return setTimeout(function () { start(el); }, 100);
+    }
+    void el.offsetWidth;
+    el.classList.add('t-animate_started');
+  }
+
+  function watch(el) {
+    if (!('IntersectionObserver' in window)) return start(el);
+    var io = new IntersectionObserver(function (items) {
+      if (!items[0].isIntersecting) return;
+      io.unobserve(el);
+      start(el);
+    }, { rootMargin: '0px 0px -8% 0px' });
+    io.observe(el);
+  }
+
+  function markRoot(root) {
+    if (!root.childElementCount && !root.textContent.trim()) return false;   
+    if (root.classList.contains('t-animate')) return true;                   
+    var units = all(UNITS, root);
+    units = units.filter(function (el) {                    
+      return !units.some(function (o) { return o !== el && o.contains(el); });
+    });
+    Array.prototype.forEach.call(root.children, function (ch) {
+      if (!units.some(function (u) { return u === ch || u.contains(ch) || ch.contains(u); })) units.push(ch);
+    });
+    (units.length ? units : [root]).forEach(mark);
+    root.classList.add('kp-ready');
+    return true;
+  }
+
+  function pass() {
+    var roots = all(ROOTS);
+    if (roots.length && roots.every(markRoot)) unlock();
+  }
+
+  var t;
+  new MutationObserver(function () { clearTimeout(t); t = setTimeout(pass, 120); })
+    .observe(document.body, { childList: true, subtree: true });
+
+  window.addEventListener('load', pass);
+  setTimeout(unlock, 4000);                                 
+  pass();
+})();
+</script>

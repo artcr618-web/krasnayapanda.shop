@@ -1,0 +1,21 @@
+<!-- ============================================================================
+    КОД 6: СКРЫТИЕ ШТАТНЫХ ПЛАВАЮЩИХ ВИДЖЕТОВ ТИЛЬДЫ
+============================================================================ -->
+<style id="kp-hide-widgets-style">
+.t706__carticon,
+.t1002__wishlisticon,
+.tlk-userbar,
+.tlk-userbar__popup {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+@media screen and (max-width: 959px) {
+  .t706__bubble-container,
+  .t1002__bubble-container {
+    bottom: 84px !important;
+  }
+}
+</style>

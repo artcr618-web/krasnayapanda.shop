@@ -1,0 +1,121 @@
+<!-- ============================================================================
+     КОД 12 · Подсветка активного пункта меню
+============================================================================ -->
+<style id="kp-navstyle-style">
+/* Обычная шапка и остальные меню: серый #808080 */
+.kp-on {
+  --kp-f: brightness(0) saturate(100%) invert(50%);
+}
+
+/* Только мобильная шапка: красный активный значок */
+.uc-kp-header-mob .kp-on {
+  --kp-f: brightness(0) saturate(100%) invert(15%) sepia(99%)
+    saturate(7486%) hue-rotate(3deg) brightness(97%) contrast(118%);
+}
+
+.kp-on .tn-atom.t-bgimg {
+  filter: var(--kp-f) !important;
+}
+
+.kp-on .tn-atom__button-icon::before {
+  filter: var(--kp-f) !important;
+}
+</style>
+
+<script id="kp-navstyle-script">
+(function () {
+  'use strict';
+
+  if (window.__kpNav) return;
+  window.__kpNav = 1;
+
+  var MENUS = [
+    '.uc-kp-header',
+    '.uc-kp-header-mob',
+    '.uc-kp-lk-nav',
+    '.uc-menudrawer_mobile'
+  ];
+
+  var SEL = MENUS.join(' a[href],') + ' a[href]';
+
+  function normalizePath(url) {
+    var path = (url || '')
+      .replace(/^https?:\/\/[^\/]+/i, '')
+      .split(/[?#]/)[0];
+
+    if (!path) return '';
+
+    path = path.replace(/\/+$/, '');
+    return path || '/';
+  }
+
+  function paint() {
+    var here = normalizePath(location.pathname);
+    var links = document.querySelectorAll(SEL);
+    var paths = [];
+    var best = '';
+    var i;
+    var path;
+
+    for (i = 0; i < links.length; i++) {
+      path = paths[i] = normalizePath(links[i].getAttribute('href'));
+
+      if (
+        path &&
+        (
+          here === path ||
+          (path !== '/' && here.indexOf(path + '/') === 0)
+        ) &&
+        path.length > best.length
+      ) {
+        best = path;
+      }
+    }
+
+    for (i = 0; i < links.length; i++) {
+      links[i].classList.toggle(
+        'kp-on',
+        Boolean(best) && paths[i] === best
+      );
+    }
+  }
+
+  function start() {
+    paint();
+
+    var attempts = 0;
+    var interval = setInterval(function () {
+      paint();
+      attempts++;
+
+      if (attempts > 10) clearInterval(interval);
+    }, 400);
+
+    var timer;
+
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        if (!timer) {
+          timer = setTimeout(function () {
+            timer = null;
+            paint();
+          }, 150);
+        }
+      }).observe(document.documentElement, {
+        childList: true,
+        subtree: true
+      });
+    }
+
+    document.addEventListener('click', function () {
+      setTimeout(paint, 250);
+    }, { passive: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>

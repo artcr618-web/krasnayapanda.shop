@@ -1,0 +1,193 @@
+<!-- ============================================================================
+     КОД 9 · Выпадающее мобильное меню
+============================================================================ -->
+
+<style id="kp-mmenu-style">
+/* Меню скрыто в обычном потоке с самого начала загрузки */
+.uc-menudrawer_mobile {
+  display: none !important;
+}
+
+/* В popup меню отображается */
+.kp-mmenu-popup .uc-menudrawer_mobile {
+  display: block !important;
+}
+
+.kp-mmenu-popup .t-popup {
+  z-index: 990 !important;
+}
+
+.kp-mmenu-popup .t-popup__container {
+  left: 0 !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: #fff;
+  overflow-y: auto;
+  transition-duration: .8s !important;
+}
+
+.kp-mmenu-popup .t-popup__container > .uc-menudrawer_mobile {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.kp-mmenu-popup .t396__artboard {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+}
+
+html.kp-mmenu-lock,
+html.kp-mmenu-lock body {
+  overflow: hidden !important;
+}
+
+@media (min-width: 981px) {
+  .kp-mmenu-popup {
+    display: none !important;
+  }
+}
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  if (window.__kpMMenuNative) return;
+  window.__kpMMenuNative = true;
+
+  var MENU = '.uc-menudrawer_mobile';
+  var ANIM = 800;
+
+  var popup = null;
+  var container = null;
+  var dy = 0;
+  var y0 = 0;
+  var t0 = 0;
+  var drag = false;
+
+  function makePopup() {
+    var menu = document.querySelector(MENU);
+    if (!menu) return null;
+
+    var wrap = document.createElement('div');
+    wrap.className = 't1093 kp-mmenu-popup';
+    wrap.innerHTML =
+      '<div class="t-popup t-popup-anim-appearfrombottom t-popup-transition">' +
+        '<div class="t-popup__container t-width t-valign_bottom"></div>' +
+      '</div>';
+
+    document.body.appendChild(wrap);
+    return wrap;
+  }
+
+  function build() {
+    if (popup) return true;
+
+    var wrap = document.querySelector('.kp-mmenu-popup') || makePopup();
+    if (!wrap) return false;
+
+    popup = wrap.querySelector('.t-popup');
+    container = wrap.querySelector('.t-popup__container');
+
+    var menu = document.querySelector(MENU);
+    if (menu && !container.contains(menu)) {
+      container.appendChild(menu);
+    }
+
+    document.documentElement.classList.add('kp-mmenu-ready');
+    return true;
+  }
+
+  function show(on) {
+    if (on && !build()) return;
+    if (!popup) return;
+
+    var rootClasses = document.documentElement.classList;
+
+    if (on) {
+      popup.style.display = 'block';
+      void popup.offsetWidth;
+      popup.classList.add('t-popup_show');
+      rootClasses.add('kp-mmenu-lock');
+    } else {
+      popup.classList.remove('t-popup_show');
+      rootClasses.remove('kp-mmenu-lock');
+
+      setTimeout(function () {
+        if (!popup.classList.contains('t-popup_show')) {
+          popup.style.display = 'none';
+        }
+      }, ANIM);
+    }
+  }
+
+  function isOpen() {
+    return popup && popup.classList.contains('t-popup_show');
+  }
+
+  document.addEventListener('click', function (e) {
+    var trigger = e.target.closest &&
+      e.target.closest('a[href="#menu_mobile"]');
+
+    if (!trigger) return;
+
+    e.preventDefault();
+    show(!isOpen());
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.keyCode === 27) {
+      show(false);
+    }
+  });
+
+  document.addEventListener('touchstart', function (e) {
+    if (!isOpen() || container.scrollTop > 0) return;
+
+    y0 = e.touches[0].clientY;
+    dy = 0;
+    t0 = Date.now();
+    drag = true;
+    container.style.transitionDuration = '0s';
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function (e) {
+    if (!drag) return;
+
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    container.style.transform = 'translateY(' + dy + 'px)';
+  }, { passive: true });
+
+  document.addEventListener('touchend', function () {
+    if (!drag) return;
+
+    drag = false;
+    container.style.transform = '';
+    container.style.transitionDuration = '';
+
+    if (
+      dy > 90 ||
+      (dy > 30 && dy / Math.max(1, Date.now() - t0) > 0.5)
+    ) {
+      show(false);
+    }
+  }, { passive: true });
+
+  var attempts = 0;
+
+  (function waitForMenu() {
+    if (build()) return;
+    if (++attempts > 66) return;
+    setTimeout(waitForMenu, 300);
+  })();
+})();
+</script>

@@ -1,0 +1,32 @@
+<!-- ============================================================================
+     КОД 18 · Активный пункт дополнительного меню ЛК
+     ============================================================================ -->
+<style>
+.uc-kp-lk-nav a.tn-atom{transition:background-color .2s ease}
+.uc-kp-lk-nav a.tn-atom:hover,
+.uc-kp-lk-nav a.tn-atom.kp-nav-active{background-color:#ffffff!important}
+</style>
+
+<script>
+(function () {
+  function mark() {
+    var here = location.pathname.replace(/\/+$/, '');
+    var links = document.querySelectorAll('.uc-kp-lk-nav a.tn-atom'), i, href;
+    for (i = 0; i < links.length; i++) {
+      href = (links[i].getAttribute('href') || '').replace(/\/+$/, '');
+      if (href && href === here) links[i].classList.add('kp-nav-active');
+    }
+  }
+
+  function start() {
+    if (document.querySelector('.uc-kp-lk-nav a.tn-atom')) { mark(); return; }
+    var obs = new MutationObserver(function () {
+      if (document.querySelector('.uc-kp-lk-nav a.tn-atom')) { obs.disconnect(); mark(); }
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>

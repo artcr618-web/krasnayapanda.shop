@@ -1,0 +1,285 @@
+<!-- ============================================================================
+    КОД 8: ВИРТУАЛЬНЫЙ КАТАЛОГ ИЗБРАННОГО (без выгрузки каталога)
+============================================================================ -->
+<style id="kp-fav-catalog-style">
+html.kp-has-fav .uc-kp-fav-non,
+html.kp-no-fav .uc-kp-fav {
+  display: none !important;
+}
+.uc-kp-fav .t-catalog__card[data-kp-leaving="1"] {
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transform: scale(0.9) !important;
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.4, 0, 1, 1) !important;
+}
+</style>
+
+<script id="kp-fav-catalog-script">
+(function () {
+  'use strict';
+  const STOREPART = '526060387462';
+
+  const FAV_SEL = '.uc-kp-fav';
+  const CARD_SEL = '.t-catalog__card';
+  const saved = new Map();
+  const families = new Map();
+  let rendering = false;
+  let gen = 0;              
+  let inFlight = false;
+
+  function isFavRec(recid) {
+    const el = document.getElementById('rec' + recid);
+    return Boolean(el && el.matches(FAV_SEL));
+  }
+  function wishList() {
+    if (window.twishlist && Array.isArray(window.twishlist.products)) return window.twishlist.products;
+    try { return (JSON.parse(localStorage.getItem('twishlist') || '{}').products) || []; } catch (e) { return []; }
+  }
+  function wishItems() { return wishList().filter(p => p && p.uid && p.deleted !== 'yes'); }
+  function parentOf(p) {
+    const m = /\/tproduct\/(\d+)/.exec(p.url || '');
+    return m ? m[1] : String(p.uid);
+  }
+  function requestUids() {
+    const out = [];
+    wishItems().forEach(function (p) {
+      [parentOf(p), String(p.uid)].forEach(function (u) { if (out.indexOf(u) === -1) out.push(u); });
+    });
+    return out;
+  }
+  function applyEmptyState(count) {
+    const has = (typeof count === 'number' ? count : wishItems().length) > 0;
+    document.documentElement.classList.toggle('kp-has-fav', has);
+    document.documentElement.classList.toggle('kp-no-fav', !has);
+  }
+  function showCards(recid) {
+    const el = document.getElementById('rec' + recid);
+    if (!el) return;
+    const pre = el.querySelector('.js-catalog-grid-cont-preloader');
+    if (pre) pre.style.display = 'none';
+    const grid = el.querySelector('.js-catalog-grid-cont');
+    if (grid) grid.style.display = 'block';
+  }
+  function markHearts() {
+    document.querySelectorAll(FAV_SEL + ' ' + CARD_SEL + ':not([data-kp-leaving="1"]) a.t1002__addBtn').forEach(function (b) {
+      b.classList.add('t1002__addBtn_active');
+    });
+  }
+  function purge(uids) {
+    if (!uids || !uids.length) return;
+    const keep = wishList().filter(function (p) {
+      return p && p.uid && p.deleted !== 'yes' && uids.indexOf(String(p.uid)) === -1
+             && uids.indexOf(parentOf(p)) === -1;
+    });
+    if (window.twishlist) {
+      window.twishlist.products = keep;
+      if (typeof window.twishlist__updateTotalProductsObj === 'function') window.twishlist__updateTotalProductsObj();
+      if (typeof window.twishlist__saveLocalObj === 'function') window.twishlist__saveLocalObj();
+      if (typeof window.twishlist__reDrawCartIcon === 'function') window.twishlist__reDrawCartIcon();
+    }
+  }
+  function resetGrid(recid) {
+    const el = document.getElementById('rec' + recid);
+    if (!el) return null;
+    const grid = el.querySelector('.js-catalog-grid-cont');
+    if (grid) {
+      grid.querySelectorAll('.t-catalog__card-list, .js-catalog-empty-part-msg').forEach(n => n.remove());
+    }
+    return el;
+  }
+  function renderCards(recid, options, products, fullData) {
+    const el = resetGrid(recid);
+    if (!el) return;
+    if (!products.length) { showCards(recid); applyEmptyState(0); markHearts(); return; }
+    if (typeof window.t_catalog_process !== 'function') return;
+    rendering = true;
+    window.t_catalog_process(products, recid, options, 1, false, fullData || { products: products }, {});
+    rendering = false;
+    showCards(recid);
+    if (typeof window.twishlist__addProductButtons === 'function') window.twishlist__addProductButtons();
+    markHearts();
+    applyEmptyState(products.length);
+  }
+  const CHUNK = 40; 
+
+  function loadFav(recid, options) {
+    const uids = requestUids();
+    if (!uids.length) { inFlight = false; renderCards(recid, options, [], { products: [] }); return; }
+    const myGen = ++gen;
+    inFlight = true;
+
+    const chunks = [];
+    for (let i = 0; i < uids.length; i += CHUNK) chunks.push(uids.slice(i, i + CHUNK));
+    let done = 0, failed = false;
+    const products = [], optionsList = [];
+    chunks.forEach(function (part) {
+      const x = new XMLHttpRequest();
+      x.open('POST', 'https://store.tildaapi.com/api/getproductsbyuid/');
+      x.setRequestHeader('Content-Type', 'application/json');
+      x.timeout = 20000;
+      x.onload = function () {
+        if (myGen !== gen) return;
+        if (x.status !== 200) { failed = true; }
+        else {
+          try {
+            const d = JSON.parse(x.responseText);
+            (d.products || []).forEach(p => products.push(p));
+            if (d.options) optionsList.push.apply(optionsList, d.options);
+          } catch (e) { failed = true; }
+        }
+        if (++done < chunks.length) return;
+        finish(myGen, recid, options, uids, products, failed, optionsList);
+      };
+      x.onerror = x.ontimeout = function () {
+        if (myGen !== gen) return;
+        failed = true;
+        if (++done < chunks.length) return;
+        finish(myGen, recid, options, uids, products, failed, optionsList);
+      };
+      x.send(JSON.stringify({ productsuid: part }));
+    });
+  }
+
+  function finish(myGen, recid, options, uids, products, failed, optionsList) {
+    inFlight = false;
+    if (myGen !== gen) return;
+    if (failed || (!products.length && uids.length)) return fallback(recid, options);
+    const alive = [];
+    families.clear();
+    products.forEach(function (p) {
+      const fam = [String(p.uid)].concat((p.editions || []).map(e => String(e.uid)));
+      fam.forEach(function (u) { families.set(u, fam); });
+      alive.push(String(p.uid));
+    });
+    const dead = uids.filter(function (u) { return alive.indexOf(u) === -1 && !families.has(u); });
+    if (dead.length) purge(dead);
+    renderCards(recid, options, products, { products: products, options: optionsList });
+    window.__kpStat = { requested: uids.length, got: products.length, dead: dead.length };
+  }
+
+  function fallback(recid, options) {
+    window.__kpFallback = true;
+    if (typeof window.t_catalog_loadProducts_orig === 'function') {
+      window.t_catalog_loadProducts_orig('', recid, options);
+    }
+  }
+  function animateRemove(card) {
+    if (!card || card.dataset.kpLeaving === '1') return;
+    const list = card.parentElement;
+    if (!list) return;
+    card.dataset.kpLeaving = '1';
+    setTimeout(function () {
+      const rest = Array.from(list.querySelectorAll(':scope > ' + CARD_SEL + ':not([data-kp-leaving="1"])'));
+      if (!rest.length) { card.remove(); applyEmptyState(0); return; }
+      const first = new Map(rest.map(el => [el, el.getBoundingClientRect()]));
+      card.remove();
+      rest.forEach(function (el) {
+        const a = first.get(el), b = el.getBoundingClientRect();
+        const dx = a.left - b.left, dy = a.top - b.top;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          el.style.transition = 'none';
+          el.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+        }
+      });
+      void list.offsetHeight;
+      requestAnimationFrame(function () {
+        rest.forEach(function (el) {
+          if (!el.style.transform) return;
+          el.style.transition = 'transform .28s cubic-bezier(.22,1,.36,1)';
+          el.style.transform = 'translate3d(0,0,0)';
+          el.addEventListener('transitionend', function done(e) {
+            if (e.propertyName === 'transform') { el.style.transition = ''; el.style.transform = ''; el.removeEventListener('transitionend', done); }
+          });
+        });
+      });
+    }, 180);
+  }
+
+  function hook(fn, wrap) {
+    function apply() {
+      const orig = window[fn];
+      if (typeof orig === 'function' && !orig.__kpV) {
+        const next = wrap(orig); next.__kpV = true; window[fn] = next;
+      }
+    }
+    if (typeof window.t_onFuncLoad === 'function') window.t_onFuncLoad(fn, apply);
+    let n = 0;
+    (function poll(){ if (window[fn] && window[fn].__kpV) return; if (typeof window[fn] === 'function') { apply(); return; } if (++n > 600) return; setTimeout(poll, 50); })();
+  }
+
+  applyEmptyState();
+
+  hook('t_catalog_loadProducts', function (orig) {
+    window.t_catalog_loadProducts_orig = orig;
+    return function (type, recid, options) {
+      if (type === 'relevants' || !options || !isFavRec(recid)) return orig.apply(this, arguments);
+      saved.set(recid, options);
+      options.size = 500;
+      if (STOREPART) options.storepart = STOREPART;  
+      loadFav(recid, options);
+      return undefined;
+    };
+  });
+
+  hook('t_catalog_process', function (orig) {
+    return function (products, recid, options, isSlice, isRelevants, fullData, extra) {
+      if (!isRelevants && isFavRec(recid) && Array.isArray(products) && products.length && !rendering) {
+        const wanted = new Set();
+        wishItems().forEach(function (p) { wanted.add(String(p.uid)); wanted.add(parentOf(p)); });
+        const picked = products.filter(function (p) {
+          if (!p || !p.uid) return false;
+          const fam = [String(p.uid)].concat((p.editions || []).map(e => String(e.uid)));
+          return fam.some(function (u) { return wanted.has(u); });
+        });
+        return orig.call(this, picked, recid, options, isSlice, isRelevants, fullData, extra);
+      }
+      return orig.apply(this, arguments);
+    };
+  });
+
+  hook('twishlist__addProductButtons', function (orig) {
+    return function () { const r = orig.apply(this, arguments); markHearts(); return r; };
+  });
+
+  hook('twishlist__reDrawCartIcon', function (orig) {
+    return function () {
+      const r = orig.apply(this, arguments);
+      if (rendering || !saved.size) return r;
+      const wished = wishItems();
+      const alive = [];
+      wished.forEach(function (p) { alive.push(String(p.uid), parentOf(p)); });
+      let removed = false;
+      document.querySelectorAll(FAV_SEL + ' ' + CARD_SEL + ':not([data-kp-leaving="1"])').forEach(function (card) {
+        const uid = String(card.getAttribute('data-product-uid') || '');
+        const fam = families.get(uid) || [uid];
+        if (!fam.some(u => alive.indexOf(u) !== -1)) { removed = true; animateRemove(card); }
+      });
+      if (!removed && !inFlight) {
+        const shown = new Set();
+        document.querySelectorAll(FAV_SEL + ' ' + CARD_SEL).forEach(function (c) {
+          const uid = String(c.getAttribute('data-product-uid') || '');
+          (families.get(uid) || [uid]).forEach(u => shown.add(u));
+        });
+        if (wished.some(p => !shown.has(String(p.uid)) && !shown.has(parentOf(p)))) {
+          applyEmptyState(wished.length);
+          saved.forEach(function (opts, recid) { loadFav(recid, opts); });
+        }
+      }
+      return r;
+    };
+  });
+
+  document.addEventListener('click', function (e) {
+    const heart = e.target && e.target.closest ? e.target.closest(FAV_SEL + ' ' + CARD_SEL + ' a.t1002__addBtn') : null;
+    if (!heart) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const card = heart.closest(CARD_SEL);
+    const uid = String(card.getAttribute('data-product-uid') || '');
+    const fam = families.get(uid) || [uid];
+    heart.classList.remove('t1002__addBtn_active');
+    animateRemove(card);
+    purge(fam);
+  }, true);
+})();
+</script>
