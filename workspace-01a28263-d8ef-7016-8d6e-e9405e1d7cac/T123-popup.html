@@ -1,0 +1,121 @@
+<!-- Install only on /members/basket/. Preview: /members/basket/?kp_popup=1 -->
+<script>
+(() => {
+  if (window !== top || !/^\/members\/basket\/?$/.test(location.pathname) ||
+      new URLSearchParams(location.search).get('kp_popup') !== '1' ||
+      document.getElementById('kp-checkout-dialog')) return;
+  const modal = document.createElement('dialog');
+  modal.id = 'kp-checkout-dialog';
+  modal.setAttribute('aria-label','Оформление заказа, тестовый просмотр');
+  modal.innerHTML = `<style>
+    #kp-checkout-dialog {padding:0;border:0;border-radius:20px;width:1200px;max-width:calc(100vw - 24px);max-height:94dvh;background:white;color:#282828;box-shadow:0 20px 90px #0003;overflow:hidden}
+    #kp-checkout-dialog::backdrop {background:rgba(18,18,20,.48)}
+    #kp-checkout-dialog header {height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 18px 0 40px;font:14px Arial,sans-serif;background:#fafafa}
+    #kp-checkout-dialog button {cursor:pointer;border:0;background:none;color:#333;font:28px Arial;width:40px;height:40px}
+    #kp-checkout-dialog iframe {display:block;width:100%;height:min(653px,calc(94dvh - 48px));border:0;background:white}
+    #kp-checkout-dialog button:focus:not(:focus-visible){outline:none}
+    #kp-checkout-dialog iframe[hidden]{display:none}
+    html:has(#kp-checkout-dialog[open]),body:has(#kp-checkout-dialog[open]){overflow:hidden!important}
+  </style><header><span role="status">Загружаем оформление…</span><button type="button" aria-label="Закрыть оформление" autofocus>×</button></header>`;
+  document.body.append(modal);
+  const message = modal.querySelector('span');
+  let frame, trigger, timeout;
+  modal.querySelector('button').onclick=()=>modal.close();
+  modal.onclick=e=>{if(e.target===modal)modal.close();};
+  modal.onclose=()=>{
+    clearTimeout(timeout);frame?.remove();frame=null;trigger?.focus({preventScroll:true});
+  };
+  const money = value => Number(value).toLocaleString('ru-RU',{maximumFractionDigits:2});
+  function fill(doc,cart,products,amount) {
+    const root=doc.getElementById('rec6862404501');
+    const group=id=>root.querySelector(`[data-group-id="${id}"]`);
+    const atom=id=>root.querySelector(`[data-elem-id="${id}"] .tn-atom`);
+    const write=(id,value)=>{atom(id).textContent=value;};
+    const count=products.reduce((n,p)=>n+Number(p.quantity),0);
+    const profile=window.tcart__auth__getMauserFromLS?.() || {};
+    const loyalty=window.tcart__getLoyaltyDiscount?.();
+    write('1796148702606',profile.name||'Получатель');
+    write('1796149021597000007',profile.phone||'Не указан');
+    write('1796149072488000008','Email:');
+    write('1796149100496000009',profile.email||'Не указан');
+    if(typeof loyalty==='number')write('1796148851871000003',loyalty);
+    else group('1796149664047000015').style.visibility='hidden';
+    write('1797310900649000018','Итого:');write('1797310900649000017',money(amount));
+    write('1797310900648000008',count);write('1797310900648000007','шт. на сумму');
+    write('1797310900648000006',money(cart.prodamount));
+    write('1797310900649000014','Выгода');write('1797310900649000013',money(Math.max(0,cart.prodamount-amount)));
+    write('1797313149145000024',count);write('1797313149145000021',money(amount));
+    write('1797313149145000026','В заказе');
+    group('1797313149145000017').inert=true;
+    write('1797272680333000018','Доставим');
+    group('1797272721713000019').inert=true;
+    atom('1797312801736000011').textContent=cart.promocode?.promocode || 'Промокод в корзине';
+    atom('1797312801736000011').closest('.tn-elem').inert=true;
+    atom('1797272660365000015').style.visibility='hidden';
+    atom('1797272660365000014').replaceChildren('Пункт не выбран');
+    const style=doc.createElement('style');
+    style.textContent=`#rec6862404501 .t-animate{opacity:1!important;transform:none!important;transition:none!important}
+      #rec6862404501 [data-elem-type=text] .tn-atom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #rec6862404501 [data-elem-id="1797272660365000014"] .tn-atom{font:15px Arial;display:flex;align-items:center;color:#666}
+      #kp-strip{height:228px;display:flex;align-items:center;gap:20px;overflow:auto;padding:0 25px;font:14px/1.35 Arial,sans-serif;color:#222}
+      #kp-strip article{flex:0 0 158px;min-width:0}#kp-strip img,#kp-strip .kp-no-photo{display:block;width:100px;height:126px;object-fit:cover;background:#f4f4f4;border-radius:8px;margin-bottom:6px}
+      #rec6862404501{padding-bottom:0!important}
+      #kp-strip div{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#kp-strip small{color:#666;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #rec6862404501 [data-group-id="1797313149145000017"]{cursor:default!important}
+      #rec6862404501 [data-elem-id="1797312801736000011"] .tn-atom{display:flex;align-items:center;justify-content:center}
+      #rec6450342401 .kp-co-map .tn-atom{display:grid;place-items:center;font:16px Arial;background:#f5f5f5;color:#444}`;
+    doc.head.append(style);
+    const strip=doc.createElement('div');strip.id='kp-strip';strip.tabIndex=0;strip.setAttribute('aria-label','Товары заказа');
+    for(const p of products){
+      const card=doc.createElement('article');
+      const image=doc.createElement(/^https:\/\//.test(p.img)?'img':'div');
+      if(image.tagName==='IMG'){image.src=p.img;image.alt='';}else image.className='kp-no-photo';
+      const title=doc.createElement('div');title.textContent=p.name;title.title=p.name;
+      const options=doc.createElement('small');options.textContent=(Array.isArray(p.options)?p.options:[]).map(o=>[o.option,o.variant].filter(Boolean).join(': ')).join(', ')||p.sku||' ';
+      options.title=options.textContent;
+      const price=doc.createElement('strong');price.textContent=`${money(p.price)} ₽ × ${p.quantity} шт.`;
+      card.append(image,title,options,price);strip.append(card);
+    }
+    group('1797273439927000001').replaceChildren(strip);
+    const pvz=doc.querySelector('[data-tooltip-hook="#zeropopup"]');
+    const closePoint=()=>pvz?.querySelector('.t-popup__close-wrapper')?.click();
+    doc.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
+    doc.addEventListener('keydown',e=>{
+      if(e.key!=='Escape')return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(pvz?.classList.contains('t-popup_show'))closePoint();else modal.close();
+    },true);
+    doc.querySelector('#rec6450342401 .kp-co-map .tn-atom')?.replaceChildren('Предпросмотр окна. Выбор реального ПВЗ пока отключён.');
+    const confirm=doc.querySelector('#rec6450342401 .kp-co-confirm');
+    if(confirm){confirm.querySelector('.tn-atom__button-text').textContent='Закрыть';confirm.onclick=closePoint;}
+    const settings=atom('1796209277544');if(settings)settings.target='_top';
+    doc.querySelectorAll('form').forEach(f=>f.inert=true);
+  }
+  function open(e){
+    if(e.type==='keydown' && !['Enter',' '].includes(e.key))return;
+    const btn=e.target.closest?.('.uc-kp-bk-checkout');
+    if(!btn||btn.getAttribute('aria-disabled')==='true'||innerWidth<1240||!modal.showModal)return;
+    const cart=window.tcart;
+    const products=cart?.products?.filter(p=>p.deleted!=='yes'&&Number(p.quantity)>0);
+    const amount=Number(cart?.prodamount_discountsum>0?cart.prodamount_withdiscount:cart?.dyndiscount?cart.prodamount_withdyndiscount:cart?.prodamount);
+    if(!products?.length||!Number.isFinite(amount)||!Number.isFinite(Number(cart.prodamount)))return;
+    e.preventDefault();e.stopImmediatePropagation();if(modal.open)return;
+    trigger=btn;message.textContent='Загружаем оформление…';modal.showModal();
+    const page=document.createElement('iframe');frame=page;page.title='Предпросмотр заказа';
+    page.style.visibility='hidden';
+    const fail=()=>{page.hidden=true;message.textContent='Не удалось загрузить макет. Закройте окно и повторите попытку.';};
+    timeout=setTimeout(fail,18000);
+    page.onload=()=>{
+      if(page!==frame)return;
+      clearTimeout(timeout);
+      try{
+        fill(page.contentDocument,cart,products,amount);
+        page.hidden=false;page.style.visibility='visible';
+        message.textContent='Предпросмотр заказа · Выбор ПВЗ и оплата отключены';
+      }catch(err){console.warn('KP checkout:',err.message);fail();}
+    };
+    page.src='/members/basket/tcart?kp_preview=1';modal.append(page);
+  }
+  for(const type of ['click','keydown'])window.addEventListener(type,open,true);
+})();
+</script>

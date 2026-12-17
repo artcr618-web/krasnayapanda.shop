@@ -1,0 +1,380 @@
+<!-- ============================================================================
+     КОД 8: БОКОВОЕ МЕНЮ ДЛЯ РАЗДЕЛА «ЮРИДИЧЕСКАЯ ИНФОРМАЦИЯ»
+============================================================================ -->
+<style>
+  html.kp-lm-on #allrecords{padding-left:50px!important}
+  html.kp-lm-on.kp-lm-pin #allrecords{padding-left:306px!important}
+  html.kp-lm-anim #allrecords{transition:padding-left .3s ease-in-out}
+  /* Тильда верстает сетку от окна, а не от сдвинутой области — подгоняем колонки */
+  html.kp-lm-pin #allrecords .t-col{max-width:calc(100% - 40px)!important}
+  html.kp-lm-pin #allrecords [class*="t-prefix_"]{padding-left:0!important}
+  html.kp-lm-pin #allrecords [class*="t-suffix_"]{padding-right:0!important}
+  /* плавающее уведомление (cookie-баннер) стоит внутри подвала, т.е. внутри zoom —
+     поэтому делим сдвиг на коэффициент, иначе оно садится под панель */
+  html.kp-lm-pin .t972{left:calc(326px / var(--kp-lm-k, 1))!important}
+  html.kp-lm-lock{overflow:hidden}                     /* прокрутка под полноэкранным меню */
+
+  .kp-lm-rail{position:fixed;top:0;left:0;bottom:0;z-index:100000;width:50px;box-sizing:border-box;background:#fff;
+    border-right:1px solid #e5e5e5;padding:20px 0 24px;display:flex;flex-direction:column;align-items:center;
+    justify-content:space-between;font-family:TildaSans,Arial,sans-serif}
+  .kp-lm-btn{position:relative;width:28px;height:20px;flex:0 0 auto;margin:0;padding:0;border:0;background:none;cursor:pointer}
+  .kp-lm-btn span{position:absolute;left:0;width:100%;height:2px;border-radius:1px;background:#000;transition:transform .25s,opacity .2s}
+  .kp-lm-btn span:nth-child(1){top:0}
+  .kp-lm-btn span:nth-child(2){top:9px}
+  .kp-lm-btn span:nth-child(3){top:18px}
+  .kp-lm-open .kp-lm-btn span:nth-child(1){transform:translateY(9px) rotate(45deg)}
+  .kp-lm-open .kp-lm-btn span:nth-child(2){opacity:0}
+  .kp-lm-open .kp-lm-btn span:nth-child(3){transform:translateY(-9px) rotate(-45deg)}
+  .kp-lm-rail__label{position:absolute;bottom:24px;left:0;right:0;margin:0 auto;width:13px;writing-mode:vertical-rl;
+    transform:rotate(180deg);font-size:13px;line-height:1;color:#000;text-decoration:none;white-space:nowrap}
+  .kp-lm-rail__label:hover{color:#ff7531}
+  .kp-lm-brand{display:none}                          /* логотип в полосе — только на телефоне */
+
+  .kp-lm-panel{position:fixed;top:0;bottom:0;left:50px;z-index:99999;width:256px;box-sizing:border-box;background:#fff;
+    display:flex;flex-direction:column;overflow-y:auto;outline:none;padding:20px 24px 24px;font-family:TildaSans,Arial,sans-serif;
+    box-shadow:0 0 10px rgba(0,0,0,.4);transform:translateX(-306px);visibility:hidden;
+    transition:transform .3s ease-in-out,visibility .3s}
+  .kp-lm-open .kp-lm-panel{transform:none;visibility:visible}
+  .kp-lm-pin .kp-lm-panel{box-shadow:none;border-right:1px solid #e5e5e5}
+  .kp-lm-panel__head{display:flex;align-items:flex-start;gap:10px;margin:0 0 26px}
+  .kp-lm-panel__title{flex:1 1 auto;margin:0;font-size:22px;line-height:1.25;font-weight:400;color:#000;text-decoration:none}
+  .kp-lm-panel__collapse{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:28px;height:28px;
+    margin:1px -4px 0 0;padding:0;border:0;border-radius:6px;background:none;color:#8a8a8a;cursor:pointer;
+    transition:background .15s,color .15s}
+  .kp-lm-panel__collapse:hover{background:#f2f2f2;color:#000}
+  .kp-lm-panel__collapse svg{display:block}
+  .kp-lm-panel__links{min-height:0}
+  .kp-lm-panel__link{display:block;padding:10px 0;font-size:13px;line-height:1.35;color:#000;text-decoration:none;transition:color .15s}
+  .kp-lm-panel__link:hover,.kp-lm-panel__link[aria-current]{color:#ff7531}
+  .kp-lm-panel__copy{margin-top:auto;padding-top:28px;font-size:11px;line-height:1.4;color:#8a8a8a}
+  /* <960px: родную шапку не показываем — её роль играет наша полоса с логотипом */
+  @media (max-width:959px){
+    html.kp-lm-on #allrecords{padding-left:0!important;padding-top:60px!important}
+    /* hide только верхние слои шапки; нижняя панель сайта остаётся как есть */
+    #t-header .uc-kp-header,
+    #t-header .kp-lm-hide{display:none!important}
+    .kp-lm-rail{top:0;right:0;bottom:auto;width:100%;height:60px;flex-direction:row;align-items:center;
+      gap:12px;padding:0 16px;border-right:0;border-bottom:1px solid #e5e5e5;z-index:100003}
+    .kp-lm-rail__label{display:none}
+    .kp-lm-rail .kp-lm-btn{width:22px;height:16px;flex:0 0 auto}
+    .kp-lm-rail .kp-lm-btn span{background:#808080}          /* серый, как иконки сайта */
+    .kp-lm-rail .kp-lm-btn span:nth-child(1){top:0}
+    .kp-lm-rail .kp-lm-btn span:nth-child(2){top:7px}
+    .kp-lm-rail .kp-lm-btn span:nth-child(3){top:14px}
+    .kp-lm-open .kp-lm-rail .kp-lm-btn span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+    .kp-lm-open .kp-lm-rail .kp-lm-btn span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+    .kp-lm-brand{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;min-width:0}
+    .kp-lm-brand img{width:26px;height:26px;flex:0 0 auto;display:block}
+    .kp-lm-brand span{font-size:clamp(14px,4.6vw,20px);line-height:1;font-weight:600;letter-spacing:.1em;
+      text-transform:uppercase;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .kp-lm-panel{top:60px;bottom:0;left:0;width:100%;height:auto;padding:18px 22px 22px;box-shadow:none;
+      transform:translateX(-100%);z-index:100002}
+    .kp-lm-panel__head .kp-lm-panel__collapse{display:none}   /* закрываем бургером на полосе */
+    .kp-lm-panel__title{margin-bottom:18px;font-size:20px}
+    .kp-lm-panel__link{padding:13px 0;font-size:15px}
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+
+  var here = location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
+  if (here !== '/legal' && here.indexOf('/legal/') !== 0) return;
+
+  // Запасной список: показывается, пока донор не ответил, и если он недоступен.
+  var FALLBACK = [
+    ['/legal/delivery',  'Доставка'],
+    ['/legal/payment',   'Оплата'],
+    ['/legal/guarantee', 'Возврат и гарантии'],
+    ['/legal/oferta',    'Оферта'],
+    ['/legal',           'Реквизиты'],
+    ['/legal/cookies',   'Политика об использовании файлов cookies'],
+    ['/legal/privacy',   'Политика конфиденциальности'],
+    ['/legal/soglasie',  'Согласие на обработку персональных данных']
+  ];
+  var COPY = '© Интернет-магазин «Красная панда», 2027';
+  var TITLE = 'Юридическая информация';
+  var SOURCE = '/legal-menu';      // страница-донор
+  var MARKER = 'uc-menu-legal';    // блок с пунктами на донорской странице
+  var LKEY = 'kp_legal_menu_links';   // кэш пунктов (только ссылки, ~1 КБ)
+  var DESK = '(min-width: 960px)';   // ≥960 — десктоп, <960 — полоса сверху и меню на весь экран
+  var RAIL = 50;                      // свёрнутое меню — только рейка
+  var SHIFT = 306;                    // открытая панель: 50px рейка + 256px панель
+  var FIT = ['t-footer', 't-header'];   // подвал и шапка Тильды, свёрстанные под ширину окна
+  var STORE = 'kp_lm_collapsed';        // 1 — свёрнуто, 0 — развёрнуто
+  var WORD = 'КРАСНАЯ ПАНДА';           // запасной логотип, если шапка не найдена
+  var EMBLEM = 'https://static.tildacdn.com/tila6139-3032-4939-a130-616337316262/-/cover/72x72/center/center/-/format/webp/_____.png';
+  var CHEV = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none"' +
+             ' stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  var root = document.documentElement;
+  var closed = false;                 // ручное закрытие: при ресайзе не навязываем открытие
+  root.classList.add('kp-lm-on');
+
+  function isDesk() { return window.matchMedia(DESK).matches; }
+  function toPath(href) {
+    try { var u = new URL(href, location.origin); return u.origin === location.origin ? u.pathname.replace(/\/+$/, '') || '/' : href; }
+    catch (e) { return href; }
+  }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function readCache() { try { return JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) { return null; } }
+  function writeCache(items) { try { localStorage.setItem(LKEY, JSON.stringify(items)); } catch (e) {} }
+
+  // из донорской страницы достаём только ссылки блока — без скриптов и стилей Тильды
+  function harvest(text) {
+    var doc = new DOMParser().parseFromString(text, 'text/html');
+    var box = doc.querySelector('.' + MARKER) || doc.querySelector('[data-record-type="830"]');
+    if (!box) return null;
+    var items = [], seen = {};
+    Array.prototype.forEach.call(box.querySelectorAll('a[href]'), function (a) {
+      var text = (a.textContent || '').replace(/\s+/g, ' ').trim();
+      var href = toPath(a.getAttribute('href') || '');
+      if (!text || !href || href.charAt(0) === '#') return;
+      if (text === TITLE) return;                    // заголовок блока — рисуем свой
+      var key = href + '|' + text;
+      if (seen[key]) return;
+      seen[key] = 1;
+      items.push([href, text]);
+    });
+    return items.length ? items.slice(0, 30) : null;
+  }
+  function cur(href) { return href === here ? ' aria-current="page"' : ''; }
+
+  function linksHtml(items) {
+    return items.map(function (l) {
+      return '<a class="kp-lm-panel__link" href="' + l[0] + '"' + cur(l[0]) + '>' + l[1] + '</a>';
+    }).join('');
+  }
+  // Логотип для мобильной полосы — копия логотипа сайта: эмблема + «КРАСНАЯ ПАНДА».
+  // Читаем разметку шапки, не глядя на размеры: буквы идут отдельными атомами,
+  // эмблема стоит между словами — по ней и делим на два слова. Правится логотип
+  // в Тильде — подхватится сам.
+  function brandHtml() {
+    var img = EMBLEM, word = WORD;
+    var scope = document.querySelector('#t-header .uc-kp-header') || document.getElementById('t-header');
+    if (scope) {
+      // в записи шапки лежит несколько артбордов (варианты под разные экраны) —
+      // берём первый, в котором набралось слово
+      var boards = scope.querySelectorAll('.t396__artboard'), letters = null, cut = -1, emblem = '';
+      Array.prototype.forEach.call(boards, function (board) {
+        if (letters) return;
+        var parts = [], seen = {}, stop = -1, src0 = '';
+        Array.prototype.forEach.call(board.querySelectorAll('.tn-atom'), function (a) {
+          var key = a.getAttribute('field') || a.className;
+          if (seen[key]) return;                               // буквы дублируются внутри блока
+          seen[key] = 1;
+          var style = a.getAttribute('style') || '';
+          var src = a.getAttribute('data-original') ||
+                    (/url\("?([^")]+)"?\)/.exec(style) || [])[1] ||
+                    (/url\("?([^")]+)"?\)/.exec(getComputedStyle(a).backgroundImage || '') || [])[1];
+          if (src && stop < 0 && /____|emblem/i.test(src)) { src0 = src; stop = parts.length; return; }
+          var t = (a.textContent || '').trim();
+          if (t.length === 1) parts.push(t);
+        });
+        if (parts.length >= 8) { letters = parts; cut = stop; emblem = src0; }
+      });
+      if (letters) {
+        if (emblem) img = emblem;
+        // в блоке лежат копии слова (для анимации) — оставляем один период
+        var n = letters.length, per = n;
+        for (var d = 1; d <= n / 2; d++) {
+          if (n % d) continue;
+          var same = true;
+          for (var i = d; i < n; i++) { if (letters[i] !== letters[i - d]) { same = false; break; } }
+          if (same) { per = d; break; }
+        }
+        if (per < n) { letters = letters.slice(0, per); if (cut > per) cut = -1; }
+        if (cut <= 0 || cut >= letters.length) cut = Math.floor(letters.length / 2);
+        var a1 = letters.slice(0, cut).join(''), a2 = letters.slice(cut).join('');
+        if (a1 && a1 === a2) a2 = '';                          // на всякий случай: без дубля
+        word = (a1 + ' ' + a2).replace(/\s+/g, ' ').trim();
+      }
+    }
+    return '<img src="' + img + '" alt=""><span>' + word + '</span>';
+  }
+
+  function renderBrand() {
+    var box = document.querySelector('.kp-lm-brand');
+    if (box) box.innerHTML = brandHtml();
+  }
+
+  function markup(items) {
+    var links = linksHtml(items);
+    return '<div class="kp-lm">' +
+      '<div class="kp-lm-panel" id="kp-lm-panel" tabindex="-1" aria-hidden="true">' +
+        '<div class="kp-lm-panel__head">' +
+          '<a class="kp-lm-panel__title" href="/legal"' + cur('/legal') + '>' + TITLE + '</a>' +
+          '<button class="kp-lm-panel__collapse" type="button" aria-label="Свернуть меню">' + CHEV + '</button>' +
+        '</div><div class="kp-lm-panel__links">' + links + '</div>' +
+        '<div class="kp-lm-panel__copy">' + COPY + '</div>' +
+      '</div>' +
+      '<div class="kp-lm-rail">' +
+        '<button class="kp-lm-btn" type="button" aria-label="Меню юридических документов"' +
+          ' aria-expanded="false" aria-controls="kp-lm-panel"><span></span><span></span><span></span></button>' +
+        '<div class="kp-lm-brand" aria-hidden="true">' + brandHtml() + '</div>' +
+        '<a class="kp-lm-rail__label" href="/legal">' + TITLE + '</a>' +
+      '</div>' +
+    '</div>';
+  }
+
+  // Блоки, нарисованные под ширину окна (подвал, шапка, нулевые блоки-баннеры),
+  // при сдвиге страницы уменьшаем пропорционально — тогда они встают внутрь страницы.
+  function fitTargets() {
+    var list = [];
+    FIT.forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) list.push(node);
+    });
+    // шапка-нулевой_блок Тильды: запись прямо в #allrecords, внутри которой артборд t396
+    Array.prototype.forEach.call(document.querySelectorAll('#allrecords > .t-rec'), function (rec) {
+      if (rec.querySelector('.t396__artboard') && list.indexOf(rec) < 0) list.push(rec);
+    });
+    return list;
+  }
+
+  // Шапка Тильды собрана из нескольких нулевых_блоков, и часть артбордов внутри
+  // «привязана к окну» (position: absolute / fixed): они не сжимаются вместе с
+  // записью и уезжают за правый край — правая группа иконок пропадала, появлялся
+  // горизонтальный скролл. Подгоняем их сами: отдельным свойством scale (не
+  // transform — transform занят анимацией выезда липкой шапки) и margin-left для
+  // слоя, который стоит от края окна, а не от страницы.
+  function scaleTo(ab, shift) {
+    ab.style.scale = '';
+    ab.style.marginLeft = '';
+    ab.style.transformOrigin = '';
+    // сжимаем только «привязанные к окну» слои: обычные артборды уменьшает zoom записи
+    var pos = getComputedStyle(ab).position;
+    if (pos !== 'fixed' && pos !== 'absolute') return;
+    var r = ab.getBoundingClientRect();
+    if (r.width < 40 || r.height < 20) return;              // пустые и скрытые слои шапки
+    var f = (window.innerWidth - shift) / r.width;
+    if (f > 0.999) return;                                   // уже вписан
+    f = Math.max(0.4, Math.round(f * 10000) / 10000);
+    ab.style.transformOrigin = '0 0';
+    ab.style.scale = String(f);
+    // липкий слой стоит от края окна и не сдвигается вместе со страницей;
+    // margin при этом сжимается вместе с scale, поэтому делим на коэффициент
+    if (pos === 'fixed') ab.style.marginLeft = Math.round(shift / f) + 'px';
+  }
+
+  // шапка подгоняется всегда: и под 50px рейки, и под 306px рейки с панелью
+  function fitHeader(shift) {
+    var hdr = document.getElementById('t-header');
+    if (!hdr) return;
+    // верхние слои шапки на телефоне не показываем; нижняя панель сайта остаётся
+    Array.prototype.forEach.call(hdr.querySelectorAll(':scope > .t-rec'), function (rec) {
+      var ab = rec.querySelector('.t396__artboard');
+      if (!ab) return;
+      var r = ab.getBoundingClientRect();
+      var bottomAnchored = getComputedStyle(ab).position === 'fixed' && r.top > window.innerHeight / 2;
+      rec.classList.toggle('kp-lm-hide', !bottomAnchored && r.height > 10 && r.top < 120);
+    });
+    var kh = (window.innerWidth - shift) / window.innerWidth;
+    kh = Math.max(0.4, Math.min(1, Math.round(kh * 10000) / 10000));
+    hdr.style.zoom = kh < 1 ? String(kh) : '';
+    Array.prototype.forEach.call(hdr.querySelectorAll('.t396__artboard'), function (ab) {
+      scaleTo(ab, shift);
+    });
+  }
+
+  function fit(pinned) {
+    var k = pinned ? (window.innerWidth - SHIFT) / window.innerWidth : 1;
+    k = Math.max(0.4, Math.min(1, Math.round(k * 10000) / 10000));
+    root.style.setProperty('--kp-lm-k', String(k));         // нужно для cookie-баннера внутри подвала
+    fitTargets().forEach(function (node) {
+      if (node.id === 't-header') return;                    // шапку считаем отдельно
+      node.style.zoom = k < 1 ? String(k) : '';
+    });
+    // на мобильном сдвиг вертикальный (полоса 60px сверху) — по горизонтали ничего не сжимаем
+    fitHeader(isDesk() ? (pinned ? SHIFT : RAIL) : 0);
+  }
+
+  // open — открыть/закрыть, focusBack — вернуть фокус на кнопку,
+  // silent — без фокуса и без записи в память (автодействия)
+  function setOpen(open, focusBack, silent) {
+    var host = document.querySelector('.kp-lm');
+    if (!host) return;
+    var pinned = open && isDesk();                     // на десктопе панель встаёт в разметку
+    host.classList.toggle('kp-lm-open', open);
+    root.classList.toggle('kp-lm-pin', pinned);
+    root.classList.toggle('kp-lm-lock', open && !pinned);   // прокрутку блокируем только у полноэкранного меню
+    fit(pinned);
+    host.querySelector('.kp-lm-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    host.querySelector('.kp-lm-panel').setAttribute('aria-hidden', open ? 'false' : 'true');
+    if (!silent) {
+      closed = !open;
+      try { localStorage.setItem(STORE, open ? '0' : '1'); } catch (e) {}
+    }
+    if (open && !silent) setTimeout(function () {
+      var panel = host.querySelector('.kp-lm-panel');
+      if (panel.focus) panel.focus();
+    }, 60);
+    else if (!open && focusBack) {
+      var btn = host.querySelector('.kp-lm-btn');
+      if (btn.focus) btn.focus();
+    }
+  }
+
+  function refit() {
+    fit(root.classList.contains('kp-lm-pin'));
+  }
+
+  function wire(host) {
+    host.addEventListener('click', function (event) {
+      if (event.target.closest('.kp-lm-btn')) setOpen(!host.classList.contains('kp-lm-open'), true);
+      else if (event.target.closest('.kp-lm-panel__collapse')) setOpen(false, true);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && host.classList.contains('kp-lm-open')) setOpen(false, true);
+    });
+    window.addEventListener('resize', function () {
+      refit();
+      setTimeout(refit, 300);   // Тильда пересобирает артборды шапки уже после resize
+    });
+    var mq = window.matchMedia(DESK);
+    var onChange = function () { setOpen(isDesk() && !closed, false, true); };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+
+  // перерисовать только список пунктов (оболочка меню уже стоит)
+  function render(items) {
+    var box = document.querySelector('.kp-lm-panel__links');
+    if (!box) return;
+    var html = linksHtml(items);
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+
+  // тянем пункты с донорской страницы: кэш показываем сразу, свежие — когда придут
+  function load() {
+    fetch(SOURCE, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (text) {
+        var items = text ? harvest(text) : null;
+        if (!items) return;
+        writeCache(items);
+        if (!same(items, current)) { current = items; render(items); }
+      })
+      .catch(function () {});   // донор недоступен — остаёмся на кэше или запасном списке
+  }
+
+  var current = readCache() || FALLBACK;
+  var tries = 0;
+  (function init() {
+    var all = document.getElementById('allrecords');
+    if (!all) { if (++tries < 100) setTimeout(init, 50); return; }   // ждём #allrecords не дольше 5 с
+    if (document.querySelector('.kp-lm')) return;
+    all.insertAdjacentHTML('afterbegin', markup(current));
+    var host = document.querySelector('.kp-lm');
+    wire(host);
+    try { closed = localStorage.getItem(STORE) === '1'; } catch (e) {}
+    if (isDesk() && !closed) setOpen(true, false, true);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { root.classList.add('kp-lm-anim'); });
+    });
+    load();   // пункты с /legal-menu
+    // шапка Тильды дорисовывается после загрузки — подгоняем её ещё пару раз
+    [400, 1200].forEach(function (ms) { setTimeout(function () { refit(); renderBrand(); }, ms); });
+  })();
+})();
+</script>

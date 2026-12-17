@@ -1,0 +1,141 @@
+<!-- КОД 24 · СКРЫТИЕ ПУСТЫХ БЛОКОВ РЕКОМЕНДАЦИЙ -->
+<style id="kp-rec-empty-style">html.kp-wait-fav .uc-kp-fav-rec-title,html.kp-wait-fav .uc-kp-fav,html.kp-wait-recent .uc-kp-recent-rec-title,html.kp-wait-recent .uc-kp-recent{display:none !important}.kp-rec-empty{display:none !important}</style>
+<script id="kp-rec-empty-script">(function () {
+  'use strict';
+  if (window.__kpRecEmpty) return;
+  window.__kpRecEmpty = 1;
+
+  var P = [
+    { b: '.uc-kp-fav', t: '.uc-kp-fav-rec-title', w: 'kp-wait-fav', s: /^\/members\/favorites/i, k: 'twishlist' },
+    { b: '.uc-kp-recent', t: '.uc-kp-recent-rec-title', w: 'kp-wait-recent', s: null, k: 'kp_recent_products' }
+  ];
+
+  var H = 'kp-rec-empty';
+  var CARD = '.t-catalog__card';
+  var CAT = '.t-catalog, .t-store';
+  var PRE = '.t-catalog__grid-cont-preloader, .js-catalog-grid-cont-preloader';
+  var PREH = 't-catalog__grid-cont-preloader_hidden';
+  var ROOT = document.documentElement;
+
+  function data(key) {
+    try {
+      var raw = JSON.parse(localStorage.getItem(key) || 'null');
+      var list = !raw ? [] : (Array.isArray(raw) ? raw : (raw.products || []));
+      var n = 0;
+      list.forEach(function (i) {
+        if (i && (i.u || i.name) && i.deleted !== 'yes') n++;
+      });
+      return n;
+    } catch (e) { return 1; }
+  }
+
+  function loading(el) {
+    var list = el.querySelectorAll(PRE);
+    var i, x, cs;
+    for (i = 0; i < list.length; i++) {
+      x = list[i];
+      if (x.classList.contains(PREH)) continue;
+      cs = getComputedStyle(x);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || !x.getBoundingClientRect().height) continue;
+      return true;
+    }
+    return false;
+  }
+
+  function title(el, pair) {
+    var n = el;
+    var i = 0;
+    var t;
+    while ((n = n.previousElementSibling) && i++ < 4) {
+      if (n.matches(pair.t)) return n;
+      t = n.querySelector(pair.t);
+      if (t) return t;
+    }
+    n = el;
+    i = 0;
+    while ((n = n.previousElementSibling) && i++ < 3) {
+      if (n.getAttribute('data-record-type') === '128' && !n.querySelector(CAT)) return n;
+    }
+    return null;
+  }
+
+  function mark(el, hide) {
+    if (el) el.classList[hide ? 'add' : 'remove'](H);
+  }
+
+  function run(fast) {
+    P.forEach(function (pair) {
+      var blocks = document.querySelectorAll(pair.b);
+      if (!blocks.length) { ROOT.classList.remove(pair.w); return; }
+
+      var skip = pair.s && pair.s.test(location.pathname);
+      var hide = false;
+      var i, b;
+
+      if (!skip) {
+        for (i = 0; i < blocks.length; i++) {
+          b = blocks[i];
+          if (fast ? data(pair.k) === 0 : (!b.querySelector(CARD) && !loading(b))) { hide = true; break; }
+        }
+      }
+
+      for (i = 0; i < blocks.length; i++) {
+        mark(blocks[i], hide);
+        mark(title(blocks[i], pair), hide);
+      }
+
+      ROOT.classList.remove(pair.w);
+    });
+  }
+
+  var timer = null;
+  function soon() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { timer = null; run(false); }, 200);
+  }
+
+  function start() {
+    run(true);
+    setTimeout(function () { run(false); }, 1200);
+
+    var n = 0;
+    var iv = setInterval(function () {
+      run(false);
+      if (++n > 40) clearInterval(iv);
+    }, 500);
+
+    if (window.MutationObserver && document.body) {
+      new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+    }
+
+    window.addEventListener('storage', soon);
+    window.addEventListener('pageshow', soon);
+
+    ['twishlist_addbtn', 'twishlist_add', 'twishlist_del', 'tcart_addbtn', 'tcart_update'].forEach(function (name) {
+      document.addEventListener(name, soon);
+    });
+  }
+
+  setTimeout(function () {
+    if (window.__kpRecReady) return;
+    P.forEach(function (pair) { ROOT.classList.remove(pair.w); });
+  }, 4000);
+
+  P.forEach(function (pair) {
+    if (data(pair.k) === 0) ROOT.classList.add(pair.w);
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+
+  window.kpRecEmpty = {
+    check: function () { run(false); },
+    hidden: function () { return document.querySelectorAll('.' + H).length; }
+  };
+
+  window.__kpRecReady = 1;
+})();
+</script>

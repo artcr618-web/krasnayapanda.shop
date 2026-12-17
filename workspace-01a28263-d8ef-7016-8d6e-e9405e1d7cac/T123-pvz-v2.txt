@@ -1,0 +1,136 @@
+<script>
+(() => {
+  const endpoint = 'https://functions.yandexcloud.net/d4e35j254oural86rtq2';
+  if(new URLSearchParams(location.search).get('kp_map')!=='2')return;
+  function init(){
+    const panel=document.getElementById('rec6450342401');
+    const popup=document.querySelector('[data-tooltip-hook="#zeropopup"]');
+    const box=panel?.querySelector('.kp-co-map');
+    if(!box||!popup||box.dataset.kpV2)return;
+    box.dataset.kpV2='1';
+    const find=s=>panel.querySelector(s);
+    const address=find('.kp-co-picked-address .tn-atom');
+    const confirm=find('.kp-co-confirm');
+    const tab=find('.kp-co-tab-yandex');
+    const ozon=find('.kp-co-tab-ozon');
+    ozon.inert=true;ozon.style.opacity='.45';ozon.title='Ozon на проверке';
+    const logo=tab.querySelector('[data-original]')?.dataset.original;
+    function icon(id){
+      const el=document.querySelector(`[data-elem-id="${id}"] .tn-atom`);
+      if(el && logo){el.dataset.original=logo;el.style.setProperty('background-image',`url("${logo}")`,'important');}
+    }
+    icon('1796190495754000002');
+    const search=find('.kp-co-address-search .tn-atom');
+    search.innerHTML=`<div style="display:flex;align-items:center;height:100%;width:100%;font:16px Arial">
+      <input type="search" placeholder="Город, улица и дом" aria-label="Найти адрес на карте" style="min-width:0;flex:1;background:white;color:#222;border:0;font:inherit;padding:10px">
+      <button type="button" style="background:#222;color:white;border:0;border-radius:9px;padding:10px 16px;cursor:pointer">Найти</button></div>`;
+    const input=search.querySelector('input');
+    const status=document.createElement('button');status.type='button';status.setAttribute('aria-live','polite');
+    status.style.cssText='position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;max-width:65%;border:none;border-radius:12px;padding:8px 13px;background:white;box-shadow:0 1px 9px #0002;color:#333;font:14px Arial';
+    box.append(status);
+    address.setAttribute('aria-live','polite');
+    let map,layer,controller,wait,delay,version=0,searchVersion=0,confirmed,draft,chosen,opened=false,first=true;
+    function notice(text,retry=false){
+      status.textContent=text;status.disabled=!retry;status.style.cursor=retry?'pointer':'default';
+    }
+    function select(p){
+      draft=p;address.textContent=p?.address||'Нажмите на пункт выдачи';
+      confirm.inert=!p;confirm.style.opacity=p?'1':'.45';confirm.setAttribute('aria-disabled',String(!p));
+    }
+    function draw(points){
+      layer.removeAll();chosen=null;
+      const groups=new Map();
+      for(const point of points){
+        const key=point.lat+','+point.lon;
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(point);
+      }
+      for(const list of groups.values()){
+        const p=list[0];let index=list.findIndex(x=>x.id===draft?.id);
+        const normal='islands#yellowCircleDotIcon',active='islands#blackCircleDotIcon';
+        const pin=new ymaps.Placemark([p.lat,p.lon],{}, {preset:index>=0?active:normal,openBalloonOnClick:false});
+        if(index>=0)chosen=pin;
+        pin.events.add('click',()=>{
+          chosen?.options.set('preset',normal);chosen=pin;pin.options.set('preset',active);
+          index=(index+1)%list.length;select(list[index]);
+          if(list.length>1)notice(`В здании ${list.length} ПВЗ. Выбран ${index+1}. Нажмите ещё раз для смены.`);
+          else notice('Яндекс · ПВЗ на карте: '+points.length);
+        });
+        layer.add(pin);
+      }
+    }
+    function stop(){clearTimeout(delay);controller?.abort();version++;}
+    function schedule(){
+      stop();if(!opened||!map)return;
+      const seq=version;
+      delay=setTimeout(async()=>{
+        if(!/^https:\/\/functions\.yandexcloud\.net\/[a-z0-9]{20}$/.test(endpoint))return notice('Укажите ссылку kp-pvz в T123');
+        const [[s,w],[n,e]]=map.getBounds();
+        if(e-w>0.35||n-s>0.18||w>=e){draw([]);notice('Приблизьте карту, чтобы увидеть ПВЗ');return;}
+        const params=new URLSearchParams({provider:'yandex',west:w.toFixed(7),east:e.toFixed(7),south:s.toFixed(7),north:n.toFixed(7)});
+        notice('Загружаем ПВЗ…');
+        const request=new AbortController();controller=request;
+        const timeout=setTimeout(()=>request.abort(),12000);
+        try{
+          const res=await fetch(endpoint+'?'+params,{signal:request.signal,credentials:'omit',referrerPolicy:'origin'});
+          const data=await res.json();if(seq!==version)return;
+          if(data.status==='zoom_in'){draw([]);notice('Приблизьте карту');return;}
+          if(res.status===429){draw([]);notice('Слишком много запросов. Через минуту нажмите здесь',true);return;}
+          if(!res.ok||data.status!=='ok'||data.provider!=='yandex'||!Array.isArray(data.points))throw Error();
+          draw(data.points);
+          notice(data.points.length?'Яндекс · ПВЗ на карте: '+data.points.length:'Здесь нет ПВЗ. Передвиньте карту');
+        }catch{if(seq===version){draw([]);notice('ПВЗ не загрузились. Нажмите для повтора',true);}}
+        finally{clearTimeout(timeout);}
+      },550);
+    }
+    status.onclick=schedule;
+    async function searchAddress(){
+      const text=input.value.trim();if(!text||!map)return;
+      const seq=++searchVersion;
+      stop();notice('Ищем адрес…');
+      try{
+        const result=await ymaps.geocode(text,{results:1});
+        if(seq!==searchVersion||!opened)return;
+        const item=result.geoObjects.get(0);
+        if(!item)return notice('Адрес не найден. Уточните город или улицу');
+        input.value=item.getAddressLine();select(null);draw([]);
+        map.setCenter(item.geometry.getCoordinates(),15);schedule();
+      }catch{if(seq===searchVersion)notice('Поиск недоступен. Переместите карту вручную');}
+    }
+    input.oninput=()=>searchVersion++;
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchAddress();}};
+    search.querySelector('button').onclick=searchAddress;
+    function commit(e){
+      e.preventDefault();if(!draft)return;
+      confirmed={...draft,provider:'yandex'};
+      const el=document.querySelector('#rec6862404501 [data-elem-id="1797272660365000014"] .tn-atom');
+      if(el){el.textContent=confirmed.address;el.style.cssText+=';display:flex;align-items:center;font:14px/1.35 Arial;color:#222;overflow:auto';}
+      icon('1797272660365000015');
+      window.dispatchEvent(new CustomEvent('kp:pickup-selected',{detail:{...confirmed}}));
+      popup.querySelector('.t-popup__close-wrapper')?.click();
+    }
+    confirm.setAttribute('role','button');confirm.tabIndex=0;confirm.style.cursor='pointer';confirm.onclick=commit;
+    confirm.onkeydown=e=>{if(['Enter',' '].includes(e.key))commit(e);};
+    function toggle(){
+      const visible=popup.classList.contains('t-popup_show');if(visible===opened)return;
+      opened=visible;clearTimeout(wait);stop();searchVersion++;
+      if(!opened){map?.events.remove('boundschange',schedule);layer?.removeAll();return;}
+      select(confirmed);notice('Открываем карту…');const until=Date.now()+20000;
+      function ready(){
+        const current=box.querySelector('.t-map')?.tildaMap?.map;
+        if(!current?.geoObjects||!box.offsetWidth||!window.ymaps?.Placemark){
+          if(Date.now()<until)wait=setTimeout(ready,200);else notice('Закройте и откройте карту ещё раз');return;
+        }
+        if(map!==current){map=current;layer=new ymaps.GeoObjectCollection();map.geoObjects.add(layer);}
+        map.events.add('boundschange',schedule);
+        if(first){first=false;map.setBounds([[55.755,37.58],[55.78,37.62]],{zoomMargin:32});}
+        else if(confirmed)map.setCenter([confirmed.lat,confirmed.lon],15);
+        schedule();
+      }
+      wait=setTimeout(ready,400);
+    }
+    new MutationObserver(toggle).observe(popup,{attributes:true,attributeFilter:['class']});toggle();
+  }
+  if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+})();
+</script>

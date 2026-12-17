@@ -1,0 +1,12 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Красная панда | Пример выбора ПВЗ</title>
+<style>
+body{margin:0;background:#f6f3ef;font:16px Arial;color:#252422}main{max-width:500px;margin:6vh auto;padding:24px}header{color:#a73720;letter-spacing:3px;font-weight:bold}article{background:white;padding:clamp(16px,4vw,32px);border-radius:20px;margin:20px 0}h1{font:normal 36px Georgia;margin:0 0 22px}.row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee;padding-bottom:18px}b{white-space:nowrap}footer{font-size:14px;line-height:1.55;color:#635c57}#check{background:#272321;color:white;border:none;border-radius:10px;font-size:16px;width:100%;padding:17px;cursor:pointer}output{display:block;margin-top:16px;line-height:1.5}
+</style><main><header>КРАСНАЯ ПАНДА</header><article><h1>Ваш заказ</h1><div class="row">Вечернее платье макси <b>11 500 ₽</b></div>
+<form id="form6654653301"><div class="t-form__submit"><button id="check">Проверить выбор</button></div><output></output></form></article>
+<footer>Демонстрация. Адреса и часы работы вымышлены. Поиск по Москве и Казани. Оплата и отправка заказа отключены.</footer></main>
+<script src="widget.js"></script><script>
+const form=document.querySelector('form'), result=document.querySelector('output');
+form.oninput=form.onclick=()=>result.textContent='';
+form.onsubmit=e=>{e.preventDefault();result.textContent='ПВЗ: '+form.ozon_address.value+'. К оплате: 11 500 ₽.'};
+</script></html>

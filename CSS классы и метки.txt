@@ -1,0 +1,68 @@
+Элемент Zero Block	CSS-класс
+Адрес выбранного ПВЗ	kp-co-picked-address (уже есть)
+Название ПВЗ	kp-co-picked-name
+Телефон	kp-co-picked-phone
+Предварительная дата доставки	kp-co-delivery-date
+График работы	kp-co-picked-schedule
+Информация о примерочной	kp-co-picked-fitting
+Только предоплата     kp-co-picked-payment
+Срок хранения заказа   kp-co-picked-storage
+
+
+
+Пункты Озон	kp-co-tab-ozon	
+Пункты Яндекс	kp-co-tab-yandex	
+Поиск на карте	kp-co-address-search	
+Карта	kp-co-map	
+Пункт |	kp-co-picked-name	
+Город | Адрес	kp-co-picked-address	
+Возможность примерки	kp-co-picked-fitting	
+График работы	kp-co-picked-schedule	
+Заберу отсюда +0 ₽	kp-co-confirm	
+
+Shape с логотипом службы доставки	kp-co-provider-icon
+Форма с выпадающим списком и карандашом	kp-co-addresses
+
+
+
+Имя kp-co-name
+Число скидки kp-co-loyalty
+Номер	kp-co-phone
+Адрес электронной почты	kp-co-email
+
+Промокод kp-co-promo
+Ошибка промокода kp-co-promo-message
+
+Оплата СПБ kp-co-payment-sbp
+kp-co-payment-sber
+kp-co-payment-tbank
+kp-co-payment-card
+
+Внешняя группа списка товаров	kp-co-products
+Группа одной карточки	kp-co-product
+Shape фотографии	kp-co-product-image
+Цена	kp-co-product-price
+Количество	kp-co-product-qty
+Стрелка влево	kp-co-products-prev
+Стрелка вправо	kp-co-products-next
+
+Оферта kp-co-consent
+
+Число итоговой суммы	kp-co-total
+Количество товаров	kp-co-count
+Сумма до скидки	kp-co-subtotal
+Сумма скидки	kp-co-discount
+
+Кнопка СБП	kp-co-payment-sbp
+Текст «товаров на сумму»	kp-co-count-label
+
+
+Первоначальная стоимость товаров.
+Текущая стоимость товаров.
+Скидка магазина.
+Скидка постоянного покупателя.
+Дополнительные акции.
+Скидка по промокоду.
+Общая выгода.
+Итоговая сумма к оплате.
+

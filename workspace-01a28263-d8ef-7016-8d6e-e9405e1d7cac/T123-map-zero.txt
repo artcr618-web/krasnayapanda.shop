@@ -1,0 +1,63 @@
+<script>
+(() => {
+  if(new URLSearchParams(location.search).get('kp_map')!=='1')return;
+  function init(){
+    const popup=document.querySelector('[data-tooltip-hook="#zeropopup"]');
+    const panel=document.getElementById('rec6450342401');
+    const box=panel?.querySelector('.kp-co-map');
+    const label=panel?.querySelector('.kp-co-picked-address .tn-atom');
+    if(!popup||!box||!label||box.dataset.kpMapTest)return;
+    box.dataset.kpMapTest='1';
+    const points=[
+      [55.775393,37.585709,'Москва, 1-я Тверская-Ямская улица, 25, стр. 2'],
+      [55.778735,37.614069,'Москва, 3-й Самотёчный переулок, 11, стр. 1'],
+      [55.772193,37.592904,'Москва, 1-я Тверская-Ямская улица, 10']
+    ];
+    for(const el of panel.querySelectorAll('.kp-co-address-search,.kp-co-tab-ozon,.kp-co-confirm')){
+      el.inert=true;el.style.opacity='.4';
+    }
+    let current, timer;
+    function attach(map){
+      const api=window.ymaps;
+      const layer=new api.GeoObjectCollection();
+      let chosen;
+      points.forEach(([lat,lon,address],index)=>{
+        const pin=new api.Placemark([lat,lon],{iconContent:String(index+1),hintContent:address},
+          {preset:'islands#yellowCircleIcon',openBalloonOnClick:false});
+        pin.events.add('click',()=>{
+          chosen?.options.set('preset','islands#yellowCircleIcon');
+          chosen=pin;
+          pin.options.set('preset','islands#blackCircleIcon');
+          label.textContent=address;
+        });
+        layer.add(pin);
+      });
+      map.geoObjects.add(layer);
+      current=map;
+      label.textContent='Тест: нажмите на одну из трёх меток Яндекса. Выбор не сохраняется.';
+      map.setBounds(layer.getBounds(),{zoomMargin:48,checkZoomRange:true});
+    }
+    function onOpen(){
+      clearTimeout(timer);
+      if(!popup.classList.contains('t-popup_show'))return;
+      const until=Date.now()+15000;
+      function check(){
+        if(!popup.classList.contains('t-popup_show'))return;
+        const map=box.querySelector('.t-map')?.tildaMap?.map;
+        if(map?.geoObjects && window.ymaps?.Placemark && box.offsetWidth){
+          if(map!==current){
+            try{attach(map);}catch{label.textContent='Не удалось добавить тестовые метки на карту Zero Block.';}
+          }
+          return;
+        }
+        if(Date.now()<until)timer=setTimeout(check,200);
+        else label.textContent='Не найден объект карты Tilda. Закройте окно и откройте заново.';
+      }
+      timer=setTimeout(check,400);
+    }
+    new MutationObserver(onOpen).observe(popup,{attributes:true,attributeFilter:['class']});
+    onOpen();
+  }
+  if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+})();
+</script>

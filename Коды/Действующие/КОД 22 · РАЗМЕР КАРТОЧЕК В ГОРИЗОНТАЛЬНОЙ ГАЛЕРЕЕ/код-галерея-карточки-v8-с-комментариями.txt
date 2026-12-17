@@ -1,0 +1,285 @@
+<style id="kp-catalog-5col-style">
+/* ============================================================
+   КОД: размер карточек во всех галереях
+   5 карточек в ряд, отступы 16/36, типографика и кнопки как в каталоге.
+   Действует от 1200px; уже — как в Tilda.
+   «Смотреть также» в попапе товара наследует всё это от каталога.
+   ============================================================ */
+
+@media screen and (min-width: 1200px) {
+  /* 1. отступы сетки */
+  :root {
+    --kpg: 16px;   /* между карточками */
+    --kpr: 36px;   /* между рядами */
+  }
+
+  /* 2. отступы списка карточек — одинаковые во всех галереях */
+  [class*="grid-cont"] .t-catalog__card-list {
+    --t-catalog-col-gap: var(--kpg);
+    --t-catalog-row-gap: var(--kpr);
+    gap: var(--kpr) var(--kpg) !important;
+  }
+  [class*="grid-cont"] .t-store__card-list,
+  [class*="grid-cont"] .js-store-grid-cont-inner {
+    column-gap: var(--kpg) !important;
+    row-gap: var(--kpr) !important;
+  }
+
+  /* 3. 5 карточек в ряд */
+  [class*="grid-cont"] .t-catalog__card.t-catalog__stretch-col,
+  [class*="grid-cont"] .t-catalog__card-preloader.t-catalog__stretch-col,
+  [class*="grid-cont"] .t-store__card,
+  [class*="relevants"] .t-catalog__card {
+    width: calc((100% - var(--kpg) * 4) / 5) !important;
+    max-width: calc((100% - var(--kpg) * 4) / 5) !important;
+    flex: 0 0 calc((100% - var(--kpg) * 4) / 5) !important;
+  }
+
+  /* 4. текст и кнопки карточки */
+  [class*="grid-cont"] .t-catalog__card__wrap_txt-and-btns {
+    padding-top: 16px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__title {
+    font-size: 14px !important;
+    line-height: 18px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__price {
+    font-size: 17px !important;
+    line-height: 20px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__price_old {
+    font-size: 13px !important;
+    line-height: 16px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__btns-wrapper {
+    margin-top: 10px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__btn {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 12px !important;
+    gap: 6px !important;
+    --t-btn-icon-size: 18px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__btn .t-btnflex__icon {
+    width: 18px !important;
+    height: 18px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__btn .t-btnflex__text {
+    font-size: 14px !important;
+    line-height: 18px !important;
+  }
+}
+
+@media screen and (min-width: 1600px) {
+  [class*="grid-cont"] .t-catalog__card__title {
+    font-size: 15px !important;
+    line-height: 19px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__price {
+    font-size: 18px !important;
+    line-height: 21px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__price_old {
+    font-size: 13px !important;
+    line-height: 17px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__btn {
+    height: 40px !important;
+    min-height: 40px !important;
+    --t-btn-icon-size: 19px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__btn .t-btnflex__icon {
+    width: 19px !important;
+    height: 19px !important;
+  }
+  [class*="grid-cont"] .t-catalog__card__btn .t-btnflex__text {
+    font-size: 15px !important;
+    line-height: 19px !important;
+  }
+}
+
+/* 5. «Смотреть также» в попапе товара: карточки видны сразу,
+      порядок как в каталоге — цена, название, наличие */
+[class*="relevants"] .t-animate,
+[class*="relevants"] .t-catalog__card {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  visibility: visible !important;
+}
+[class*="relevants"] .t-catalog__card__textwrapper {
+  display: flex !important;
+  flex-direction: column !important;
+}
+[class*="relevants"] .t-catalog__card__textwrapper > .t-catalog__card__price-wrapper {
+  order: -1 !important;
+}
+
+/* 6. «+» на карточке лежит поверх фото, в левом нижнем углу — как в каталоге */
+[class*="relevants"] .t-catalog__card__wrap_txt-and-btns {
+  position: relative !important;
+}
+[class*="relevants"] .t-catalog__card__btns-wrapper {
+  position: absolute !important;
+  left: 10px !important;
+  bottom: 100% !important;
+  margin: 0 0 11px 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  z-index: 2 !important;
+}
+
+/* 7. вторая кнопка карточки — компактная кнопка-иконка, как в каталоге */
+[class*="relevants"] .t-catalog__card__btn_second {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  justify-content: center !important;
+  border-radius: 5px !important;
+}
+[class*="relevants"] .t-catalog__card__btn_second .t-btnflex__icon {
+  width: 20px !important;
+  height: 20px !important;
+}
+[class*="relevants"] .t-catalog__card__btn_second .t-btnflex__text {
+  display: none !important;
+}
+@media screen and (min-width: 1200px) {
+  [class*="relevants"] .t-catalog__card__btn_second {
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+  }
+  [class*="relevants"] .t-catalog__card__btn_second .t-btnflex__icon {
+    width: 18px !important;
+    height: 18px !important;
+  }
+}
+
+/* 8. заголовок «Смотреть также» — как заголовки разделов страницы */
+.t-catalog__relevants__title-wrapper {
+  margin: 0 !important;
+  padding: 30px 0 15px !important;
+}
+.t-catalog__relevants__title {
+  margin: 0 !important;
+  font-size: 28px !important;
+  line-height: 1.17 !important;
+  font-weight: 500 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  color: #333333 !important;
+}
+@media screen and (max-width: 767px) {
+  .t-catalog__relevants__title {
+    font-size: 24px !important;
+    line-height: 1.25 !important;
+  }
+}
+
+/* ============================================================
+   9–10. Мобильная и планшетная версии: «Смотреть также» и любая
+   галерея в одну строку показываются той же сеткой, что и обычный
+   каталог — те же карточки, те же отступы, без прокрутки вбок.
+   ============================================================ */
+
+/* 9. раскладка: 2 карточки в ряд (10 px между ними, 30 px между рядами) */
+@media screen and (max-width: 1199px) {
+  [class*="relevants"] .t-catalog__card-list,
+  [class*="one-row"] .t-catalog__card-list,
+  [class*="relevants"]:has(> .t-catalog__card) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 30px 10px !important;
+    min-width: 0 !important;
+  }
+  [class*="relevants"] .t-catalog__card,
+  [class*="one-row"] .t-catalog__card {
+    width: calc((100% - 10px) / 2) !important;
+    min-width: 0 !important;
+    max-width: calc((100% - 10px) / 2) !important;
+    flex: 0 0 calc((100% - 10px) / 2) !important;
+    margin: 0 !important;
+  }
+  [class*="relevants"].t-catalog__grid-cont_mobile-one-row,
+  [class*="one-row"] {
+    overflow: visible !important;
+  }
+}
+
+/* 10. от 560 px между рядами 40 px, как в каталоге */
+@media screen and (min-width: 560px) and (max-width: 1199px) {
+  [class*="relevants"] .t-catalog__card-list,
+  [class*="one-row"] .t-catalog__card-list,
+  [class*="relevants"]:has(> .t-catalog__card) {
+    gap: 40px 10px !important;
+  }
+}
+
+/* 11. от 1024 px — 4 карточки в ряд и отступ 20 px, как в каталоге */
+@media screen and (min-width: 1024px) and (max-width: 1199px) {
+  [class*="relevants"] .t-catalog__card-list,
+  [class*="one-row"] .t-catalog__card-list,
+  [class*="relevants"]:has(> .t-catalog__card) {
+    gap: 40px 20px !important;
+  }
+  [class*="relevants"] .t-catalog__card,
+  [class*="one-row"] .t-catalog__card {
+    width: calc((100% - 60px) / 4) !important;
+    max-width: calc((100% - 60px) / 4) !important;
+    flex: 0 0 calc((100% - 60px) / 4) !important;
+  }
+}
+
+/* 12. если блок выводит «Смотреть также» слайдером — раскладываем те же карточки сеткой, стрелки убираем */
+@media screen and (max-width: 1199px) {
+  [class*="relevants"] .t-slds__main,
+  [class*="relevants"] .t-slds__container {
+    overflow: visible !important;
+    height: auto !important;
+  }
+  [class*="relevants"] .t-slds__items-wrapper {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 30px 10px !important;
+    transform: none !important;
+    height: auto !important;
+    width: 100% !important;
+  }
+  [class*="relevants"] .t-slds__item {
+    width: calc((100% - 10px) / 2) !important;
+    flex: 0 0 calc((100% - 10px) / 2) !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+  }
+  [class*="relevants"] .t-slds__item .t-catalog__card {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+  }
+  [class*="relevants"] .t-slds__arrow_wrapper {
+    display: none !important;
+  }
+}
+@media screen and (min-width: 560px) and (max-width: 1199px) {
+  [class*="relevants"] .t-slds__items-wrapper {
+    gap: 40px 10px !important;
+  }
+}
+@media screen and (min-width: 1024px) and (max-width: 1199px) {
+  [class*="relevants"] .t-slds__items-wrapper {
+    gap: 40px 20px !important;
+  }
+  [class*="relevants"] .t-slds__item {
+    width: calc((100% - 60px) / 4) !important;
+    flex: 0 0 calc((100% - 60px) / 4) !important;
+  }
+}
+</style>

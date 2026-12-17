@@ -1,0 +1,537 @@
+<!-- ============================================================================
+     КОД 23 · НЕДАВНО ПРОСМОТРЕННЫЕ ТОВАРЫ В ШТАТНОМ КАТАЛОГЕ
+============================================================================ -->
+<style id="kp-recent-style">
+  .uc-kp-recent .t-catalog__card[data-kp-shown="1"] {
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
+</style>
+<script id="kp-recent-script">(function () {
+  'use strict';
+
+  if (window.__kpRecent) return;
+  window.__kpRecent = 1;
+
+  /* ===================== НАСТРОЙКИ ===================== */
+
+  var KEY   = 'kp_recent_products'; // ключ в localStorage
+  var LIMIT = 40;                   // сколько товаров помним
+  var SHOW  = 0;                    // сколько показываем (0 — все из памяти)
+  var ONLY_OTHER = true;            // не показывать товар открытой страницы
+
+  var BLOCK   = '.uc-kp-recent';   // блок-каталог «Недавно просмотренные»
+  var POPUP   = '.t-catalog__prod-popup, .t-store__prod-popup';
+  var PAGE    = '.js-catalog-product[data-product-uid], .js-store-prod[data-product-uid], .t-store__prod[data-product-uid]';
+  var PRODUCT = '[data-product-uid]';
+  var STOREPART  = '526060387462'; // раздел магазина с товарами
+  var CACHE_SIZE = 500;
+  var SHOW_DELAY = 700;
+  var DWELL_MS   = 1500;           // задержка в товаре, чтобы просмотр засчитался
+  var STEP       = 500;
+
+  /* ================== ХРАНИЛИЩЕ СПИСКА ================= */
+
+  function read() {
+    try {
+      var list = JSON.parse(localStorage.getItem(KEY) || '[]');
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (item) { return item && item.u; });
+    } catch (error) { return []; }
+  }
+
+  function write(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (error) {}
+  }
+
+  function uids() {
+    return read().map(function (item) { return String(item.u); });
+  }
+
+  var lastUid = '';
+  var lastAt = 0;
+
+  function remember(uid) {
+    uid = String(uid || '').replace(/^\s+|\s+$/g, '');
+    if (!uid) return;
+
+    var now = Date.now();
+    if (uid === lastUid && now - lastAt < 3000) return;
+
+    lastUid = uid;
+    lastAt = now;
+
+    var list = read().filter(function (item) { return String(item.u) !== uid; });
+    list.unshift({ u: uid, t: now });
+    write(list.slice(0, LIMIT));
+  }
+
+  /* ======================= СБОР ======================== */
+
+  function uidFromUrl(value) {
+    var text = String(value || '');
+    var m = /\/tproduct\/(\d+)/i.exec(text) ||
+            /\/product\/(\d+)/i.exec(text) ||
+            /[?&]productuid=(\d+)/i.exec(text) ||
+            /[?&]productuid=([\w-]+)/i.exec(text);
+    return m ? m[1] : '';
+  }
+
+  /* uid товара, открытого на этой странице */
+  function pageUid() {
+    var path = location.pathname + location.search;
+    var fromUrl = uidFromUrl(path);
+    if (fromUrl) return fromUrl;
+
+    if (!/\/tproduct\/|\/product\/|[?&]productuid=/i.test(path)) return '';
+
+    var node = document.querySelector(PAGE);
+    if (node) return node.getAttribute('data-product-uid') || '';
+
+    var all = document.querySelectorAll(PRODUCT);
+    var i;
+
+    for (i = 0; i < all.length; i++) {
+      if (all[i].closest('.t-catalog__card')) continue;
+      return all[i].getAttribute('data-product-uid') || '';
+    }
+
+    return '';
+  }
+
+  var dwellUid = '';
+  var dwellTimer = null;
+
+  function cancelDwell() {
+    if (dwellTimer) clearTimeout(dwellTimer);
+    dwellTimer = null;
+    dwellUid = '';
+  }
+
+  function scheduleDwell() {
+    var uid = pageUid();
+
+    if (!uid) { cancelDwell(); return; }
+    if (uid === dwellUid) return;
+
+    cancelDwell();
+    dwellUid = uid;
+
+    dwellTimer = setTimeout(function () {
+      dwellTimer = null;
+      if (pageUid() !== uid) return;
+      remember(uid);
+    }, DWELL_MS);
+  }
+
+  /* ---------- окно товара ---------- */
+
+  function visible(el) {
+    var r = el.getBoundingClientRect();
+    if (r.width < 60 || r.height < 60) return false;
+    var cs = window.getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
+  }
+
+  function popupUid() {
+    var list = document.querySelectorAll(POPUP);
+    var i;
+
+    for (i = list.length - 1; i >= 0; i--) {
+      if (!visible(list[i])) continue;
+
+      var card = list[i].querySelector(PRODUCT) || (list[i].matches(PRODUCT) ? list[i] : null);
+      if (!card) continue;
+
+      var uid = uidFromUrl(card.getAttribute('data-product-uid')) || card.getAttribute('data-product-uid');
+      if (uid) return String(uid);
+    }
+
+    return '';
+  }
+
+  var popupSeen = '';
+  var popupSince = 0;
+
+  function scanPopup() {
+    var uid = popupUid();
+
+    if (!uid) { popupSeen = ''; popupSince = 0; return; }
+
+    if (uid !== popupSeen) { popupSeen = uid; popupSince = Date.now(); return; }
+
+    if (Date.now() - popupSince >= DWELL_MS) remember(uid);
+  }
+
+  function watchProducts() {
+    scheduleDwell();
+
+    ['pushState', 'replaceState'].forEach(function (name) {
+      var orig = history[name];
+      if (typeof orig !== 'function') return;
+      history[name] = function () {
+        var res = orig.apply(this, arguments);
+        setTimeout(scheduleDwell, 50);
+        return res;
+      };
+    });
+
+    window.addEventListener('popstate', scheduleDwell);
+    window.addEventListener('pageshow', function () {
+      cancelDwell();
+      scheduleDwell();
+      scanPopup();
+      setTimeout(tidyAll, 300);
+    });
+
+    setInterval(function () {
+      scheduleDwell();
+      scanPopup();
+    }, STEP);
+  }
+
+  /* ================= ЗАПРОС К МАГАЗИНУ ================= */
+
+  /* В настройках блока стоит пустой раздел магазина (240627470813), а товары
+     лежат в 526060387462. Правим сам запрос — работает, даже если Tilda
+     переопределила свои функции после нас. */
+
+  function ours(recid) {
+    var el = document.getElementById('rec' + recid);
+    return Boolean(el && el.classList && el.classList.contains(BLOCK.slice(1)));
+  }
+
+  function fixUrl(url) {
+    if (typeof url !== 'string' || url.indexOf('getproductslist') < 0) return url;
+
+    var m = /[?&]recid=(\d+)/.exec(url);
+    if (!m || !ours(m[1])) return url;
+
+    var out = url.replace(/([?&]storepartuid=)\d+/, '$1' + STOREPART);
+
+    if (/[?&]size=\d+/.test(out)) out = out.replace(/([?&]size=)\d+/, '$1' + CACHE_SIZE);
+    else out += '&size=' + CACHE_SIZE;
+
+    return out;
+  }
+
+  function patchNetwork() {
+    if (window.__kpRecentNet) return;
+    window.__kpRecentNet = 1;
+
+    var open = window.XMLHttpRequest && window.XMLHttpRequest.prototype.open;
+
+    if (typeof open === 'function') {
+      window.XMLHttpRequest.prototype.open = function (method, url) {
+        var args = Array.prototype.slice.call(arguments);
+        try { args[1] = fixUrl(args[1]); } catch (error) {}
+        return open.apply(this, args);
+      };
+    }
+
+    if (typeof window.fetch === 'function') {
+      var origFetch = window.fetch;
+      window.fetch = function (input, init) {
+        try {
+          if (typeof input === 'string') input = fixUrl(input);
+          else if (input && input.url) {
+            var fixed = fixUrl(input.url);
+            if (fixed !== input.url) input = new Request(fixed, input);
+          }
+        } catch (error) {}
+        return origFetch.call(this, input, init);
+      };
+    }
+  }
+
+  /* ====================== ОТРИСОВКА ==================== */
+
+  var blocks = {};
+  var errors = [];
+
+  function fail(where, error) {
+    errors.push(where + ': ' + (error && error.message ? error.message : String(error)));
+    if (errors.length > 10) errors.shift();
+  }
+
+  function blockEls() { return document.querySelectorAll(BLOCK); }
+
+  function isOurBlock(recid) {
+    var el = document.getElementById('rec' + recid);
+    return Boolean(el && el.matches && el.matches(BLOCK));
+  }
+
+  function stateOf(recid) {
+    var key = String(recid);
+    if (!blocks[key]) blocks[key] = { options: null };
+    return blocks[key];
+  }
+
+  function hookTilda(name, wrapper) {
+    function apply() {
+      var orig = window[name];
+      if (typeof orig === 'function' && !orig.__kpRecentWrapped) {
+        var next = wrapper(orig);
+        next.__kpRecentWrapped = true;
+        window[name] = next;
+      }
+    }
+
+    if (typeof window.t_onFuncLoad === 'function') window.t_onFuncLoad(name, apply);
+
+    apply();
+
+    var tries = 0;
+    var timer = setInterval(function () {
+      var fn = window[name];
+      if (typeof fn === 'function' && !fn.__kpRecentWrapped) apply();
+      if (++tries > 40) clearInterval(timer);
+    }, 500);
+  }
+
+  hookTilda('t_catalog_init', function (orig) {
+    return function (recid, options) {
+      if (options && isOurBlock(recid)) {
+        stateOf(recid).options = options;
+        if (STOREPART) options.storepart = STOREPART;
+        options.size = CACHE_SIZE;
+      }
+      return orig.apply(this, arguments);
+    };
+  });
+
+  hookTilda('t_catalog_loadProducts', function (orig) {
+    return function (type, recid, options) {
+      if (type !== 'relevants' && options && isOurBlock(recid)) {
+        stateOf(recid).options = options;
+        options.size = CACHE_SIZE;
+        if (STOREPART) options.storepart = STOREPART;
+      }
+      return orig.apply(this, arguments);
+    };
+  });
+
+  /* все номера товара: товар, размер, номер из ссылки */
+  function cleanIds(ids) {
+    var seen = {};
+    var out = [];
+
+    ids.forEach(function (id) {
+      var text = String(id === null || id === undefined ? '' : id).replace(/^\s+|\s+$/g, '');
+      if (!text || seen[text]) return;
+      seen[text] = 1;
+      out.push(text);
+    });
+
+    return out;
+  }
+
+  function productIds(product) {
+    var ids = [];
+    if (!product) return ids;
+
+    ids.push(product.uid, product.lid, product.gen_uid, uidFromUrl(product.url));
+
+    if (Array.isArray(product.editions)) {
+      product.editions.forEach(function (edition) {
+        if (edition) ids.push(edition.uid);
+      });
+    }
+
+    return cleanIds(ids);
+  }
+
+  function cardIds(card) {
+    var link = card.querySelector('.js-product-link[href]') || card.querySelector('a[href]');
+
+    return cleanIds([
+      link ? uidFromUrl(link.getAttribute('href')) : '',
+      card.getAttribute('data-product-uid'),
+      card.getAttribute('data-product-gen-uid'),
+      uidFromUrl(card.getAttribute('data-product-url'))
+    ]);
+  }
+
+  hookTilda('t_catalog_process', function (orig) {
+    return function (products, recid, options, isSlice, isRelevants, fullData, extra) {
+      if (isRelevants || !isOurBlock(recid)) return orig.apply(this, arguments);
+
+      var st = stateOf(recid);
+      if (options) st.options = options;
+
+      var all = Array.isArray(products) ? products : [];
+      var byUid = {};
+      var i;
+
+      function index(product) {
+        if (!product) return;
+
+        var ids = [product.uid, product.lid, product.gen_uid];
+
+        if (Array.isArray(product.editions)) {
+          product.editions.forEach(function (edition) {
+            if (edition && edition.uid) ids.push(edition.uid);
+          });
+        }
+
+        ids.forEach(function (id) {
+          if (id) byUid[String(id)] = product;
+        });
+      }
+
+      for (i = 0; i < all.length; i++) index(all[i]);
+
+      var order = uids();
+      var here = ONLY_OTHER ? pageUid() : '';
+      var picked = [];
+      var taken = {};
+
+      for (i = 0; i < order.length; i++) {
+        var found = byUid[order[i]];
+        if (!found) continue;
+
+        var key = String(found.uid || found.lid || order[i]);
+        if (taken[key]) continue;
+        taken[key] = 1;
+
+        if (here && productIds(found).indexOf(String(here)) >= 0) continue;  // товар этой страницы
+
+        picked.push(found);
+        if (SHOW && picked.length >= SHOW) break;
+      }
+
+      if (!picked.length) {
+        setTimeout(tidyAll, 0);
+        checkEmpty();
+        return;
+      }
+
+      var res = orig.call(this, picked, recid, st.options || options, true, false, fullData, extra);
+      forceShow(recid);
+      return res;
+    };
+  });
+
+  /* Страховка по разметке: если перехват сорвался и Tilda нарисовала весь
+     раздел — убираем лишние карточки и ставим нужные в порядке просмотра. */
+
+  function tidy(root) {
+    if (!root) return;
+
+    var cards = Array.prototype.slice.call(root.querySelectorAll('.t-catalog__card'));
+    if (!cards.length) return;
+
+    var order = uids();
+    if (!order.length) return;
+
+    var here = ONLY_OTHER ? pageUid() : '';
+    var rank = {};
+    var keep = [];
+    var i;
+
+    for (i = 0; i < order.length; i++) {
+      if (!(order[i] in rank)) rank[order[i]] = i;
+    }
+
+    for (i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var ids = cardIds(card);
+
+      if (!ids.length) { keep.push(card); continue; }   // не разобрали — не трогаем
+
+      var best = -1;
+
+      ids.forEach(function (id) {
+        if (!(id in rank)) return;
+        if (best < 0 || rank[id] < best) best = rank[id];
+      });
+
+      if (best < 0) { card.remove(); continue; }
+      if (SHOW && best >= SHOW) { card.remove(); continue; }
+      if (here && ids.indexOf(String(here)) >= 0) { card.remove(); continue; }
+
+      card.setAttribute('data-kp-rank', String(best));
+      keep.push(card);
+    }
+
+    var grid = keep.length ? keep[0].parentNode : null;
+
+    if (grid) {
+      keep.sort(function (a, b) {
+        var ra = a.getAttribute('data-kp-rank');
+        var rb = b.getAttribute('data-kp-rank');
+        if (ra === null || rb === null) return 0;
+        return Number(ra) - Number(rb);
+      });
+
+      for (i = 0; i < keep.length; i++) grid.appendChild(keep[i]);
+    }
+
+    checkEmpty();
+  }
+
+  function tidyAll() {
+    Array.prototype.forEach.call(blockEls(), function (root) {
+      try { tidy(root); } catch (error) { fail('tidy', error); }
+    });
+  }
+
+  /* блок опустел — просим КОД 22 пересчитать */
+  function checkEmpty() {
+    try {
+      if (window.kpRecEmpty && typeof window.kpRecEmpty.check === 'function') window.kpRecEmpty.check();
+    } catch (error) {}
+  }
+
+  function forceShow(recid) {
+    setTimeout(function () {
+      var root = document.getElementById('rec' + recid);
+      if (!root) return;
+      Array.prototype.forEach.call(root.querySelectorAll('.t-catalog__card'), function (card) {
+        card.setAttribute('data-kp-shown', '1');
+      });
+      checkEmpty();
+    }, SHOW_DELAY);
+  }
+
+  /* ======================= СТАРТ ======================= */
+
+  function start() {
+    patchNetwork();
+    watchProducts();
+
+    [400, 1000, 1800, 3000, 5000].forEach(function (ms) {
+      setTimeout(tidyAll, ms);
+    });
+
+    /* блок пуст, а товары уже есть — просим Tilda перезагрузить каталог */
+    setTimeout(function () {
+      Array.prototype.forEach.call(blockEls(), function (el) {
+        if (!el.id || !/^rec\d+$/.test(el.id)) return;
+        if (el.querySelector('.t-catalog__card')) return;
+
+        var recid = el.id.slice(3);
+        var st = stateOf(recid);
+        if (!st.options || typeof window.t_catalog_loadProducts !== 'function') return;
+
+        try { window.t_catalog_loadProducts('', recid, st.options); } catch (error) { fail('bootstrap', error); }
+      });
+    }, 2500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+
+  /* проверка из консоли: kpRecent.list(), kpRecent.tidy(), kpRecent.errors() */
+  window.kpRecent = {
+    list: read,
+    tidy: tidyAll,
+    forget: remember,
+    errors: function () { return errors.slice(); }
+  };
+})();
+</script>

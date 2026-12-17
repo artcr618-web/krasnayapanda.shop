@@ -1,0 +1,129 @@
+<!-- КОД 24 · СКРЫТИЕ ПУСТЫХ БЛОКОВ РЕКОМЕНДАЦИЙ -->
+<style id="kp-rec-empty-style">
+  .kp-rec-empty {
+    display: none !important;
+  }
+</style>
+<script id="kp-rec-empty-script">(function () {
+  'use strict';
+
+  if (window.__kpRecEmpty) return;
+  window.__kpRecEmpty = 1;
+
+  /* Пары «блок + его заголовок». Классы ставятся в Tilda на сам блок (t-rec). */
+
+  var PAIRS = [
+    { block: '.kp-fav-rec',    title: '.kp-fav-rec-title' },    // избранное в рекомендациях
+    { block: '.kp-recent-rec', title: '.kp-recent-rec-title' }  // «Вы недавно смотрели»
+  ];
+
+  var HIDDEN = 'kp-rec-empty';
+  var CARD = '.t-catalog__card';
+  var PRELOADER = '.t-catalog__grid-cont-preloader, .js-catalog-grid-cont-preloader';
+  var PRELOADER_HIDDEN = 't-catalog__grid-cont-preloader_hidden';
+
+  var SETTLE_MS = 1200;   // даём каталогу время отрисоваться, раньше не судим
+  var STEP_MS   = 500;    // шаг повторных проверок
+  var STEP_MAX  = 40;     // 20 секунд после загрузки
+
+  var born = Date.now();
+
+  /* каталог ещё грузится? тогда пустым не считаем */
+  function loading(root) {
+    var list = root.querySelectorAll(PRELOADER);
+    var i;
+
+    for (i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.classList.contains(PRELOADER_HIDDEN)) continue;
+      var cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+      if (el.getBoundingClientRect().height < 2) continue;
+      return true;
+    }
+
+    return false;
+  }
+
+  function empty(root) {
+    return !root.querySelector(CARD) && !loading(root);
+  }
+
+  function mark(list, hide) {
+    Array.prototype.forEach.call(list, function (el) {
+      if (hide) el.classList.add(HIDDEN);
+      else el.classList.remove(HIDDEN);
+    });
+  }
+
+  function apply() {
+    if (Date.now() - born < SETTLE_MS) return;
+
+    PAIRS.forEach(function (pair) {
+      var blocks = document.querySelectorAll(pair.block);
+      var titles = document.querySelectorAll(pair.title);
+
+      /* пары на этой странице нет — не трогаем ничего */
+      if (!blocks.length) return;
+
+      var hide = false;
+      var i;
+
+      for (i = 0; i < blocks.length; i++) {
+        if (empty(blocks[i])) { hide = true; break; }
+      }
+
+      mark(blocks, hide);
+      mark(titles, hide);
+    });
+  }
+
+  function watch() {
+    var timer = null;
+
+    function soon() {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () { timer = null; apply(); }, 200);
+    }
+
+    if (window.MutationObserver && document.body) {
+      new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+    }
+
+    window.addEventListener('storage', soon);
+    window.addEventListener('pageshow', soon);
+
+    ['twishlist_addbtn', 'twishlist_add', 'twishlist_del', 'tcart_addbtn', 'tcart_update'].forEach(function (name) {
+      document.addEventListener(name, soon);
+    });
+
+    var tries = 0;
+    var timer2 = setInterval(function () {
+      apply();
+      if (++tries > STEP_MAX) clearInterval(timer2);
+    }, STEP_MS);
+  }
+
+  function start() {
+    apply();
+    watch();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+
+  window.kpRecEmpty = {
+    check: apply,
+    isEmpty: function (selector) {
+      var root = document.querySelector(selector || PAIRS[0].block);
+      return root ? empty(root) : null;
+    },
+    hidden: function () {
+      return document.querySelectorAll('.' + HIDDEN).length;
+    }
+  };
+})();
+</script>

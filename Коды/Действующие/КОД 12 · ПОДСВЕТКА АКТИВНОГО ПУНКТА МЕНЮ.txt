@@ -2,81 +2,87 @@
      КОД 12 · ПОДСВЕТКА АКТИВНОГО ПУНКТА МЕНЮ
 ============================================================================ -->
 <style id="kp-navstyle-style">
-/* Обычная шапка и остальные меню: серый #808080 */
-.kp-on {
-  --kp-f: brightness(0) saturate(100%) invert(50%);
-}
+  /* обычная шапка и дополнительные меню — серый #808080 */
+  .kp-cur {
+    --kp-f: brightness(0) saturate(100%) invert(50%);
+  }
 
-/* Только мобильная шапка: красный активный значок */
-.uc-kp-header-mob .kp-on {
-  --kp-f: brightness(0) saturate(100%) invert(15%) sepia(99%)
-    saturate(7486%) hue-rotate(3deg) brightness(97%) contrast(118%);
-}
+  /* мобильная шапка — красный активный значок */
+  .uc-kp-header-mob .kp-cur,
+  .uc-kp-header-m .kp-cur {
+    --kp-f: brightness(0) saturate(100%) invert(15%) sepia(99%)
+      saturate(7486%) hue-rotate(3deg) brightness(97%) contrast(118%);
+  }
 
-.kp-on .tn-atom.t-bgimg {
-  filter: var(--kp-f) !important;
-}
+  /* иконка-картинка (shape): фильтр на сам атом с фоном */
+  .kp-cur .tn-atom.t-bgimg,
+  .kp-cur.tn-atom.t-bgimg {
+    filter: var(--kp-f) !important;
+  }
 
-.kp-on .tn-atom__button-icon::before {
-  filter: var(--kp-f) !important;
-}
-</style>
-
-<script id="kp-navstyle-script">
+  /* иконка у кнопки: только ::before, кнопка и её текст не перекрашиваются */
+  .kp-cur .tn-atom__button-icon::before,
+  .kp-cur.tn-atom__button-icon::before {
+    filter: var(--kp-f) !important;
+  }
+</style> <script id="kp-navstyle-script">
 (function () {
   'use strict';
 
-  if (window.__kpNav) return;
-  window.__kpNav = 1;
+  if (window.__kpNavCur) return;
+  window.__kpNavCur = 1;
 
-  var MENUS = [
+  var BOXES = [
     '.uc-kp-header',
+    '.uc-kp-header-m',
     '.uc-kp-header-mob',
     '.uc-kp-lk-nav',
     '.uc-menudrawer_mobile'
   ];
+  var ACTIVE = '.kp-nav-active';   // класс активного пункта, уже проставленный в разметке
+  var CUR = 'kp-cur';              // класс, который ставит этот код
 
-  var SEL = MENUS.join(' a[href],') + ' a[href]';
+  function path(url) {
+    var p = (url || '').replace(/^https?:\/\/[^\/]+/i, '').split(/[?#]/)[0];
+    if (!p) return '';
+    p = p.replace(/\/+$/, '');
+    return p || '/';
+  }
 
-  function normalizePath(url) {
-    var path = (url || '')
-      .replace(/^https?:\/\/[^\/]+/i, '')
-      .split(/[?#]/)[0];
-
-    if (!path) return '';
-
-    path = path.replace(/\/+$/, '');
-    return path || '/';
+  function fits(here, p) {
+    return Boolean(p) && (here === p || (p !== '/' && here.indexOf(p + '/') === 0));
   }
 
   function paint() {
-    var here = normalizePath(location.pathname);
-    var links = document.querySelectorAll(SEL);
-    var paths = [];
-    var best = '';
+    var here = path(location.pathname);
+    var old = document.querySelectorAll('.' + CUR);
     var i;
-    var path;
 
-    for (i = 0; i < links.length; i++) {
-      path = paths[i] = normalizePath(links[i].getAttribute('href'));
+    for (i = 0; i < old.length; i++) old[i].classList.remove(CUR);
 
-      if (
-        path &&
-        (
-          here === path ||
-          (path !== '/' && here.indexOf(path + '/') === 0)
-        ) &&
-        path.length > best.length
-      ) {
-        best = path;
+    var boxes = document.querySelectorAll(BOXES.join(','));
+
+    for (i = 0; i < boxes.length; i++) {
+      var links = boxes[i].querySelectorAll('a[href]');
+      var paths = [];
+      var best = '';
+      var j;
+
+      for (j = 0; j < links.length; j++) {
+        paths[j] = path(links[j].getAttribute('href'));
+        if (fits(here, paths[j]) && paths[j].length > best.length) best = paths[j];
       }
-    }
 
-    for (i = 0; i < links.length; i++) {
-      links[i].classList.toggle(
-        'kp-on',
-        Boolean(best) && paths[i] === best
-      );
+      for (j = 0; j < links.length; j++) {
+        var link = links[j];
+        var active = link.matches(ACTIVE) || Boolean(best) && paths[j] === best;
+        if (!active) continue;
+
+        // красим самый узкий контейнер пункта: .tn-elem (иконка+кнопка в меню ЛК),
+        // иначе .tn-group (группа-ссылка в шапке), иначе саму ссылку
+        var item = link.closest('.tn-elem') || link.closest('.tn-group') || link;
+        item.classList.add(CUR);
+      }
     }
   }
 
@@ -86,9 +92,7 @@
     var attempts = 0;
     var interval = setInterval(function () {
       paint();
-      attempts++;
-
-      if (attempts > 10) clearInterval(interval);
+      if (++attempts > 8) clearInterval(interval);
     }, 400);
 
     var timer;
@@ -101,10 +105,7 @@
             paint();
           }, 150);
         }
-      }).observe(document.documentElement, {
-        childList: true,
-        subtree: true
-      });
+      }).observe(document.documentElement, { childList: true, subtree: true });
     }
 
     document.addEventListener('click', function () {

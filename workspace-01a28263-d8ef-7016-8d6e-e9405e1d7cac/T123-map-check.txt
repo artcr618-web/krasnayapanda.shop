@@ -1,0 +1,61 @@
+<script>
+(() => {
+  const key = 'YOUR_JS_API_KEY'; // Только браузерный ключ JavaScript API Яндекс Карт
+  if (new URLSearchParams(location.search).get('kp_map') !== '1') return;
+  function init() {
+    const popup = document.querySelector('[data-tooltip-hook="#zeropopup"]');
+    const panel = document.querySelector('#rec6450342401') || document.querySelector('.kp-co-map')?.closest('.t-rec');
+    const box = panel?.querySelector('.kp-co-map');
+    if (!popup || !box || box.querySelector('#kp-map-check')) return;
+    const host = document.createElement('div');
+    host.id = 'kp-map-check';
+    host.style.cssText = 'position:absolute;inset:0;z-index:2;background:#f5f5f5;border-radius:12px;overflow:hidden;font:16px Arial;color:#222';
+    if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+    box.append(host);
+    const label = panel.querySelector('.kp-co-picked-address .tn-atom');
+    const message = s => {if(label)label.textContent=s;};
+    const points = [
+      [37.585709,55.775393,'Москва, 1-я Тверская-Ямская улица, 25, стр. 2'],
+      [37.614069,55.778735,'Москва, 3-й Самотёчный переулок, 11, стр. 1'],
+      [37.592904,55.772193,'Москва, 1-я Тверская-Ямская улица, 10']
+    ];
+    for(const el of panel.querySelectorAll('.kp-co-address-search,.kp-co-tab-ozon,.kp-co-confirm')){
+      el.inert=true; el.style.opacity='.4';
+    }
+    let started=false;
+    async function open(){
+      if(started || !popup.classList.contains('t-popup_show') || !host.offsetWidth || !host.offsetHeight)return;
+      started=true;
+      message('Тест карты: три ПВЗ Яндекса. Выбор не сохраняется.');
+      if(!key || key==='YOUR_JS_API_KEY'){host.textContent='Укажите ключ JavaScript API в блоке T123.';return;}
+      try {
+        if(!window.ymaps3){
+          await new Promise((resolve,reject)=>{
+            const script=document.createElement('script');
+            script.src='https://api-maps.yandex.ru/v3/?apikey='+encodeURIComponent(key.trim())+'&lang=ru_RU';
+            script.onload=resolve;script.onerror=reject;document.head.append(script);
+          });
+        }
+        await window.ymaps3.ready;
+        const {YMap,YMapDefaultSchemeLayer,YMapDefaultFeaturesLayer,YMapMarker}=window.ymaps3;
+        const map=new YMap(host,{location:{bounds:[[37.581,55.769],[37.619,55.782]]}});
+        map.addChild(new YMapDefaultSchemeLayer());
+        map.addChild(new YMapDefaultFeaturesLayer());
+        const buttons=[];
+        points.forEach(([lon,lat,address],i)=>{
+          const b=document.createElement('button');b.type='button';b.title=address;b.setAttribute('aria-label',address);
+          b.textContent=String(i+1);
+          b.style.cssText='cursor:pointer;transform:translate(-50%,-50%);border:3px solid white;border-radius:50%;width:38px;height:38px;background:#ffd633;color:#111;font:bold 16px Arial;box-shadow:0 2px 8px #0004';
+          buttons.push(b);
+          b.onclick=()=>{message(address);for(const item of buttons){item.style.background=item===b?'#222':'#ffd633';item.style.color=item===b?'white':'#111';item.setAttribute('aria-pressed',String(item===b));}};
+          map.addChild(new YMapMarker({coordinates:[lon,lat]},b));
+        });
+      }catch{host.textContent='Карта не загрузилась. Проверьте домен и ключ JavaScript API, затем обновите страницу.';}
+    }
+    new MutationObserver(open).observe(popup,{attributes:true,attributeFilter:['class']});
+    new ResizeObserver(open).observe(host);
+    open();
+  }
+  if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+})();
+</script>
