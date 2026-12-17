@@ -1,6 +1,6 @@
 <script>
 (() => {
-  if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname)||new URLSearchParams(location.search).get('kp_preview')!=='4')return;
+  if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname)||new URLSearchParams(location.search).get('kp_preview')!=='7')return;
   const cents=value=>Math.round(Number(String(value).replace(/[\s\u00a0]/g,'').replace(',','.'))*100);
   const money=n=>(n/100).toLocaleString('ru-RU',{maximumFractionDigits:2});
   const plural=new Intl.PluralRules('ru');
@@ -43,10 +43,13 @@
         card.classList.remove('t-animate');card.style.flexShrink='0';
         card.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
         const photo=card.querySelector('.kp-co-product-image .tn-atom');
-        if(photo&&/^https:\/\//.test(p.img))photo.style.backgroundImage=`url(${JSON.stringify(p.img)})`;
-        card.title=[p.name,...(Array.isArray(p.options)?p.options:[]).map(o=>o.variant)].filter(Boolean).join(' · ');
+        if(photo&&/^https:\/\//.test(p.img))Object.assign(photo.style,{backgroundImage:`url(${JSON.stringify(p.img)})`,backgroundRepeat:'no-repeat',backgroundPosition:'center',backgroundSize:'contain'});
+        const options=Array.isArray(p.options)?p.options:[];
+        const size=options.find(o=>/размер|size/i.test(o.option))?.variant;
+        card.title=[p.name,...options.map(o=>o.variant)].filter(Boolean).join(' · ');
+        card.setAttribute('aria-label',card.title);
         write(card,'kp-co-product-price',money(cents(p.price))+' ₽');
-        write(card,'kp-co-product-qty',p.quantity+' шт.');
+        write(card,'kp-co-product-qty',[size?'р. '+size:'',p.quantity+' шт.'].filter(Boolean).join(' · '));
         rail.append(card);
       }
     }
@@ -69,7 +72,7 @@
         const edition=prices.get(String(p.uid));
         const price=cents(p.price);
         const old=cents(edition?.priceold);
-        if(cents(edition?.price)===price&&old>price)rows.catalog+=Math.round((old-price)*p.quantity);
+        if(Number.isSafeInteger(old)&&cents(edition?.price)===price&&old>price)rows.catalog+=Math.round((old-price)*p.quantity);
         if(p.amount_withdiscount==null||p.discountid==null)continue;
         const reduction=cents(p.amount)-cents(p.amount_withdiscount);
         if(reduction<=0)continue;
@@ -99,8 +102,45 @@
     }
     // Preview never sends the individual Zero Block forms or starts payment.
     const checkout=toggle.closest('.t-rec');
-    checkout.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
-    for(const el of document.querySelectorAll('.kp-co-promo,.kp-co-payment-sbp,.uc-kp-bk-checkout'))el.inert=true;
+    checkout.addEventListener('submit',e=>{e.preventDefault();},true);
+    const nativeForm=document.querySelector('.t706 form');
+    nativeForm?.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
+    const consent=document.querySelector('.kp-co-consent input[type=checkbox]');
+    const original=nativeForm?.querySelector('input[type=checkbox][name="Checkbox"]');
+    if(consent&&original)consent.addEventListener('change',()=>{
+      original.checked=consent.checked;
+      original.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    const sbp=document.querySelector('.kp-co-payment-sbp');
+    if(sbp){sbp.inert=true;sbp.title='СБП · Предпросмотр без оплаты';}
+    const order=document.querySelector('.uc-kp-bk-checkout');
+    if(order){order.inert=true;order.setAttribute('aria-disabled','true');}
+    const promoBox=document.querySelector('.kp-co-promo');
+    const promoField=()=>promoBox?.querySelector('input.t-input:not([type=hidden])');
+    function showPromoError(message){
+      const field=promoField();if(!field)return;
+      field.setCustomValidity(message);if(message)field.reportValidity();
+    }
+    function applyPromo(e){
+      e.preventDefault();e.stopImmediatePropagation();
+      const field=promoField();if(!field)return;
+      const code=field.value.trim();
+      if(!code){field.focus();return;}
+      if(window.t_promocode_load==='y')return;
+      if(window.tcart?.promocode?.promocode)return showPromoError('Промокод уже применён.');
+      const native=document.querySelector('.t706 form .t-inputpromocode');
+      const activate=native?.closest('.t-inputpromocode__wrapper')?.querySelector('.t-inputpromocode__btn');
+      if(!activate||typeof window.t_input_promocode_init!=='function')return showPromoError('Промокоды пока недоступны.');
+      showPromoError('');native.value=code;native.dispatchEvent(new Event('input',{bubbles:true}));activate.click();
+    }
+    if(promoBox){
+      promoBox.addEventListener('input',()=>showPromoError(''),true);
+      promoBox.addEventListener('click',e=>{if(e.target.closest('.t-submit'))applyPromo(e);},true);
+      promoBox.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)applyPromo(e);},true);
+      promoBox.addEventListener('submit',applyPromo,true);
+      const error=document.querySelector('.t706 form .t-inputpromocode')?.closest('.t-input-group')?.querySelector('.t-input-error');
+      if(error)new MutationObserver(()=>showPromoError(error.textContent.trim())).observe(error,{childList:true,characterData:true,subtree:true});
+    }
     const cartPage=document.querySelector('.t706__cartpage');
     if(cartPage)new MutationObserver(render).observe(cartPage,{childList:true,subtree:true,characterData:true});
     window.addEventListener('pageshow',render);
