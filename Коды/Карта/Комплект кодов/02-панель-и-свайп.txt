@@ -1,0 +1,67 @@
+<script>
+// Модуль 02: сведения ПВЗ, кнопка, мобильная панель и свайп.
+window.KPMapModules=window.KPMapModules||{};
+window.KPMapModules.pickupUI=function({panel,confirm,box,getDraft}){
+    // Единые данные для обеих копий, отдельные состояния для десктопа и мобильной панели.
+    const infoGroups=[...panel.querySelectorAll('.kp-co-pickup-details')];
+    const mobileInfo=infoGroups.find(g=>g.contains(confirm));
+    const desktopInfo=infoGroups.find(g=>g!==mobileInfo);
+    let infoOpen=false;
+    if(!document.getElementById('kp-pickup-panel-style')){
+      const st=document.createElement('style');st.id='kp-pickup-panel-style';
+      st.textContent=`
+        .kp-co-confirm[aria-disabled="true"] .tn-atom,
+        .kp-co-confirm[aria-disabled="true"] .tn-atom:hover {background-color:var(--t396-bgcolor-color, #dbdbdb)!important;cursor:not-allowed!important}
+        .kp-co-confirm[aria-disabled="false"] .tn-atom {background-color:var(--t396-bgcolor-hover-color, #ff1111)!important;cursor:pointer!important}
+        .kp-pickup-desktop[data-kp-empty="1"] {display:none!important}
+        .kp-pickup-handle{display:none}
+        @media(max-width:959px){
+          .kp-pickup-mobile {position:absolute!important;left:0!important;top:100%!important;width:100%!important;z-index:20!important;
+            background:#fff!important;visibility:hidden;pointer-events:none;transform:translateY(-100%);
+            transition:transform var(--kp-menu-dur,.3s) var(--kp-menu-ease,cubic-bezier(.4,0,.2,1)),visibility var(--kp-menu-dur,.3s)!important;}
+          .kp-pickup-mobile.kp-pickup-open{visibility:visible;pointer-events:auto;transform:translateY(0)}
+          .kp-pickup-handle{display:block;position:absolute;z-index:30;top:2px;right:5px;width:42px;height:25px;border:0;background:transparent;cursor:pointer;touch-action:pan-y}
+          .kp-pickup-handle:before{content:"";display:block;width:28px;height:3px;border-radius:3px;background:#a5a5a5;margin:auto}
+          .kp-pickup-map-dim{position:absolute;inset:0;background:rgba(0,0,0,.16);z-index:100;pointer-events:none}
+        }
+        @media(min-width:960px){.kp-pickup-map-dim{display:none}}
+        @media(prefers-reduced-motion:reduce){.kp-pickup-mobile{transition:none!important}}
+      `;
+      document.head.append(st);
+    }
+    desktopInfo?.classList.add('kp-pickup-desktop');mobileInfo?.classList.add('kp-pickup-mobile');
+    let mapDim;
+    function setPanelOpen(on){
+      infoOpen=!!(on&&getDraft());mobileInfo?.classList.toggle('kp-pickup-open',infoOpen);
+      mobileInfo?.setAttribute('aria-hidden',String(!infoOpen && window.innerWidth<960));
+      if(infoOpen && window.innerWidth<960){
+        if(!mapDim){mapDim=document.createElement('div');mapDim.className='kp-pickup-map-dim';mapDim.setAttribute('aria-hidden','true');box.append(mapDim);}
+      }else{mapDim?.remove();mapDim=null;}
+    }
+    if(mobileInfo){
+      const handle=document.createElement('button');handle.type='button';handle.className='kp-pickup-handle';
+      handle.setAttribute('aria-label','Свернуть сведения о пункте');mobileInfo.append(handle);
+      handle.addEventListener('click',()=>setPanelOpen(false));
+      let startX=0,startY=0,startT=0,dy=0,drag=false,vertical=false;
+      mobileInfo.addEventListener('touchstart',e=>{
+        if(!infoOpen||window.innerWidth>=960||e.touches.length!==1)return;
+        startX=e.touches[0].clientX;startY=e.touches[0].clientY;startT=Date.now();dy=0;drag=true;vertical=false;
+      },{passive:true});
+      mobileInfo.addEventListener('touchmove',e=>{
+        if(!drag||!e.touches.length)return;
+        const dx=e.touches[0].clientX-startX;dy=Math.min(0,e.touches[0].clientY-startY);
+        if(!vertical){if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){vertical=true;mobileInfo.style.setProperty('transition-duration','0s','important');}else if(Math.abs(dx)>12){drag=false;return;}}
+        if(vertical)mobileInfo.style.transform='translateY('+dy+'px)';
+      },{passive:true});
+      function finishSwipe(){
+        if(!drag)return;drag=false;if(!vertical)return;
+        mobileInfo.style.transform='';mobileInfo.style.removeProperty('transition-duration');
+        if(dy < -90 || (dy < -30 && -dy/Math.max(1,Date.now()-startT)>.5))setPanelOpen(false);
+      }
+      mobileInfo.addEventListener('touchend',finishSwipe,{passive:true});
+      mobileInfo.addEventListener('touchcancel',()=>{drag=false;mobileInfo.style.transform='';mobileInfo.style.removeProperty('transition-duration');},{passive:true});
+    }
+    window.addEventListener('resize',()=>setPanelOpen(infoOpen));
+    return {desktopInfo,setPanelOpen,isOpen:()=>infoOpen};
+};
+</script>

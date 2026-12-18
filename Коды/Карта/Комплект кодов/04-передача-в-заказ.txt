@@ -1,0 +1,32 @@
+<script>
+// Модуль 04: подтверждение выбранного ПВЗ и передача в оформление заказа.
+window.KPMapModules=window.KPMapModules||{};
+window.KPMapModules.checkout=function({addresses,popup,main,names,shortAddress,icon,details,getDraft,getProvider,setConfirmed}){
+    function commit(e){
+      e.preventDefault();if(!getDraft())return;
+      const provider=getProvider();
+      const confirmed={...getDraft(),provider};
+      setConfirmed(confirmed);
+      const el=addresses.querySelector('select');
+      if(el){
+        el.querySelector('option[data-kp-current]')?.remove();
+        const item=new Option(shortAddress(confirmed.city,confirmed.address),confirmed.address,false,true);
+        item.dataset.kpCurrent=confirmed.id;item.dataset.provider=provider;
+        el.add(item,0);el.selectedIndex=0;el.title=confirmed.address;
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+        if(el.selectedOptions[0]?.dataset.kpCurrent===confirmed.id)el.selectedOptions[0].textContent=shortAddress(confirmed.city,confirmed.address);
+      }
+      icon(getProvider());
+      details(main,confirmed);
+      const form=document.querySelector('.t706 form');
+      if(form)for(const [key,value] of Object.entries({PVZ_Service:names[provider]+' ПВЗ',PVZ_ID:confirmed.id,PVZ_City:confirmed.city,PVZ_Address:confirmed.address})){
+        let input=form.elements.namedItem(key);
+        if(!input){input=document.createElement('input');input.type='hidden';input.name=key;form.append(input);}
+        input.value=value;
+      }
+      window.dispatchEvent(new CustomEvent('kp:pickup-selected',{detail:{...confirmed}}));
+      popup.querySelector('.t-popup__close-wrapper')?.click();
+    }
+    return {commit};
+};
+</script>

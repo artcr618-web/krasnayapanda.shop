@@ -1,0 +1,40 @@
+<script>
+// Модуль 01: оформление и затемнение адресного поиска. Данные подсказок — в ядре.
+window.KPMapModules=window.KPMapModules||{};
+window.KPMapModules.suggestUI=function({search}){
+    // Оформление подсказок и затемнение окна только при фокусе поиска.
+    if(!document.getElementById('kp-suggest-ui-v172')){
+      const style=document.createElement('style');style.id='kp-suggest-ui-v172';
+      style.textContent=`
+        [data-tooltip-hook="#zeropopup_map"] .tn-group:has(.kp-co-address-search),
+        [data-tooltip-hook="#zeropopup_map"] .kp-co-address-search {position:relative!important;z-index:9999!important}
+        .kp-co-address-search .t-input-block{position:relative!important}
+        .kp-co-address-search ymaps[class*="search__suggest"][data-suggest="true"]{
+          background:#fff!important;color:#333!important;border:1px solid #e5e5e5!important;
+          border-radius:5px!important;box-shadow:none!important;overflow:hidden!important;
+          font-family:TildaSans,Arial,sans-serif!important;font-size:20px!important;line-height:1.35!important}
+        .kp-co-address-search ymaps[class*="search__suggest-item"]{
+          font-family:TildaSans,Arial,sans-serif!important;font-size:20px!important;
+          line-height:1.35!important;padding:10px 14px!important;cursor:pointer!important}
+        .kp-co-address-search ymaps[class*="search__suggest-item"]:hover,
+        .kp-co-address-search ymaps[class*="suggest-item_selected_yes"]{background:#f3f4f6!important}
+        .kp-co-address-search ymaps[class*="search__suggest-highlight"]{font-weight:600!important}
+        @media(max-width:959px){.kp-co-address-search ymaps[class*="search__suggest"][data-suggest="true"],.kp-co-address-search ymaps[class*="search__suggest-item"]{font-size:18px!important}}
+        @media(max-width:639px){.kp-co-address-search ymaps[class*="search__suggest"][data-suggest="true"],.kp-co-address-search ymaps[class*="search__suggest-item"]{font-size:16px!important}}
+        .kp-suggest-dimmer{position:fixed;inset:0;background:rgba(0,0,0,.18);z-index:4;pointer-events:none}
+      `;
+      document.head.append(style);
+    }
+    let suggestDimmer;
+    function hideSuggestDimmer(){suggestDimmer?.remove();suggestDimmer=null;}
+    function showSuggestDimmer(){
+      if(suggestDimmer)return;
+      const group=search.closest('.tn-group');if(!group?.parentElement)return;
+      suggestDimmer=document.createElement('div');suggestDimmer.className='kp-suggest-dimmer';
+      suggestDimmer.setAttribute('aria-hidden','true');group.parentElement.append(suggestDimmer);
+    }
+    search.addEventListener('focusin',e=>{if(e.target.matches('input.t-input:not([type=hidden])'))showSuggestDimmer();});
+    search.addEventListener('focusout',()=>setTimeout(()=>{if(!search.contains(document.activeElement))hideSuggestDimmer();},0));
+    return {hideSuggestDimmer};
+};
+</script>
