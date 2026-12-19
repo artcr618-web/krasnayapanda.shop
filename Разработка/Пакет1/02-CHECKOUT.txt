@@ -1,0 +1,160 @@
+<script>
+(() => {
+  if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname))return;
+  const cents=value=>Math.round(Number(String(value).replace(/[\s\u00a0]/g,'').replace(',','.'))*100);
+  const money=n=>(n/100).toLocaleString('ru-RU',{maximumFractionDigits:2});
+  const plural=new Intl.PluralRules('ru');
+  function write(root,cls,value){
+    root.querySelectorAll('.'+cls+' .tn-atom').forEach(el=>{
+      if(el.textContent!==String(value))el.textContent=value;
+    });
+  }
+  function init(){
+    const toggle=document.querySelector('.kp-co-discount-toggle');
+    const details=document.querySelector('.kp-co-discount-details');
+    if(!details||!toggle?.querySelector('.kp-co-discount-arrow')||toggle.dataset.kpBound)return;
+    toggle.dataset.kpBound='1';
+    const style=document.createElement('style');
+    style.textContent=`.kp-co-discount-toggle{cursor:pointer}.kp-co-discount-toggle[aria-expanded=true] .kp-co-discount-arrow .tn-atom{rotate:180deg}
+      [data-kp-hidden]{display:none!important}.kp-co-discount-toggle:focus-visible{outline:2px solid currentColor}`;
+    document.head.append(style);
+    const hide=(el,yes)=>el?.toggleAttribute('data-kp-hidden',yes);
+    details.id ||= 'kp-benefit-breakdown';toggle.setAttribute('aria-controls',details.id);
+    toggle.setAttribute('role','button');toggle.tabIndex=0;
+    function expand(open){
+      toggle.setAttribute('aria-expanded',String(open));hide(details,!open);
+    }
+    expand(false);
+    const flip=()=>{if(toggle.getAttribute('aria-disabled')!=='true')expand(toggle.getAttribute('aria-expanded')!=='true');};
+    toggle.addEventListener('click',flip);
+    toggle.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();flip();}});
+    const template=document.querySelector('.kp-co-product');
+    const rail=template?.parentElement;
+    const prototype=template?.cloneNode(true);
+    let lastItems='',prices=new Map();
+    function gallery(items){
+      const signature=JSON.stringify(items.map(p=>[p.uid,p.price,p.quantity,p.img,p.name]));
+      if(!rail||lastItems===signature)return;
+      lastItems=signature;
+      rail.querySelectorAll(':scope > .kp-co-product').forEach(el=>el.remove());
+      rail.style.overflowX='auto';
+      for(const p of items){
+        const card=prototype.cloneNode(true);
+        card.classList.remove('t-animate');card.style.flexShrink='0';
+        card.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+        const photo=card.querySelector('.kp-co-product-image .tn-atom');
+        if(photo&&/^https:\/\//.test(p.img))Object.assign(photo.style,{backgroundImage:`url(${JSON.stringify(p.img)})`,backgroundRepeat:'no-repeat',backgroundPosition:'center',backgroundSize:'contain'});
+        const options=Array.isArray(p.options)?p.options:[];
+        const size=options.find(o=>/размер|size/i.test(o.option))?.variant;
+        card.title=[p.name,...options.map(o=>o.variant)].filter(Boolean).join(' · ');
+        card.setAttribute('aria-label',card.title);
+        write(card,'kp-co-product-price',money(cents(p.price))+' ₽');
+        write(card,'kp-co-product-qty',[size?'р. '+size:'',p.quantity+' шт.'].filter(Boolean).join(' · '));
+        rail.append(card);
+      }
+    }
+    for(const [dir,sign] of [['prev',-1],['next',1]]){
+      document.querySelector('.kp-co-products-'+dir)?.addEventListener('click',()=>rail?.scrollBy({left:sign*rail.clientWidth*.8,behavior:'smooth'}));
+    }
+    function render(){
+      const cart=window.tcart;
+      if(!Array.isArray(cart?.products))return;
+      const products=cart.products.filter(p=>p.deleted!=='yes'&&Number(p.quantity)>0);
+      const count=products.reduce((sum,p)=>sum+Number(p.quantity),0);
+      const base=cents(cart.prodamount||0);
+      const promo=cents(cart.prodamount_discountsum||0);
+      const final=promo>0?cents(cart.prodamount_withdiscount):cart.dyndiscount?cents(cart.prodamount_withdyndiscount):base;
+      if(![base,final].every(Number.isSafeInteger)||final<0||final>base)return;
+      const loyalty=window.tcart__getLoyaltyDiscount?.();
+      const rows={catalog:0,loyalty:0,promo,dynamic:0};
+      let known=true;
+      for(const p of products){
+        const edition=prices.get(String(p.uid));
+        const price=cents(p.price);
+        const old=cents(edition?.priceold);
+        if(Number.isSafeInteger(old)&&cents(edition?.price)===price&&old>price)rows.catalog+=Math.round((old-price)*p.quantity);
+        if(p.amount_withdiscount==null||p.discountid==null)continue;
+        const reduction=cents(p.amount)-cents(p.amount_withdiscount);
+        if(reduction<=0)continue;
+        if(loyalty?.id!=null&&String(p.discountid)===String(loyalty.id))rows.loyalty+=reduction;
+        else if(cart.dyndiscount&&typeof window.tcart__getLoyaltyDiscount==='function')rows.dynamic+=reduction;
+        else known=false;
+      }
+      const original=base+rows.catalog,benefit=original-final;
+      const exact=known&&Object.values(rows).every(n=>Number.isSafeInteger(n)&&n>=0)&&Object.values(rows).reduce((a,b)=>a+b,0)===benefit;
+      gallery(products);
+      const word={one:'товар',few:'товара',many:'товаров',other:'товара'}[plural.select(count)];
+      write(document,'uc-kp-bk-sum-count',count);write(document,'kp-co-count-label',word+' на сумму');
+      write(document,'uc-kp-bk-sum-final',money(final));write(document,'kp-co-subtotal',money(original));
+      write(document,'kp-co-discount',money(benefit));
+      for(const [key,n] of Object.entries(rows)){
+        hide(details.querySelector('.kp-co-row-'+key),!exact||n<=0);
+        write(details,'kp-co-discount-'+key,money(exact?n:0));
+      }
+      write(details,'kp-co-discount-promo-code',rows.promo&&cart.promocode?.promocode?'Промокод '+cart.promocode.promocode:'Промокод');
+      hide(toggle,!benefit);hide(toggle.querySelector('.kp-co-discount-arrow'),!exact);
+      toggle.setAttribute('aria-disabled',String(!exact));if(!exact||!benefit)expand(false);
+      const member=window.tcart__auth__getMauserFromLS?.();
+      if(member?.token){
+        for(const k of ['name','phone','email'])if(member[k])write(document,'kp-co-'+k,member[k]);
+        if(loyalty?.rules?.value!=null)write(document,'kp-co-loyalty',String(loyalty.rules.value).replace('%',''));
+      }
+    }
+    // Preview never sends the individual Zero Block forms or starts payment.
+    const checkout=toggle.closest('.t-rec');
+    checkout.addEventListener('submit',e=>{e.preventDefault();},true);
+    const nativeForm=document.querySelector('.t706 form');
+    nativeForm?.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
+    const consent=document.querySelector('.kp-co-consent input[type=checkbox]');
+    const original=nativeForm?.querySelector('input[type=checkbox][name="Checkbox"]');
+    if(consent&&original)consent.addEventListener('change',()=>{
+      original.checked=consent.checked;
+      original.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    const sbp=document.querySelector('.kp-co-payment-sbp');
+    if(sbp){sbp.inert=true;sbp.title='СБП · Предпросмотр без оплаты';}
+    const order=document.querySelector('.uc-kp-bk-checkout');
+    if(order){order.inert=true;order.setAttribute('aria-disabled','true');}
+    const promoBox=document.querySelector('.kp-co-promo');
+    const promoField=()=>promoBox?.querySelector('input.t-input:not([type=hidden])');
+    function showPromoError(message){
+      const field=promoField();if(!field)return;
+      field.setCustomValidity(message);if(message)field.reportValidity();
+    }
+    function applyPromo(e){
+      e.preventDefault();e.stopImmediatePropagation();
+      const field=promoField();if(!field)return;
+      const code=field.value.trim();
+      if(!code){field.focus();return;}
+      if(window.t_promocode_load==='y')return;
+      if(window.tcart?.promocode?.promocode)return showPromoError('Промокод уже применён.');
+      const native=document.querySelector('.t706 form .t-inputpromocode');
+      const activate=native?.closest('.t-inputpromocode__wrapper')?.querySelector('.t-inputpromocode__btn');
+      if(!activate||typeof window.t_input_promocode_init!=='function')return showPromoError('Промокоды пока недоступны.');
+      showPromoError('');native.value=code;native.dispatchEvent(new Event('input',{bubbles:true}));activate.click();
+    }
+    if(promoBox){
+      promoBox.addEventListener('input',()=>showPromoError(''),true);
+      promoBox.addEventListener('click',e=>{if(e.target.closest('.t-submit'))applyPromo(e);},true);
+      promoBox.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)applyPromo(e);},true);
+      promoBox.addEventListener('submit',applyPromo,true);
+      const error=document.querySelector('.t706 form .t-inputpromocode')?.closest('.t-input-group')?.querySelector('.t-input-error');
+      if(error)new MutationObserver(()=>showPromoError(error.textContent.trim())).observe(error,{childList:true,characterData:true,subtree:true});
+    }
+    const cartPage=document.querySelector('.t706__cartpage');
+    if(cartPage)new MutationObserver(render).observe(cartPage,{childList:true,subtree:true,characterData:true});
+    window.addEventListener('pageshow',render);
+    document.addEventListener('fullscreenCartOpened',render);
+    document.addEventListener('membersLogout',()=>location.reload());
+    render();
+    fetch('https://store.tildacdn.com/api/getproductslist/?storepartuid=526060387462&size=100',{credentials:'omit'})
+      .then(r=>r.json()).then(data=>{
+        for(const p of data.products){
+          for(const v of p.editions?.length?p.editions:[p])prices.set(String(v.uid),v);
+        }
+        render();
+      }).catch(()=>console.warn('KP: исходные цены не подтверждены.'));
+  }
+  if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+})();
+</script>
