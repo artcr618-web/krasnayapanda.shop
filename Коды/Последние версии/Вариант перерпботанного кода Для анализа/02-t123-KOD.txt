@@ -1,0 +1,1407 @@
+<!-- nominify begin --> <script>
+/* Название: KP Map · Подсказки | Версия: 18.0 */
+// Модуль 01: оформление и затемнение адресного поиска. Данные подсказок — в ядре.
+window.KPMapModules=window.KPMapModules||{};
+window.KPMapModules.suggestUI=function({search}){
+    // Оформление подсказок и затемнение окна только при фокусе поиска.
+    if(!document.getElementById('kp-suggest-ui-v172')){
+      const style=document.createElement('style');style.id='kp-suggest-ui-v172';
+      style.textContent=`
+        [data-tooltip-hook="#zeropopup_map"] .tn-group:has(.kp-co-address-search),
+        [data-tooltip-hook="#zeropopup_map"] .kp-co-address-search {position:relative!important;z-index:9999!important}
+        .kp-co-address-search .t-input-block{position:relative!important}
+        .kp-co-address-search ymaps[class*="search__suggest"][data-suggest="true"]{
+          background:#fff!important;color:#333!important;border:1px solid #e5e5e5!important;
+          border-radius:5px!important;box-shadow:none!important;overflow:hidden!important;
+          font-family:TildaSans,Arial,sans-serif!important;font-size:20px!important;line-height:1.35!important}
+        .kp-co-address-search ymaps[class*="search__suggest-item"]{
+          font-family:TildaSans,Arial,sans-serif!important;font-size:20px!important;
+          line-height:1.35!important;padding:10px 14px!important;cursor:pointer!important}
+        .kp-co-address-search ymaps[class*="search__suggest-item"]:hover,
+        .kp-co-address-search ymaps[class*="suggest-item_selected_yes"]{background:#f3f4f6!important}
+        .kp-co-address-search ymaps[class*="search__suggest-highlight"]{font-weight:600!important}
+        @media(max-width:959px){.kp-co-address-search ymaps[class*="search__suggest"][data-suggest="true"],.kp-co-address-search ymaps[class*="search__suggest-item"]{font-size:18px!important}}
+        @media(max-width:639px){.kp-co-address-search ymaps[class*="search__suggest"][data-suggest="true"],.kp-co-address-search ymaps[class*="search__suggest-item"]{font-size:16px!important}}
+        .kp-suggest-dimmer{position:fixed;inset:0;background:rgba(0,0,0,.18);z-index:4;pointer-events:none}
+      `;
+      document.head.append(style);
+    }
+    let suggestDimmer;
+    function hideSuggestDimmer(){suggestDimmer?.remove();suggestDimmer=null;}
+    function showSuggestDimmer(){
+      if(suggestDimmer)return;
+      const group=search.closest('.tn-group');if(!group?.parentElement)return;
+      suggestDimmer=document.createElement('div');suggestDimmer.className='kp-suggest-dimmer';
+      suggestDimmer.setAttribute('aria-hidden','true');group.parentElement.append(suggestDimmer);
+    }
+    search.addEventListener('focusin',e=>{if(e.target.matches('input.t-input:not([type=hidden])'))showSuggestDimmer();});
+    search.addEventListener('focusout',()=>setTimeout(()=>{if(!search.contains(document.activeElement))hideSuggestDimmer();},0));
+    return {hideSuggestDimmer};
+};
+</script> <script>/* KP Map · responsive panels without a second checkout or map dimmer — candidate only. */
+window.KPMapModules = window.KPMapModules || {};
+window.KPMapModules.pickupUI = function ({ panel, confirms, box, getDraft }) {
+  const buttons = Array.isArray(confirms) ? confirms : [confirms].filter(Boolean);
+  const roots = buttons.map(button => button?.parentElement?.parentElement).filter((root, index, all) => root && all.indexOf(root) === index);
+  const primary = roots[0] || null;
+  const secondary = roots[1] || null;
+  // The first Zero Block group contains a nested desktop details group. The second
+  // responsive group is a sibling wrapper, not a child of the first confirm.
+  const desktopInfo = primary?.querySelector('.kp-co-pickup-details') || null;
+  let infoOpen = false;
+  if (!document.getElementById('kp-pickup-panel-style')) {
+    const style = document.createElement('style');
+    style.id = 'kp-pickup-panel-style';
+    style.textContent = `
+      [data-kp-layout-hidden]{display:none!important}
+      .kp-co-confirm[aria-disabled="true"] .tn-atom,
+      .kp-co-confirm[aria-disabled="true"] .tn-atom:hover {background-color:var(--t396-bgcolor-color,#dbdbdb)!important;cursor:not-allowed!important}
+      .kp-co-confirm[aria-disabled="false"] .tn-atom {background-color:var(--t396-bgcolor-hover-color,#ff1111)!important;cursor:pointer!important}
+      .kp-pickup-desktop[data-kp-empty="1"]{display:none!important}
+      @media(min-width:960px){[data-kp-layout-root="secondary"]{display:none!important}}
+      @media(max-width:959px){[data-kp-layout-root="primary"]{display:none!important}}
+    `;
+    document.head.append(style);
+  }
+  if (primary) primary.setAttribute('data-kp-layout-root', 'primary');
+  if (secondary) secondary.setAttribute('data-kp-layout-root', 'secondary');
+  desktopInfo?.classList.add('kp-pickup-desktop');
+  function syncLayout() {
+    // Tilda's own breakpoints remain the source of geometry; these attributes only
+    // make the intended existing responsive alternative explicit and accessible.
+    for (const root of roots) {
+      const hidden = root === primary ? window.innerWidth < 960 : root === secondary ? window.innerWidth >= 960 : false;
+      root.toggleAttribute('data-kp-layout-hidden', hidden);
+      root.setAttribute('aria-hidden', String(hidden));
+    }
+  }
+  function setPanelOpen(on) {
+    infoOpen = Boolean(on && getDraft());
+    desktopInfo?.setAttribute('data-kp-empty', infoOpen ? '0' : '1');
+    syncLayout();
+  }
+  window.addEventListener('resize', syncLayout);
+  syncLayout();
+  setPanelOpen(false);
+  return { desktopInfo, setPanelOpen, syncLayout, isOpen: () => infoOpen, roots };
+};
+</script> <script>
+/* Название: KP Map · Метки | Версия: 18.0 */
+// Модуль 03: внешний вид точек и кластеров.
+window.KPMapModules=window.KPMapModules||{};
+window.KPMapModules.markers=function({getClusterer,getLayer,find,tabs,getProvider}){
+    const originalTabColors=new WeakMap();
+    function icon(key){
+      const logo=find('.kp-co-tab-'+key+' [data-original]')?.dataset.original;
+      const el=document.querySelector('.kp-co-provider-icon .tn-atom');
+      if(el&&logo){el.dataset.original=logo;el.style.setProperty('background-image',`url("${logo}")`,'important');el.style.setProperty('background-size','contain','important');el.style.setProperty('background-repeat','no-repeat','important');el.style.setProperty('background-position','center','important');}
+    }
+    function markTabs(){
+      for(const [key,tab] of tabs){
+        if(!tab)continue;
+        const active=key===getProvider();
+        tab.setAttribute('aria-pressed',String(key===getProvider()));
+        for(const text of tab.querySelectorAll('.tn-elem[data-elem-type="text"] .tn-atom')){
+          if(!originalTabColors.has(text))originalTabColors.set(text,getComputedStyle(text).color);
+          text.style.setProperty('transition','color 0.2s ease','important');
+          text.style.setProperty('color',active?'#333333':originalTabColors.get(text),'important');
+        }
+        const logos=tab.querySelectorAll('[data-original]'),overlay=logos[logos.length-1];
+        if(overlay){
+          overlay.style.setProperty('transition','opacity 0.2s ease','important');
+          overlay.style.setProperty('opacity',active?'0':'1','important');
+        }
+      }
+    }
+    const defaultOzonActivePin = "data:image/png;base64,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";
+    const defaultYandexActivePin = "data:image/png;base64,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";
+    function normalPinOptions(key){
+      const color=key==='ozon'?'#0055ff':'#ff4038';
+      const svg='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="'+color+'" stroke="white" stroke-width="3"/></svg>';
+      return {iconLayout:'default#image',iconImageHref:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),iconImageSize:[24,24],iconImageOffset:[-12,-12],iconShape:{type:'Circle',coordinates:[0,0],radius:12}};
+    }
+    function setPinActive(pin, active, key){
+      if(!pin)return;
+      const clusterer=getClusterer(),layer=getLayer();
+      if(active){
+        const customUrl = key==='ozon'
+          ? (window.KP_OZON_ACTIVE_PIN_URL || defaultOzonActivePin)
+          : (window.KP_YANDEX_ACTIVE_PIN_URL || defaultYandexActivePin);
+        try{clusterer.remove(pin);}catch(e){}
+        pin.options.set({
+          iconLayout: 'default#image',
+          iconImageHref: customUrl,
+          iconImageSize: [60, 60],
+          iconImageOffset: [-30, -60],
+          iconShape: {type:'Rectangle',coordinates:[[-30,-60],[30,0]]}
+        });
+        try{layer.add(pin);}catch(e){}
+      }else{
+        try{layer.remove(pin);}catch(e){}
+        pin.options.set(normalPinOptions(key));
+        try{clusterer.add(pin);}catch(e){}
+      }
+    }
+
+    function clusterLayout(key){
+      const suffix=key==='ozon'?'ozon':'yandex';
+      return ymaps.templateLayoutFactory.createClass('<div class="kp-pvz-cluster kp-pvz-cluster--'+suffix+'"><span>{% if properties.geoObjects.length < 100 %}{{ properties.geoObjects.length }}{% else %}99+{% endif %}</span></div>');
+    }
+    function pointClusterLayout(key){
+      const suffix=key==='ozon'?'ozon':'yandex';
+      return ymaps.templateLayoutFactory.createClass('<div class="kp-pvz-cluster kp-pvz-cluster--'+suffix+'"><span>$[properties.count]</span></div>');
+    }
+    function addClusterStyle(){
+      if(document.getElementById('kp-pvz-cluster-style'))return;
+      const style=document.createElement('style');style.id='kp-pvz-cluster-style';
+      style.textContent='.kp-pvz-cluster{width:40px;height:40px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 13px/1 Arial,sans-serif;box-shadow:0 2px 7px #0004}.kp-pvz-cluster--ozon{background:#0055ff;color:#fff}.kp-pvz-cluster--yandex{background:#ff4038;color:#fff}';
+      document.head.append(style);
+    }
+    return {icon,markTabs,normalPinOptions,setPinActive,clusterLayout,pointClusterLayout,addClusterStyle};
+};
+</script> <script>/* KP native delivery bridge — candidate only, not deployed. */
+(() => {
+  'use strict';
+  if (window.KPNativeBridge) return;
+  const OZON_SERVICE = '1409941022';
+  const YANDEX_SERVICE = '1809908732';
+  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  const norm = value => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().toLocaleLowerCase('ru-RU');
+  const same = (a, b) => norm(a) === norm(b);
+  const form = () => document.querySelector('.t706 form');
+  const delivery = () => window.tcart_newDelivery;
+  const state = () => delivery()?.deliveryState || {};
+  const field = name => form()?.elements.namedItem(name) || document.querySelector(`.t706 [name="${name}"]`);
+  const radios = () => [...document.querySelectorAll('.t706 input[name="tildadelivery-type"]')];
+  const testMode = () => window.__KP_CHECKOUT_TEST__ === true;
+
+  async function until(fn, timeout = 20000, interval = 100) {
+    const start = Date.now();
+    let last;
+    while (Date.now() - start < timeout) {
+      try { last = fn(); if (last) return last; } catch (e) { last = e; }
+      await wait(interval);
+    }
+    throw new Error(last instanceof Error ? last.message : 'Native delivery state timeout');
+  }
+
+  function providerOf(radio) {
+    const id = String(radio?.dataset?.serviceId || radio?.getAttribute('data-service-id') || '');
+    const text = norm([radio?.value, radio?.closest('label')?.textContent].filter(Boolean).join(' '));
+    if (id === OZON_SERVICE || /озон|ozon/.test(text)) return 'ozon';
+    if (id === YANDEX_SERVICE || /яндекс|yandex/.test(text)) return 'yandex';
+    return '';
+  }
+
+  function serviceType(radio) {
+    const id = String(radio?.dataset?.serviceId || '');
+    return radio?.dataset?.deliveryType || state().services?.[id]?.type || '';
+  }
+
+  async function ensureInitialized() {
+    // On direct /tcart the native delivery object can exist before its form controls
+    // are initialized. Initialize the existing native flow; never create a parallel form.
+    if (typeof window.tcart__initAuthAndDelivery === 'function' && (!delivery() || !field('tildadelivery-city'))) {
+      window.tcart__initAuthAndDelivery();
+    }
+    await until(() => delivery() && form() && field('tildadelivery-city') && cityWrap(), 15000);
+    if (!delivery()?.deliveryState) throw new Error('Native delivery is unavailable');
+  }
+
+  function cityWrap() {
+    const input = field('tildadelivery-city');
+    return input?.closest('.searchbox-wrapper') || document.querySelector('#city-searchbox');
+  }
+
+  function pickupWrap() {
+    const input = field('tildadelivery-pickup-name');
+    return input?.closest('.searchbox-wrapper') || document.querySelector('#pickup-searchbox');
+  }
+
+  function lookupCity(city, postalCode = '') {
+    return new Promise((resolve, reject) => {
+      const d = delivery();
+      let settled = false;
+      const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('City lookup timeout')); } }, 25000);
+      const done = (fn, value) => { if (settled) return; settled = true; clearTimeout(timer); fn(value); };
+      try {
+        d.getAddresses(JSON.stringify({ pattern: city }), 'city', data => {
+          if (!Array.isArray(data) || !data.length) return done(reject, new Error('City was not found in native autocomplete'));
+          // Native autocomplete may return a federal city and same-named villages/SNTs.
+          // Match the actual city name, not merely the last fullName token. Prefer the
+          // unique least-nested administrative entry; ties remain a hard error.
+          const exact = data.filter(item => same(item.name, city) && String(item.guid || ''));
+          const ru = exact.filter(item => !item.countryIso || String(item.countryIso).toLowerCase() === 'ru');
+          let candidates = ru.length ? ru : exact;
+          const postal = String(postalCode || '').trim();
+          if (postal && postal !== '0') {
+            const postalMatches = candidates.filter(item => String(item.postalCode || item.postalcode || '') === postal);
+            if (postalMatches.length) candidates = postalMatches;
+          }
+          if (!candidates.length) return done(reject, new Error('City exact match was not found'));
+          const depth = item => String(item.fullName || '').split(',').filter(part => part.trim()).length || Number.MAX_SAFE_INTEGER;
+          const minDepth = Math.min(...candidates.map(depth));
+          const best = candidates.filter(item => depth(item) === minDepth);
+          const guids = new Set(best.map(item => String(item.guid)));
+          if (best.length !== 1 || guids.size !== 1) return done(reject, new Error('City is ambiguous; refine the address'));
+          done(resolve, best[0]);
+        }, () => done(reject, new Error('Native city lookup failed')));
+      } catch (e) { done(reject, e); }
+    });
+  }
+
+  async function selectCity(city, postalCode = '') {
+    await ensureInitialized();
+    if (!norm(city)) throw new Error('City is required');
+    const d = delivery();
+    const current = d.deliveryState.city || {};
+    if (same(current.name, city) && current.guid && d.deliveryState.cityGuid) {
+      d.setCityInput(current.name);
+      if (current.postalCode) d.setPostalCodeInput(current.postalCode);
+      return current;
+    }
+    const exact = await lookupCity(city, postalCode);
+    const wrap = cityWrap();
+    const input = field('tildadelivery-city');
+    const list = wrap?.querySelector('.searchbox-list');
+    if (!wrap || !input || !list) throw new Error('Native city autocomplete is not initialized');
+    const key = wrap.id || 'city-searchbox';
+    d.deliveryState.searchboxes[key] = d.deliveryState.searchboxes[key] || {};
+    d.deliveryState.searchboxes[key].addresses = [exact];
+    d.deliveryState.autocompleteData.cities = [exact];
+    input.value = exact.name || city;
+    d.fillSearchList(list, [exact], 'address');
+    d.choseSearchListItemHandler(wrap, 'city');
+    const item = [...list.querySelectorAll('.searchbox-list-item')].find(el => String(el.dataset.guid || '') === String(exact.guid || '')) || list.querySelector('.searchbox-list-item');
+    if (!item) throw new Error('Native city suggestion was not rendered');
+    item.click();
+    await until(() => same(d.deliveryState.city?.name, city) && d.deliveryState.city?.guid, 15000);
+    await until(() => radios().length > 0, 25000);
+    if (typeof window.tcart__updateDelivery === 'function') window.tcart__updateDelivery();
+    return d.deliveryState.city;
+  }
+
+  function refreshServices() {
+    return new Promise((resolve, reject) => {
+      const d = delivery();
+      if (!d || typeof d.renderServices !== 'function') return reject(new Error('Native service refresh is unavailable'));
+      let settled = false;
+      const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('Native service refresh timeout')); } }, 35000);
+      const done = () => { if (settled) return; settled = true; clearTimeout(timer); resolve(); };
+      try { d.renderServices(done); } catch (e) { clearTimeout(timer); settled = true; reject(e); }
+    });
+  }
+
+  async function selectService(provider) {
+    const findCandidates = () => {
+      let candidates = radios().filter(radio => providerOf(radio) === provider);
+      if (provider === 'ozon') candidates = candidates.filter(radio => String(radio.dataset.serviceId || '') === OZON_SERVICE);
+      if (provider === 'yandex') candidates = candidates.filter(radio => serviceType(radio) === 'pickup');
+      return candidates;
+    };
+    let candidates = findCandidates();
+    // Switching providers can retain the previous city's single-service response.
+    // Refresh through Tilda and use only radios returned by that native response.
+    if (!candidates.length) { await refreshServices(); candidates = findCandidates(); }
+    if (!candidates.length) throw new Error(provider === 'ozon' ? `Native Ozon service ${OZON_SERVICE} is unavailable` : 'Native Yandex pickup service is unavailable');
+    const radio = candidates.find(r => String(r.dataset.serviceId || '') === (provider === 'ozon' ? OZON_SERVICE : YANDEX_SERVICE)) || candidates[0];
+    const id = String(radio.dataset.serviceId || '');
+    if (!id) throw new Error('Native service ID is missing');
+    // Dispatch even when already checked: native change handler creates the address/pickup controls.
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+    await until(() => String(state().activeServiceUid || '') === id && document.querySelector('.t706 #addresses-wrapper'), 20000);
+    return radio;
+  }
+
+  function setNativeValue(input, value) {
+    if (!input) throw new Error('Native address input is unavailable');
+    input.value = String(value == null ? '' : value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  async function bridgeOzon(point, radio) {
+    const d = delivery();
+    const input = await until(() => field('tildadelivery-onelineaddress'), 20000);
+    const postal = point.postalCode || point.postalcode || d.deliveryState.city?.postalCode || '';
+    if (postal) d.setPostalCodeInput(postal);
+    setNativeValue(input, point.address);
+    input.setAttribute('data-option-selected', 'true');
+    d.saveTcartDelivery();
+    if (typeof window.tcart__updateDelivery === 'function') window.tcart__updateDelivery();
+    await until(() => {
+      const cart = window.tcart || {};
+      return String(cart.delivery?.['service-id'] || '') === String(radio.dataset.serviceId || '') && same(cart.delivery?.onelineaddress, point.address) && same(input.value, point.address);
+    }, 20000);
+    return { provider: 'ozon', serviceId: String(radio.dataset.serviceId || ''), id: String(point.id), address: point.address, city: point.city };
+  }
+
+  async function bridgeYandex(point, radio) {
+    const d = delivery();
+    await until(() => Array.isArray(d.deliveryState.pickupList) && field('tildadelivery-pickup-name'), 30000);
+    const nativePoint = d.deliveryState.pickupList.find(item => String(item.id) === String(point.id));
+    if (!nativePoint) throw new Error('Selected Yandex point is absent from native pickupList');
+    const wrap = pickupWrap();
+    const input = field('tildadelivery-pickup-name');
+    const list = wrap?.querySelector('.searchbox-list');
+    if (!wrap || !input || !list) throw new Error('Native pickup autocomplete is not initialized');
+    const postal = nativePoint.postalCode || point.postalCode || d.deliveryState.city?.postalCode || '';
+    const native = Object.assign({}, nativePoint, {
+      name: nativePoint.name || point.name || point.address,
+      address: nativePoint.address || point.address,
+      postalCode: postal,
+      coordinates: nativePoint.coordinates || point.coordinates || ''
+    });
+    const key = wrap.id || 'pickup-searchbox';
+    d.deliveryState.searchboxes[key] = d.deliveryState.searchboxes[key] || {};
+    d.deliveryState.searchboxes[key].autocompleteAddress = d.deliveryState.pickupList;
+    input.value = native.name;
+    d.fillSearchList(list, [native], 'pickup');
+    d.choseSearchListItemHandler(wrap, 'pickup');
+    const item = [...list.querySelectorAll('.searchbox-list-item')].find(el => String(el.dataset.pickupid || '') === String(point.id));
+    if (!item) throw new Error('Native pickup suggestion was not rendered');
+    item.click();
+    await until(() => String(d.deliveryState.pickupPointId || '') === String(point.id) && String(input.dataset.pickupId || '') === String(point.id) && input.dataset.optionSelected === 'true', 15000);
+    d.saveTcartDelivery();
+    if (typeof window.tcart__updateDelivery === 'function') window.tcart__updateDelivery();
+    await until(() => {
+      const cart = window.tcart || {};
+      return String(cart.delivery?.['service-id'] || '') === String(radio.dataset.serviceId || '') && String(cart.delivery?.['pickup-id'] || '') === String(point.id) && same(cart.delivery?.['pickup-address'], native.address);
+    }, 20000);
+    // A pickup hash is required by the native payment payload. Do not substitute a custom hash.
+    await until(() => {
+      const hash = field('tildadelivery-hash')?.value || window.tcart?.delivery?.hash || '';
+      return String(hash).length > 0;
+    }, 25000);
+    d.saveTcartDelivery();
+    if (typeof window.tcart__updateDelivery === 'function') window.tcart__updateDelivery();
+    return { provider: 'yandex', serviceId: String(radio.dataset.serviceId || ''), id: String(point.id), address: native.address, city: point.city, postalCode: postal };
+  }
+
+  async function selectPickup(point, provider) {
+    if (!point || !String(point.id || '').trim() || !norm(point.city) || !norm(point.address)) throw new Error('Choose a complete pickup point first');
+    if (!['ozon', 'yandex'].includes(provider)) throw new Error('Unknown delivery provider');
+    await selectCity(point.city, point.postalCode || point.postalcode || '');
+    const radio = await selectService(provider);
+    const result = provider === 'ozon' ? await bridgeOzon(point, radio) : await bridgeYandex(point, radio);
+    window.KPNativeBridge.lastConfirmed = Object.assign({}, point, result, { provider });
+    return window.KPNativeBridge.lastConfirmed;
+  }
+
+  function selectedRadio(provider) {
+    return radios().find(radio => radio.checked && providerOf(radio) === provider) || null;
+  }
+
+  async function validateConfirmed(confirmed) {
+    if (!confirmed || !String(confirmed.id || '')) throw new Error('Pickup point is not confirmed');
+    const provider = confirmed.provider;
+    const radio = selectedRadio(provider);
+    if (!radio) throw new Error('Native delivery service is no longer selected');
+    const d = delivery();
+    const cart = window.tcart || {};
+    const deliveryData = cart.delivery || {};
+    const cityInput = field('tildadelivery-city');
+    if (!cityInput || !same(cityInput.value, confirmed.city) || cityInput.dataset.optionSelected !== 'true') throw new Error('Native city validation state is incomplete');
+    if (!String(field('tildadelivery-guid')?.value || d?.deliveryState?.cityGuid || '').length) throw new Error('Native city GUID is missing');
+    if (String(deliveryData['service-id'] || '') !== String(radio.dataset.serviceId || '')) throw new Error('Native service ID does not match the confirmed point');
+    if (provider === 'ozon') {
+      if (String(radio.dataset.serviceId || '') !== OZON_SERVICE) throw new Error('Ozon native service mismatch');
+      const input = field('tildadelivery-onelineaddress');
+      if (!input || !same(input.value, confirmed.address) || !same(deliveryData.onelineaddress, confirmed.address)) throw new Error('Ozon address is not present in native delivery state');
+    } else if (provider === 'yandex') {
+      if (serviceType(radio) !== 'pickup') throw new Error('Yandex native service is not pickup');
+      const input = field('tildadelivery-pickup-name');
+      const nativePoint = (d?.deliveryState?.pickupList || []).find(item => String(item.id) === String(confirmed.id));
+      if (!nativePoint) throw new Error('Confirmed Yandex point is absent from native pickupList');
+      if (String(deliveryData['pickup-id'] || '') !== String(confirmed.id) || String(d?.deliveryState?.pickupPointId || '') !== String(confirmed.id)) throw new Error('Yandex pickup ID mismatch');
+      if (!input || String(input.dataset.pickupId || '') !== String(confirmed.id) || input.dataset.optionSelected !== 'true') throw new Error('Yandex native pickup validation state is incomplete');
+      if (!same(deliveryData['pickup-address'], nativePoint.address || confirmed.address)) throw new Error('Yandex pickup address mismatch');
+      if (!String(field('tildadelivery-hash')?.value || deliveryData.hash || '').length) throw new Error('Yandex native delivery hash is missing');
+    } else throw new Error('Unknown confirmed provider');
+    const customId = field('PVZ_ID')?.value || '';
+    if (String(customId) !== String(confirmed.id)) throw new Error('Custom and native pickup IDs differ');
+    if (!same(field('PVZ_City')?.value, confirmed.city) || !same(field('PVZ_Address')?.value, confirmed.address)) throw new Error('Custom and native pickup addresses differ');
+    return true;
+  }
+
+  function validationErrors() {
+    const f = form();
+    if (!f || typeof window.tildaForm?.validate !== 'function') return [{ obj: null, type: ['native-validation-unavailable'] }];
+    try { return window.tildaForm.validate(f) || []; } catch (e) { return [{ obj: null, type: ['native-validation-error'] }]; }
+  }
+
+  function paymentReady() {
+    const cart = window.tcart || {};
+    const system = String(cart.system || document.querySelector('.t706')?.dataset.paymentSystem || '');
+    // Approved behavior: always preserve the existing native YooKassa flow.
+    // SBP is offered, if configured, on that native payment page; never select it here.
+    return system === 'yakassa';
+  }
+
+  async function submitNative(confirmed) {
+    if (testMode()) {
+      // Test harness still performs all checks, but never clicks the native submit button.
+      await validateConfirmed(confirmed);
+      const errors = validationErrors();
+      const paymentOk = paymentReady();
+      const mapped = errors.map(e => ({ name: e?.obj?.name || '', types: e?.type || [] }));
+      if (!paymentOk) mapped.push({ name: '', types: ['payment-unavailable'] });
+      return { ok: mapped.length === 0, testBlocked: true, paymentOk, errors: mapped };
+    }
+    await validateConfirmed(confirmed);
+    const errors = validationErrors();
+    if (errors.length) return { ok: false, errors };
+    if (!paymentReady()) return { ok: false, errors: [{ obj: null, type: ['payment-unavailable'] }] };
+    const button = form()?.querySelector('button[type="submit"], input[type="submit"], .t-submit');
+    if (!button || button.disabled || button.classList.contains('t706__submit_disable') || button.getAttribute('aria-disabled') === 'true') return { ok: false, errors: [{ obj: null, type: ['native-submit-unavailable'] }] };
+    button.click();
+    return { ok: true, errors: [] };
+  }
+
+  window.KPNativeBridge = {
+    selectPickup,
+    validateConfirmed,
+    validationErrors,
+    submitNative,
+    paymentReady,
+    providerOf,
+    serviceType,
+    field,
+    radios,
+    lastConfirmed: null,
+    constants: { OZON_SERVICE, YANDEX_SERVICE }
+  };
+})();
+
+/* KP Map · native confirmation commit — candidate only. */
+window.KPMapModules = window.KPMapModules || {};
+window.KPMapModules.checkout = function ({ addresses, popup, main, names, shortAddress, icon, details, getDraft, getProvider, setConfirmed, confirms, setPending, notify, updateMain, onClear }) {
+  let pending = false;
+  const nativeForm = () => document.querySelector('.t706 form');
+  const report = error => {
+    const message = error?.message || String(error || 'Pickup confirmation failed');
+    if (typeof notify === 'function') notify(message, true);
+    else if (window.console) console.error('KP pickup:', message);
+  };
+  function clearCustom() {
+    onClear?.();
+    const form = nativeForm();
+    if (form) for (const key of ['PVZ_Service', 'PVZ_ID', 'PVZ_City', 'PVZ_Address']) {
+      const input = form.elements.namedItem(key);
+      if (input) input.value = '';
+    }
+    const select = addresses?.querySelector('select');
+    select?.querySelector('option[data-kp-current]')?.remove();
+  }
+  function writeCustom(confirmed) {
+    const form = nativeForm();
+    if (!form) throw new Error('Native order form is unavailable');
+    const provider = confirmed.provider;
+    for (const [key, value] of Object.entries({ PVZ_Service: names[provider] + ' ПВЗ', PVZ_ID: confirmed.id, PVZ_City: confirmed.city, PVZ_Address: confirmed.address })) {
+      let input = form.elements.namedItem(key);
+      if (!input) { input = document.createElement('input'); input.type = 'hidden'; input.name = key; form.append(input); }
+      input.value = String(value == null ? '' : value);
+    }
+    const select = addresses?.querySelector('select');
+    if (select) {
+      select.querySelector('option[data-kp-current]')?.remove();
+      const item = new Option(shortAddress(confirmed.city, confirmed.address), confirmed.address, false, true);
+      item.dataset.kpCurrent = String(confirmed.id);
+      item.dataset.provider = provider;
+      select.add(item, 0);
+      select.selectedIndex = 0;
+      select.title = confirmed.address;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  async function commit(event) {
+    event?.preventDefault?.();
+    event?.stopImmediatePropagation?.();
+    if (pending) return false;
+    const draft = getDraft();
+    if (!draft) { report(new Error('Choose a pickup point on the map first')); return false; }
+    const provider = getProvider();
+    pending = true;
+    setPending?.(true);
+    setConfirmed?.(null);
+    clearCustom();
+    try {
+      if (!window.KPNativeBridge || typeof window.KPNativeBridge.selectPickup !== 'function') throw new Error('Native delivery bridge is unavailable');
+      const confirmed = await window.KPNativeBridge.selectPickup(Object.assign({}, draft, { provider }), provider);
+      // Custom fields are written only after the native transaction has succeeded.
+      writeCustom(confirmed);
+      await window.KPNativeBridge.validateConfirmed(confirmed);
+      setConfirmed?.(confirmed);
+      icon(provider);
+      updateMain ? updateMain(confirmed) : details(main, confirmed);
+      window.dispatchEvent(new CustomEvent('kp:pickup-selected', { detail: Object.assign({}, confirmed) }));
+      popup.querySelector('.t-popup__close-wrapper')?.click();
+      return true;
+    } catch (error) {
+      clearCustom();
+      setConfirmed?.(null);
+      report(error);
+      return false;
+    } finally {
+      pending = false;
+      setPending?.(false);
+    }
+  }
+  return { commit, clearCustom, isPending: () => pending };
+};
+</script> <script>
+/* Название: KP Map · Ядро | Версия: 18.0 */
+/* Название: KP Delivery | модульное ядро на базе 18.0 */
+(() => {
+  const endpoint='https://functions.yandexcloud.net/d4e35j254oural86rtq2';
+  if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname))return;
+  function init(){
+    const panel=document.querySelector('.kp-co-map')?.closest('.t-rec');
+    const popup=document.querySelector('[data-tooltip-hook="#zeropopup_map"]');
+    const find=s=>panel?.querySelector(s);
+    const box=find('.kp-co-map'), search=find('.kp-co-address-search');
+    const label=find('.kp-co-picked-address .tn-atom'), confirms=[...panel.querySelectorAll('.kp-co-confirm')];
+    const addresses=document.querySelector('.kp-co-addresses');
+    if(!box||!search||!popup||!label||!confirms.length||!addresses||box.dataset.kpLiveV17)return;
+    const modules=window.KPMapModules;
+    if(!modules?.suggestUI||!modules?.pickupUI||!modules?.markers||!modules?.checkout){
+      console.error('KP Delivery: не загружены все модули карты. Проверьте порядок подключения.');return;
+    }
+    box.dataset.kpLiveV17='1';
+    const {hideSuggestDimmer}=modules.suggestUI({search});
+    if(!document.getElementById('kp-delivery-details-style')){
+      const style=document.createElement('style');style.id='kp-delivery-details-style';
+      style.textContent='[data-kp-hidden]{display:none!important}';document.head.append(style);
+    }
+    function openMap(e){
+      e.preventDefault();e.stopImmediatePropagation();
+      const link=document.createElement('a');link.href=popup.dataset.tooltipHook;
+      document.body.append(link);link.click();link.remove();
+    }
+    addresses.addEventListener('click',e=>{if(e.target.closest('.t-submit'))openMap(e);},true);
+    addresses.addEventListener('submit',openMap,true);
+    const names={yandex:'Яндекс',ozon:'Ozon'};
+    let provider='yandex';
+    const tabs=Object.keys(names).map(key=>[key,find('.kp-co-tab-'+key)]);
+    const name=find('.kp-co-picked-name .tn-atom');
+    const initial=[name?.textContent||'Пункт',label.textContent];
+    function shortAddress(city,address){
+      const original=String(address||'').trim().replace(/^Россия,\s*/i,'');
+      const place=String(city||'').trim();
+      if(!place)return original;
+      const i=original.toLocaleLowerCase('ru-RU').indexOf(place.toLocaleLowerCase('ru-RU'));
+      if(i<0)return original;
+      const rest=original.slice(i+place.length).replace(/^[,\s]+/,'');
+      return rest?place+', '+rest:place;
+    }
+    const field=()=>search.querySelector('input.t-input:not([type=hidden])');
+    label.setAttribute('aria-live','polite');
+    let map,layer,clusterer,chosen,confirmed,draft,delay,wait,request,suggestView,suggestApiPromise;
+    let opened=false,located=false,pending=false,version=0,revision=0,confirmPending=false;
+    let suggestKeyWarningShown=false;
+    const main=addresses.closest('.t-rec');
+    const mainName=main?.querySelector('.kp-co-picked-name .tn-atom');
+    const mainLabel=main?.querySelector('.kp-co-picked-address .tn-atom');
+    const mainInitial=[mainName?.textContent||'Пункт',mainLabel?.textContent||'Адрес'];
+    const fields=new Map();
+    function details(root,p){
+      for(const key of ['schedule','fitting','storage','phone']){
+        for(const el of root.querySelectorAll('.kp-co-picked-'+key+' .tn-atom')){
+          if(!fields.has(el))fields.set(el,el.textContent);
+          const storage=Number(p?.storage);
+          const value=key==='schedule'?p?.schedule:
+            key==='fitting'&&typeof p?.fitting==='boolean'?(p.fitting?'Есть':'Нет'):
+            key==='storage'&&Number.isInteger(storage)&&storage>0?storage+' '+({one:'день',few:'дня',many:'дней',other:'дня'}[new Intl.PluralRules('ru').select(storage)]):
+            key==='phone'&&typeof p?.phone==='string'?p.phone.trim():null;
+          const original=fields.get(el).trim();
+          const prefix=root===panel?(/:$/.test(original)?original+' ':original+': '):'';
+          el.textContent=value?prefix+value:fields.get(el);
+          const row=root===main && (key==='storage'||key==='fitting')?el.closest('.tn-group'):el;
+          if(row)row.toggleAttribute('data-kp-hidden',!value);
+        }
+      }
+    }
+    details(main,null);
+    function updateMain(point){
+      for(const el of main?.querySelectorAll('.kp-co-picked-address .tn-atom')||[])el.textContent=point?shortAddress(point.city,point.address):mainInitial[1];
+      for(const el of main?.querySelectorAll('.kp-co-picked-name .tn-atom')||[])el.textContent=point?mainInitial[0]+' '+names[point.provider]:mainInitial[0];
+      details(main,point||null);
+    }
+    function clearConfirmedUI(){updateMain(null);}
+    function syncConfirms(){
+      for(const button of confirms){
+        const disabled=confirmPending||!draft;
+        button.setAttribute('role','button');
+        button.setAttribute('aria-disabled',String(disabled));
+        button.tabIndex=disabled?-1:0;
+      }
+    }
+    function setPending(value){confirmPending=!!value;syncConfirms();}
+    function notice(text,error=false){
+      label.title=text||'';
+      const status=find('.kp-co-status .tn-atom');
+      if(status)status.textContent=text||'';
+      if(error&&field()&&opened){field().setCustomValidity(text);field().reportValidity();field().setCustomValidity('');}
+    }
+    function updateSuggestBounds(){
+      if(map&&suggestView)suggestView.options.set('boundedBy',map.getBounds());
+    }
+    function loadSuggestApi(){
+      if(window.kpSuggestMaps?.SuggestView)return Promise.resolve(window.kpSuggestMaps);
+      if(suggestApiPromise)return suggestApiPromise;
+      const mapKey=box.getAttribute('data-field-map-apikey-value');
+      const override=window.KP_YANDEX_GEOSUGGEST_KEY;
+      const suggestKey=(typeof override==='string'&&override.trim())?override.trim():mapKey;
+      if(!mapKey||!suggestKey){
+        if(!suggestKeyWarningShown){console.warn('KP: адресные подсказки отключены — не найден ключ карты. Ручной поиск остаётся доступен.');suggestKeyWarningShown=true;}
+        return Promise.resolve(null);
+      }
+      suggestApiPromise=new Promise(resolve=>{
+        let finished=false;
+        const finish=api=>{if(finished)return;finished=true;clearTimeout(timer);resolve(api);};
+        const timer=setTimeout(()=>finish(null),12000);
+        window.kpYandexSuggestReady=()=>finish(window.kpSuggestMaps?.SuggestView?window.kpSuggestMaps:null);
+        const url=new URL('https://api-maps.yandex.ru/2.1/');
+        url.searchParams.set('lang','ru_RU');
+        url.searchParams.set('apikey',mapKey);
+        url.searchParams.set('suggest_apikey',suggestKey.trim());
+        url.searchParams.set('ns','kpSuggestMaps');
+        url.searchParams.set('load','SuggestView');
+        url.searchParams.set('onload','kpYandexSuggestReady');
+        const script=document.createElement('script');
+        script.async=true;script.src=url.href;
+        script.onload=()=>{if(window.kpSuggestMaps?.SuggestView)finish(window.kpSuggestMaps);};
+        script.onerror=()=>{suggestApiPromise=null;finish(null);};
+        document.head.append(script);
+      });
+      return suggestApiPromise;
+    }
+    async function initAddressSuggestions(){
+      if(suggestView)return;
+      const input=field();if(!input)return;
+      const api=await loadSuggestApi();
+      if(!api||!opened||!input.isConnected)return;
+      try{
+        suggestView=new api.SuggestView(input,{results:6,boundedBy:map.getBounds(),strictBounds:false,zIndex:100100});
+        suggestView.events.add('select',e=>{
+          const item=e.get('item'),value=item?.value||item?.displayName;
+          if(typeof value!=='string'||!value.trim())return;
+          input.value=value.trim();searchAddress();
+        });
+      }catch{suggestView=null;console.warn('KP: Geosuggest не инициализирован; ручной поиск остаётся доступен.');}
+    }
+    for(const [key,tab] of tabs){
+      tab.tabIndex=0;tab.setAttribute('role','button');tab.style.cursor='pointer';
+      const activate=e=>{
+        e.preventDefault();
+        if(key!==provider){provider=key;markTabs();select(null);if(layer)draw([]);}
+        schedule();
+      };
+      tab.addEventListener('click',activate);
+      tab.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key))activate(e);});
+    }
+    const pickupUI=modules.pickupUI({panel,confirms,box,getDraft:()=>draft});
+    const {desktopInfo,setPanelOpen}=pickupUI;
+    const {icon,markTabs,normalPinOptions,setPinActive,clusterLayout,pointClusterLayout,addClusterStyle}=
+      modules.markers({getClusterer:()=>clusterer,getLayer:()=>layer,find,tabs,getProvider:()=>provider});
+    function select(point){
+      draft=point;
+      for(const el of panel.querySelectorAll('.kp-co-picked-address .tn-atom')){
+        el.title=point?.address||'';el.textContent=point?shortAddress(point.city,point.address):initial[1];
+      }
+      for(const el of panel.querySelectorAll('.kp-co-picked-name .tn-atom'))el.textContent=point?initial[0]+' '+names[provider]:initial[0];
+      details(panel,point);
+      syncConfirms();
+      desktopInfo?.setAttribute('data-kp-empty',point?'0':'1');
+      setPanelOpen(!!point);
+    }
+
+    function zoomPointCluster(e){
+      const cluster=e.get('target'),items=cluster?.getGeoObjects?.()||[];
+      if(items.length<2)return;
+      const bounds=ymaps.geoQuery(items).getBounds();
+      if(bounds)map.setBounds(bounds,{checkZoomRange:true,zoomMargin:48,duration:200});
+    }
+    function zoomServerCluster(point){
+      select(null);located=true;revision++;
+      const b=point.viewport;
+      if(b&&[b.south,b.west,b.north,b.east].every(Number.isFinite)&&b.north>b.south&&b.east>b.west){
+        map.setBounds([[b.south,b.west],[b.north,b.east]],{checkZoomRange:true,zoomMargin:48,duration:200});
+      }else map.setCenter([point.lat,point.lon],Math.min(map.getZoom()+2,21));
+    }
+    function draw(points,clusters=[]){
+      layer.removeAll();clusterer.removeAll();chosen=null;addClusterStyle();
+      clusterer.options.set('clusterIconLayout',clusterLayout(provider));
+      const groups=new Map();
+      for(const p of points){
+        const key=p.lat+','+p.lon;
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(p);
+      }
+      for(const list of groups.values()){
+        const p=list[0];let i=list.findIndex(x=>x.id===draft?.id);
+        const pin=new ymaps.Placemark([p.lat,p.lon],{kpPoints:list},{...normalPinOptions(provider),openBalloonOnClick:false});
+        if(i>=0)chosen=pin;
+        if(i>=0){setPinActive(pin,true,provider);chosen=pin;}
+        pin.events.add('click',e=>{
+          e.stopPropagation();revision++;located=true;
+          if(chosen&&chosen!==pin)setPinActive(chosen,false,provider);
+          chosen=pin;setPinActive(pin,true,provider);
+          i=(i+1)%list.length;select(list[i]);
+          if(list.length>1)for(const el of panel.querySelectorAll('.kp-co-picked-address .tn-atom'))el.textContent+=' ('+(i+1)+'/'+list.length+')';
+        });
+        if(i<0)clusterer.add(pin);
+      }
+      for(const point of clusters){
+        if(!Number.isFinite(point.lat)||!Number.isFinite(point.lon)||!Number.isFinite(Number(point.count)))continue;
+        const count=Number(point.count);
+        const pin=new ymaps.Placemark([point.lat,point.lon],{count:count<100?String(count):'99+'},{iconLayout:pointClusterLayout(provider),iconShape:{type:'Rectangle',coordinates:[[-20,-20],[20,20]]},openBalloonOnClick:false});
+        pin.events.add('click',e=>{e.stopPropagation();zoomServerCluster(point);});
+        layer.add(pin);
+      }
+    }
+    function stop(){clearTimeout(delay);request?.abort();version++;}
+    function schedule(){
+      stop();if(!opened||!map||!located)return;
+      const seq=version;
+      delay=setTimeout(async()=>{
+        const [[s,w],[n,e]]=map.getBounds();
+        if(e-w>0.8||n-s>0.45||w>=e){draw([]);notice('Приблизьте карту или введите город',true);return;}
+        const params=new URLSearchParams({provider,cluster_mode:'1',zoom:Math.round(map.getZoom()),west:w.toFixed(7),east:e.toFixed(7),south:s.toFixed(7),north:n.toFixed(7)});
+        notice('Загружаем ПВЗ…');
+        const controller=new AbortController();request=controller;
+        const timeout=setTimeout(()=>controller.abort(),12000);
+        try{
+          const res=await fetch(endpoint+'?'+params,{signal:controller.signal,credentials:'omit',referrerPolicy:'origin'});
+          const data=await res.json();if(seq!==version)return;
+          if(provider==='ozon'&&['invalid_provider','not_configured','authorization_required'].includes(data.status)){draw([]);select(null);notice('Пункты Ozon пока недоступны. Выберите Яндекс.',true);return;}
+          if(data.status==='zoom_in'){draw([]);notice('Приблизьте карту',true);return;}
+          if(res.status===429){draw([]);notice('Через минуту повторите поиск',true);return;}
+          if(!res.ok||data.status!=='ok'||data.provider!==provider||!Array.isArray(data.points))throw Error();
+          draw(data.points,data.clusters||[]);const visible=(data.points?.length||0)+(data.clusters?.length||0);notice(visible?'Выберите ПВЗ или приблизьте группу':'Здесь нет ПВЗ. Передвиньте карту',!visible);
+        }catch{if(seq===version){draw([]);notice('ПВЗ не загрузились. Повторите поиск или сдвиньте карту',true);}}
+        finally{clearTimeout(timeout);}
+      },550);
+    }
+    async function locate(){
+      const seq=++revision;
+      notice('Определяем город…');
+      let center;
+      try{
+        const result=await ymaps.geolocation.get({provider:'yandex',autoReverseGeocode:false,timeout:4000});
+        center=result.geoObjects.get(0)?.geometry.getCoordinates();
+      }catch{}
+      if(!opened||seq!==revision)return;
+      located=true;
+      if(center?.length===2 && center.every(Number.isFinite) && center[0]>=40 && center[0]<=83 && (center[1]>=19||center[1]<-168)){
+        map.setCenter(center,Math.max(16,map.getZoom()));schedule();
+      }else{
+        map.setCenter([59,90],3);notice('Введите город и нажмите на лупу');
+      }
+    }
+    for(const type of ['pointerdown','wheel','keydown'])box.addEventListener(type,()=>{revision++;located=true;},true);
+    async function searchAddress(){
+      const input=field();if(!input||!opened)return;
+      const text=input.value.trim();if(!text){input.focus();return;}
+      if(!map){pending=true;return;}
+      const seq=++revision;located=true;
+      stop();select(null);draw([]);notice('Ищем адрес…');
+      try{
+        const result=await ymaps.geocode(text,{results:1});
+        if(seq!==revision||!opened)return;
+        const item=result.geoObjects.get(0);
+        if(!item)return notice('Адрес не найден. Уточните город или улицу',true);
+        input.value=item.getAddressLine();
+        map.setCenter(item.geometry.getCoordinates(),item.properties.get('metaDataProperty.GeocoderMetaData.kind')==='locality'?14:15);schedule();
+      }catch{if(seq===revision)notice('Поиск недоступен. Переместите карту вручную',true);}
+    }
+    function runSearch(e){e.preventDefault();e.stopImmediatePropagation();searchAddress();}
+    search.addEventListener('input',()=>{revision++;pending=false;notice('Для поиска нажмите на лупу');},true);
+    search.addEventListener('submit',runSearch,true);
+    search.addEventListener('click',e=>{if(e.target.closest('.t-submit'))runSearch(e);},true);
+    search.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target===field())runSearch(e);},true);
+    const {commit}=modules.checkout({addresses,popup,main,names,shortAddress,icon,details,confirms,setPending,
+      getDraft:()=>draft,getProvider:()=>provider,setConfirmed:value=>{confirmed=value;},updateMain,onClear:clearConfirmedUI,
+      notify:(message,error)=>notice(message,error)});
+    for(const button of confirms){
+      button.setAttribute('role','button');button.tabIndex=-1;button.onclick=commit;
+      button.onkeydown=e=>{if(['Enter',' '].includes(e.key))commit(e);};
+    }
+    syncConfirms();
+    window.addEventListener('resize',()=>{pickupUI.syncLayout?.();syncConfirms();});
+    function closePickupOnMap(){if(window.innerWidth<960 && pickupUI.isOpen())setPanelOpen(false);}
+    function toggle(){
+      const visible=popup.classList.contains('t-popup_show');if(visible===opened)return;
+      opened=visible;clearTimeout(wait);stop();revision++;
+      if(!opened){hideSuggestDimmer();setPanelOpen(false);pending=false;map?.events.remove('click',closePickupOnMap);map?.events.remove('boundschange',schedule);map?.events.remove('boundschange',updateSuggestBounds);layer?.removeAll();clusterer?.removeAll();return;}
+      provider=confirmed?.provider||provider;markTabs();select(confirmed);notice('Открываем карту…');const until=Date.now()+20000;
+      function ready(){
+        const current=box.querySelector('.t-map')?.tildaMap?.map;
+        if(!current?.geoObjects||!box.offsetWidth||!window.ymaps?.Placemark){
+          if(Date.now()<until)wait=setTimeout(ready,200);else notice('Закройте и откройте карту ещё раз');return;
+        }
+        if(map!==current){map=current;layer=new ymaps.GeoObjectCollection();map.geoObjects.add(layer);clusterer=new ymaps.Clusterer({groupByCoordinates:false,minClusterSize:2,clusterDisableClickZoom:true,clusterOpenBalloonOnClick:false,clusterIconLayout:clusterLayout(provider),clusterIconShape:{type:'Rectangle',coordinates:[[-20,-20],[20,20]]}});map.geoObjects.add(clusterer);clusterer.events.add('click',zoomPointCluster);}
+        map.events.add('click',closePickupOnMap);
+        map.events.add('boundschange',schedule);
+        map.events.add('boundschange',updateSuggestBounds);
+        map.behaviors?.enable('scrollZoom');
+        initAddressSuggestions();
+        if(pending){pending=false;searchAddress();return;}
+        if(confirmed)map.setCenter([confirmed.lat,confirmed.lon],15);
+        else if(!located){locate();return;}
+        schedule();
+      }
+      wait=setTimeout(ready,400);
+    }
+    new MutationObserver(toggle).observe(popup,{attributes:true,attributeFilter:['class']});toggle();
+  }
+  if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+})();
+
+/* KP Checkout renderer + guarded native submit — candidate only, not deployed. */
+(() => {
+  if (!/^\/members\/basket\/tcart\/?$/.test(location.pathname)) return;
+  if (window.__kpCheckoutCandidate) return;
+  const api = { version: '18.0-candidate', lastSubmit: null, errors: [] };
+  window.__kpCheckoutCandidate = api;
+  const testMode = () => window.__KP_CHECKOUT_TEST__ === true;
+  const nativeForm = () => document.querySelector('.t706 form');
+  const num = value => { const n = Number(value); return Number.isFinite(n) ? n : 0; };
+  const finite = value => value !== null && value !== '' && Number.isFinite(Number(value));
+  const money = value => num(value).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+  const plural = new Intl.PluralRules('ru');
+  const activeProducts = () => (window.tcart?.products || []).filter(p => p && p.deleted !== 'yes' && num(p.quantity) > 0);
+  let renderTimer = null;
+  let submitting = false;
+  let statusTimer = null;
+  let consentSync = false;
+  let lastGallery = '';
+  let prototype = null;
+  let rail = null;
+  let template = null;
+  const PHONE_MESSAGE = 'Заполните номер телефона в профиле Tilda — оформление заказа заблокировано.';
+  const PHONE_INVALID_MESSAGE = 'Заполните корректный номер телефона в профиле Tilda.';
+  const PHONE_SYNC_MESSAGE = 'Не удалось перенести телефон из профиля Tilda в форму. Обновите страницу и повторите.';
+  const contactOriginal = new WeakMap();
+  const phoneOriginal = new WeakMap();
+  let phoneInvalid = false;
+  let lastPhoneValue = null;
+  let lastPhoneRequired = null;
+  let phoneSyncPromise = null;
+  let phoneSyncOwner = '';
+  let phoneGeneration = 0;
+
+  function write(root, cls, value) {
+    const scope = root || document;
+    scope.querySelectorAll('.' + cls).forEach(el => {
+      const atoms = el.classList.contains('tn-atom') ? [el] : [...el.querySelectorAll('.tn-atom')];
+      atoms.forEach(atom => { const text = String(value); if (atom.textContent !== text) atom.textContent = text; });
+    });
+  }
+  function hide(el, yes) { el?.toggleAttribute('data-kp-hidden', !!yes); }
+  function ensureStyle() {
+    if (document.getElementById('kp-checkout-candidate-style')) return;
+    const style = document.createElement('style');
+    style.id = 'kp-checkout-candidate-style';
+    style.textContent = `[data-kp-hidden]{display:none!important}
+      .kp-co-discount-toggle{cursor:pointer}.kp-co-discount-toggle[aria-expanded="true"] .kp-co-discount-arrow .tn-atom{rotate:180deg}
+      .kp-co-discount-toggle:focus-visible,.uc-kp-bk-checkout:focus-visible,.kp-co-payment-sbp:focus-visible{outline:2px solid currentColor}
+      .kp-co-phone[data-kp-phone-required="true"] .tn-atom{color:#b00020!important;outline:2px solid #b00020!important;outline-offset:3px!important}
+      .kp-checkout-status{position:fixed;z-index:100002;left:50%;top:16px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:10px 14px;background:#fff;color:#b00020;border:1px solid #b00020;box-shadow:0 2px 12px #0002;font:14px/1.35 Arial,sans-serif;white-space:normal}`;
+    document.head.append(style);
+  }
+  function showMessage(message, error = true) {
+    ensureStyle();
+    let el = document.getElementById('kp-checkout-status');
+    if (!el) { el = document.createElement('div'); el.id = 'kp-checkout-status'; el.className = 'kp-checkout-status'; el.setAttribute('role', error ? 'alert' : 'status'); el.setAttribute('aria-live', error ? 'assertive' : 'polite'); document.body.append(el); }
+    el.textContent = String(message || '');
+    el.style.display = message ? 'block' : 'none';
+    clearTimeout(statusTimer);
+    if (message) statusTimer = setTimeout(() => { el.style.display = 'none'; }, error ? 10000 : 3500);
+  }
+  function errorMessage(errors) {
+    const types = new Set((errors || []).flatMap(e => e?.types || e?.type || []));
+    const registered = !!memberRecord();
+    if (registered && types.has('phone-required')) return PHONE_MESSAGE;
+    if (registered && (types.has('phone') || types.has('req') && (errors || []).some(e => (e?.name || e?.obj?.name) === 'Phone'))) return PHONE_INVALID_MESSAGE;
+    if (types.has('phone-sync')) return PHONE_SYNC_MESSAGE;
+    if (types.has('payment-unavailable')) return 'Штатная оплата YooKassa сейчас недоступна.';
+    if (types.has('native-submit-unavailable')) return 'Штатная кнопка заказа временно недоступна. Повторите после расчёта доставки.';
+    if (types.has('chosevalue') || types.has('deliveryreq')) return 'Выберите город, способ доставки и пункт выдачи.';
+    if (types.has('req')) return 'Заполните обязательные поля и подтвердите согласие.';
+    return 'Проверьте данные заказа и повторите попытку.';
+  }
+  function cartTotals() {
+    const cart = window.tcart || {};
+    const products = activeProducts();
+    const prod = num(cart.prodamount);
+    const promo = num(cart.prodamount_discountsum);
+    let productFinal = prod;
+    if (promo > 0 && finite(cart.prodamount_withdiscount)) productFinal = num(cart.prodamount_withdiscount);
+    else if (cart.dyndiscount && finite(cart.prodamount_withdyndiscount)) productFinal = num(cart.prodamount_withdyndiscount);
+    const final = finite(cart.amount) ? num(cart.amount) : productFinal + num(cart.delivery?.price);
+    const count = finite(cart.total) ? num(cart.total) : products.reduce((sum, p) => sum + num(p.quantity), 0);
+    return { products, prod, promo, productFinal, final, count, benefit: Math.max(0, prod - productFinal) };
+  }
+  function productUrl(value) {
+    try { const url = new URL(String(value || ''), location.origin); return ['https:', 'http:'].includes(url.protocol) ? url.href : ''; } catch { return ''; }
+  }
+  function gallery(products) {
+    if (!template || !rail || !prototype) return;
+    const signature = JSON.stringify(products.map(p => [p.uid, p.gen_uid, p.name, p.price, p.quantity, p.img, p.options]));
+    if (signature === lastGallery) return;
+    lastGallery = signature;
+    rail.querySelectorAll(':scope > .kp-co-product[data-kp-generated]').forEach(el => el.remove());
+    template.style.display = products.length ? 'none' : '';
+    products.forEach(product => {
+      const card = prototype.cloneNode(true);
+      card.removeAttribute('data-kp-product-template');
+      card.setAttribute('data-kp-generated', '1');
+      card.classList.remove('t-animate', 't-animate_wait', 't-animate_started');
+      card.style.flexShrink = '0';
+      card.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      const options = Array.isArray(product.options) ? product.options : [];
+      const title = [product.name, ...options.map(o => o?.variant).filter(Boolean)].filter(Boolean).join(' · ');
+      card.title = title;
+      card.setAttribute('aria-label', title);
+      const photo = card.querySelector('.kp-co-product-image .tn-atom');
+      const src = productUrl(product.img);
+      if (photo && src) Object.assign(photo.style, { backgroundImage: `url(${JSON.stringify(src)})`, backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain' });
+      const size = options.find(o => /размер|size/i.test(o?.option || ''))?.variant;
+      write(card, 'kp-co-product-price', money(product.price) + ' ₽');
+      write(card, 'kp-co-product-qty', [size ? 'р. ' + size : '', num(product.quantity) + ' шт.'].filter(Boolean).join(' · '));
+      rail.append(card);
+    });
+    rail.style.overflowX = 'auto';
+  }
+  function memberRecord() {
+    try {
+      // tcartAuthState is Tilda's authoritative session state. In particular, do not
+      // treat a stale localStorage profile as logged in after membersLogout.
+      const state = window.tcartAuthState;
+      if (state && Object.prototype.hasOwnProperty.call(state, 'mauser')) return state.mauser?.token ? state.mauser : null;
+      const local = window.tcart__auth__getMauserFromLS?.() || null;
+      if (local?.token) return local;
+      return window.mauser?.token ? window.mauser : null;
+    } catch { return null; }
+  }
+  function nativePhoneFields() {
+    const f = nativeForm();
+    return {
+      hidden: f?.elements.namedItem('Phone') || f?.querySelector('[name="Phone"]') || null,
+      visible: f?.querySelector('input[name="tildaspec-phone-part[]"]') || null
+    };
+  }
+  const phoneDigits = value => String(value == null ? '' : value).replace(/\D/g, '');
+  const phoneKey = value => {
+    let digits = phoneDigits(value);
+    if (digits.length === 11 && (digits[0] === '7' || digits[0] === '8')) digits = digits.slice(1);
+    return digits;
+  };
+  function memberValues() {
+    const member = memberRecord();
+    let fields = {};
+    try { fields = window.tcart__auth__getUserFields?.() || {}; } catch {}
+    const native = nativePhoneFields();
+    return {
+      name: fields.nameField?.value || member?.name || '',
+      email: fields.emailField?.value || member?.email || member?.login || '',
+      // Prefer Tilda's normalized field, then the mask and the registered profile.
+      phone: native.hidden?.value || fields.phoneField?.value || native.visible?.value || member?.phone || '',
+      profilePhone: member?.phone || '',
+      member
+    };
+  }
+  function writeContact(key, value) {
+    document.querySelectorAll('.kp-co-' + key).forEach(el => {
+      const atoms = el.classList.contains('tn-atom') ? [el] : [...el.querySelectorAll('.tn-atom')];
+      atoms.forEach(atom => {
+        if (!contactOriginal.has(atom)) contactOriginal.set(atom, atom.textContent);
+        const text = String(value == null ? '' : value);
+        atom.textContent = text || contactOriginal.get(atom);
+      });
+    });
+  }
+  function nativePhoneMatches(fields, expected) {
+    const hidden = phoneKey(fields.hidden?.value);
+    const visible = phoneKey(fields.visible?.value);
+    if (fields.hidden && fields.visible) return hidden === expected && visible === expected;
+    return fields.hidden ? hidden === expected : visible === expected;
+  }
+  function fillNativePhoneFallback(value) {
+    const fields = nativePhoneFields();
+    const target = fields.hidden || fields.visible;
+    if (!target) return false;
+    const group = target.closest('.t-input-group');
+    // This is Tilda's own mask setter, used when the optional restore-fields
+    // script has not loaded yet. Only existing native controls are touched.
+    if (group && typeof window.t_form_phonemask__setValue === 'function') {
+      window.t_form_phonemask__setValue(group, value);
+      return true;
+    }
+    if (window.tcart__restoreFields && typeof window.tcart__restoreFields.restorePhoneInput === 'function') {
+      window.tcart__restoreFields.restorePhoneInput(target, value);
+      return true;
+    }
+    // Last-resort compatibility path for an uninitialized mask: fill the same
+    // native controls and emit their normal events; validation still runs later.
+    for (const input of [fields.visible, fields.hidden]) {
+      if (!input) continue;
+      input.value = String(value || '');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return true;
+  }
+  async function syncNativeProfile() {
+    const values = memberValues();
+    // Guest checkout is deliberately outside this stage. Registered users with a
+    // phone already restored in the native form do not need a profile write.
+    if (!values.member || !String(values.profilePhone || '').trim()) return true;
+    const generation = phoneGeneration;
+    const token = String(values.member.token || '');
+    const profilePhone = String(values.profilePhone || '');
+    const owner = generation + '|' + token + '|' + profilePhone;
+    const sessionCurrent = () => {
+      const current = memberRecord();
+      return generation === phoneGeneration && String(current?.token || '') === token && String(current?.phone || '') === profilePhone;
+    };
+    if (!sessionCurrent()) return false;
+    const expected = phoneKey(profilePhone);
+    if (expected.length < 10) return true; // the visible phone guard reports this
+    if (nativePhoneMatches(nativePhoneFields(), expected)) return true;
+    if (phoneSyncPromise && phoneSyncOwner === owner) return phoneSyncPromise;
+    // Use Tilda's own profile-to-form adapter. It also drives the native phone mask;
+    // never create a replacement input or merely decorate the Zero Block text.
+    phoneSyncOwner = owner;
+    const promise = Promise.resolve().then(async () => {
+      if (!sessionCurrent()) return false;
+      let adapterFailed = typeof window.tcart__auth__fillUserFields !== 'function';
+      if (!adapterFailed) {
+        try { window.tcart__auth__fillUserFields(values.member); } catch { adapterFailed = true; }
+      }
+      if (!sessionCurrent()) return false;
+      if (adapterFailed && !fillNativePhoneFallback(profilePhone)) return false;
+      const started = Date.now();
+      while (Date.now() - started < 12000) {
+        if (!sessionCurrent()) return false;
+        if (nativePhoneMatches(nativePhoneFields(), expected)) return true;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      return false;
+    });
+    phoneSyncPromise = promise;
+    try { return await promise; } catch { return false; } finally {
+      // A logout/login may have started a newer sync; never clear that newer promise.
+      if (phoneSyncPromise === promise) { phoneSyncPromise = null; phoneSyncOwner = ''; }
+    }
+  }
+  function phoneState() {
+    const values = memberValues();
+    const registered = !!values.member;
+    const value = String(values.phone || '').trim();
+    if (lastPhoneValue !== null && lastPhoneValue !== value) phoneInvalid = false;
+    lastPhoneValue = value;
+    const digits = phoneDigits(value);
+    const missing = registered && digits.length === 0;
+    const incomplete = registered && digits.length > 0 && digits.length < 10;
+    const invalid = registered && (incomplete || phoneInvalid);
+    return { value, registered, missing, incomplete, invalid, blocked: registered && (missing || invalid) };
+  }
+  function restoreAttribute(el, name, value) {
+    if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+  }
+  function applyPhoneState(show = false) {
+    const state = phoneState();
+    const required = state.blocked;
+    const message = state.missing ? PHONE_MESSAGE : PHONE_INVALID_MESSAGE;
+    document.querySelectorAll('.kp-co-phone').forEach(el => {
+      const nodes = [el, ...el.querySelectorAll('.tn-atom')];
+      nodes.forEach(node => {
+        if (!phoneOriginal.has(node)) phoneOriginal.set(node, {
+          title: node.getAttribute('title'), ariaLabel: node.getAttribute('aria-label'),
+          ariaInvalid: node.getAttribute('aria-invalid'), describedby: node.getAttribute('aria-describedby')
+        });
+        const original = phoneOriginal.get(node);
+        if (required) {
+          node.setAttribute('aria-invalid', 'true');
+          if (node === el) { node.setAttribute('title', message); node.setAttribute('aria-label', message); }
+          else node.setAttribute('aria-describedby', 'kp-checkout-status');
+        } else {
+          restoreAttribute(node, 'title', original.title);
+          restoreAttribute(node, 'aria-label', original.ariaLabel);
+          restoreAttribute(node, 'aria-invalid', original.ariaInvalid);
+          restoreAttribute(node, 'aria-describedby', original.describedby);
+        }
+      });
+      el.setAttribute('data-kp-phone-required', String(required));
+    });
+    if (required && (show || lastPhoneRequired !== true)) showMessage(message, true);
+    if (!required && lastPhoneRequired === true) {
+      const status = document.getElementById('kp-checkout-status');
+      if (status && [PHONE_MESSAGE, PHONE_INVALID_MESSAGE].includes(status.textContent)) showMessage('');
+    }
+    lastPhoneRequired = required;
+    return { required, registered: state.registered, missing: state.missing, invalid: state.invalid };
+  }
+  function renderContacts() {
+    const values = memberValues();
+    for (const key of ['name', 'email', 'phone']) writeContact(key, values[key]);
+    applyPhoneState();
+    try {
+      const loyalty = window.tcart__getLoyaltyDiscount?.();
+      if (loyalty?.rules?.value != null) write(document, 'kp-co-loyalty', String(loyalty.rules.value).replace('%', ''));
+    } catch {}
+    const selected = document.querySelector('.t706 input[name="tildadelivery-type"]:checked');
+    const deliveryTime = selected?.closest('label')?.querySelector('.delivery-minimum-time')?.textContent?.trim();
+    if (deliveryTime) write(document, 'kp-co-delivery-date', deliveryTime);
+  }
+  function consentElements() {
+    return { custom: document.querySelector('.kp-co-consent input[type="checkbox"]'), native: nativeForm()?.querySelector('input[type="checkbox"][name="Checkbox"]') };
+  }
+  function syncConsent(fromCustom) {
+    const { custom, native } = consentElements();
+    if (!custom || !native || consentSync) return;
+    consentSync = true;
+    try {
+      if (fromCustom) native.checked = custom.checked;
+      else custom.checked = native.checked;
+      const target = fromCustom ? native : custom;
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+    } finally { consentSync = false; }
+  }
+  function updateActions() {
+    const phone = phoneState();
+    const phoneBlocked = phone.blocked;
+    const disabled = submitting || !activeProducts().length || !nativeForm() || phoneBlocked;
+    const reason = submitting ? 'submitting' : !activeProducts().length ? 'cart' : !nativeForm() ? 'native-form' : phoneBlocked ? 'phone' : '';
+    for (const el of document.querySelectorAll('.uc-kp-bk-checkout,.kp-co-payment-sbp')) {
+      el.setAttribute('role', 'button');
+      // Keep a phone-blocked action focusable so keyboard users can hear the reason.
+      el.tabIndex = disabled && reason !== 'phone' ? -1 : 0;
+      el.setAttribute('aria-disabled', String(disabled));
+      el.setAttribute('data-kp-disabled-reason', reason);
+      el.style.cursor = disabled ? 'not-allowed' : 'pointer';
+    }
+  }
+  function render() {
+    const cart = window.tcart;
+    if (!cart || !Array.isArray(cart.products)) return;
+    const totals = cartTotals();
+    gallery(totals.products);
+    const word = { one: 'товар', few: 'товара', many: 'товаров', other: 'товара' }[plural.select(totals.count)];
+    write(document, 'uc-kp-bk-sum-count', totals.count);
+    write(document, 'kp-co-count-label', word + ' на сумму');
+    write(document, 'uc-kp-bk-sum-final', money(totals.final));
+    write(document, 'kp-co-subtotal', money(totals.prod));
+    write(document, 'kp-co-discount', money(totals.benefit));
+    const promo = totals.promo;
+    const dynamic = num(cart.dyndiscount);
+    const rows = { catalog: 0, loyalty: 0, promo, dynamic: Math.max(0, dynamic) };
+    const known = Math.abs(rows.promo + rows.dynamic - totals.benefit) < 0.02;
+    for (const [key, value] of Object.entries(rows)) {
+      const row = document.querySelector('.kp-co-discount-details .kp-co-row-' + key);
+      hide(row, !known || value <= 0);
+      write(document, 'kp-co-discount-' + key, money(known ? value : 0));
+    }
+    write(document, 'kp-co-discount-promo-code', promo && cart.promocode?.promocode ? 'Промокод ' + cart.promocode.promocode : 'Промокод');
+    const toggle = document.querySelector('.kp-co-discount-toggle');
+    const details = document.querySelector('.kp-co-discount-details');
+    hide(toggle, !(totals.benefit > 0));
+    if (toggle) toggle.setAttribute('aria-disabled', String(!known));
+    if (!known || !(totals.benefit > 0)) { toggle?.setAttribute('aria-expanded', 'false'); hide(details, true); }
+    renderContacts();
+    syncConsent(false);
+    updateActions();
+    api.totals = { count: totals.count, prodamount: totals.prod, amount: totals.final, benefit: totals.benefit, active: totals.products.length };
+  }
+  function schedule() {
+    if (renderTimer) return;
+    renderTimer = setTimeout(() => { renderTimer = null; try { render(); } catch (e) { api.errors.push(String(e?.message || e)); } }, 30);
+  }
+  function readConfirmed() {
+    const f = nativeForm();
+    if (!f) return null;
+    const id = f.elements.namedItem('PVZ_ID')?.value || '';
+    const city = f.elements.namedItem('PVZ_City')?.value || '';
+    const address = f.elements.namedItem('PVZ_Address')?.value || '';
+    const service = f.elements.namedItem('PVZ_Service')?.value || '';
+    if (!id || !city || !address) return null;
+    const provider = /ozon/i.test(service) ? 'ozon' : /яндекс|yandex/i.test(service) ? 'yandex' : '';
+    return provider ? { id, city, address, provider } : null;
+  }
+  function phoneBlockedResult() {
+    const state = phoneState();
+    const result = { ok: false, errors: [{ type: [state.missing ? 'phone-required' : 'phone'] }], message: state.missing ? PHONE_MESSAGE : PHONE_INVALID_MESSAGE, phoneBlocked: true };
+    api.lastSubmit = result;
+    applyPhoneState(true);
+    return result;
+  }
+  function handleResultErrors(errors) {
+    const list = errors || [];
+    const phoneError = list.some(e => (e?.name || e?.obj?.name) === 'Phone' || (e?.types || e?.type || []).includes?.('phone'));
+    // Do not apply the registered-user profile treatment to the deferred guest flow.
+    if (phoneError && memberRecord()) { phoneInvalid = true; applyPhoneState(true); }
+    else if (!list.length) { phoneInvalid = false; applyPhoneState(false); }
+    return phoneError;
+  }
+  async function submitOrder() {
+    if (submitting) return;
+    submitting = true;
+    updateActions();
+    try {
+      // This guard is deliberately before bridge validation/clicking: a missing
+      // registered-user phone must make the action fail closed with zero submits.
+      if (phoneState().blocked) return phoneBlockedResult();
+      const confirmed = readConfirmed();
+      if (!confirmed) throw new Error('Сначала подтвердите пункт выдачи на карте.');
+      if (!window.KPNativeBridge) throw new Error('Native delivery bridge is unavailable.');
+      const synced = await syncNativeProfile();
+      if (!synced) {
+        const result = { ok: false, errors: [{ type: ['phone-sync'] }], message: PHONE_SYNC_MESSAGE };
+        api.lastSubmit = result;
+        showMessage(PHONE_SYNC_MESSAGE, true);
+        return result;
+      }
+      if (phoneState().blocked) return phoneBlockedResult();
+      syncConsent(true);
+      const result = await window.KPNativeBridge.submitNative(confirmed);
+      api.lastSubmit = result;
+      handleResultErrors(result.errors);
+      if (!result.ok) {
+        if (!result.testBlocked && result.errors?.length && typeof window.tildaForm?.showErrors === 'function') window.tildaForm.showErrors(nativeForm(), result.errors);
+        showMessage(errorMessage(result.errors), true);
+      }
+      return result;
+    } catch (e) {
+      const result = { ok: false, errors: [{ type: ['bridge-error'] }], message: String(e?.message || e) };
+      api.lastSubmit = result;
+      showMessage(result.message, true);
+      return result;
+    } finally { submitting = false; updateActions(); }
+  }
+  function bindAction(selector) {
+    const activate = (event, el) => {
+      if (!el) return;
+      if (el.getAttribute('aria-disabled') === 'true') {
+        // Disabled custom actions must not fall through to inline/native handlers.
+        event.preventDefault(); event.stopImmediatePropagation();
+        if (el.getAttribute('data-kp-disabled-reason') === 'phone') applyPhoneState(true);
+        return;
+      }
+      event.preventDefault(); event.stopImmediatePropagation();
+      submitOrder();
+    };
+    document.addEventListener('click', event => activate(event, event.target.closest?.(selector)), true);
+    document.addEventListener('keydown', event => {
+      if (['Enter', ' '].includes(event.key)) activate(event, event.target.closest?.(selector));
+    }, true);
+  }
+  function bindPromo() {
+    const box = document.querySelector('.kp-co-promo');
+    if (!box || box.dataset.kpCandidateBound) return;
+    box.dataset.kpCandidateBound = '1';
+    const field = () => box.querySelector('input.t-input:not([type="hidden"])');
+    const apply = event => {
+      event?.preventDefault?.(); event?.stopImmediatePropagation?.();
+      const input = field();
+      if (!input) return;
+      const code = input.value.trim();
+      if (!code) { input.focus(); return; }
+      const native = nativeForm()?.querySelector('.t-inputpromocode');
+      const activate = native?.closest('.t-inputpromocode__wrapper')?.querySelector('.t-inputpromocode__btn');
+      if (!native || !activate) { showMessage('Промокоды пока недоступны.'); return; }
+      native.value = code;
+      native.dispatchEvent(new Event('input', { bubbles: true }));
+      native.dispatchEvent(new Event('change', { bubbles: true }));
+      activate.click();
+    };
+    box.addEventListener('click', event => { if (event.target.closest('.t-submit')) apply(event); }, true);
+    box.addEventListener('submit', apply, true);
+    box.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) apply(event); }, true);
+    box.addEventListener('input', () => showMessage(''), true);
+  }
+  function bindConsent() {
+    const { custom, native } = consentElements();
+    if (custom && !custom.dataset.kpCandidateBound) {
+      custom.dataset.kpCandidateBound = '1';
+      custom.addEventListener('change', () => syncConsent(true));
+    }
+    if (native && !native.dataset.kpCandidateBound) {
+      native.dataset.kpCandidateBound = '1';
+      native.addEventListener('change', () => syncConsent(false));
+    }
+    const form = custom?.closest('form');
+    if (form && !form.dataset.kpCandidateBound) { form.dataset.kpCandidateBound = '1'; form.addEventListener('submit', event => { event.preventDefault(); event.stopImmediatePropagation(); }, true); }
+  }
+  function bindDiscount() {
+    const toggle = document.querySelector('.kp-co-discount-toggle');
+    const details = document.querySelector('.kp-co-discount-details');
+    if (!toggle || !details || toggle.dataset.kpCandidateBound) return;
+    toggle.dataset.kpCandidateBound = '1';
+    details.id ||= 'kp-benefit-breakdown';
+    toggle.setAttribute('aria-controls', details.id);
+    toggle.setAttribute('role', 'button'); toggle.tabIndex = 0; toggle.setAttribute('aria-expanded', 'false');
+    const flip = () => { if (toggle.getAttribute('aria-disabled') !== 'true') { const open = toggle.getAttribute('aria-expanded') !== 'true'; toggle.setAttribute('aria-expanded', String(open)); hide(details, !open); } };
+    toggle.addEventListener('click', flip);
+    toggle.addEventListener('keydown', event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); flip(); } });
+    hide(details, true);
+  }
+  function bindGallery() {
+    template = document.querySelector('.kp-co-product');
+    rail = template?.parentElement;
+    if (template && !prototype) { prototype = template.cloneNode(true); template.setAttribute('data-kp-product-template', '1'); }
+    for (const [dir, sign] of [['prev', -1], ['next', 1]]) {
+      const button = document.querySelector('.kp-co-products-' + dir);
+      if (button && !button.dataset.kpCandidateBound) { button.dataset.kpCandidateBound = '1'; button.addEventListener('click', () => rail?.scrollBy({ left: sign * rail.clientWidth * .8, behavior: 'smooth' })); }
+    }
+  }
+  function wrapNative(name) {
+    const fn = window[name];
+    if (typeof fn !== 'function' || fn.__kpCheckoutWrapped) return;
+    const wrapped = function () { const result = fn.apply(this, arguments); schedule(); return result; };
+    wrapped.__kpCheckoutWrapped = true;
+    wrapped.__kpCheckoutOriginal = fn;
+    window[name] = wrapped;
+  }
+  function init() {
+    ensureStyle(); bindGallery(); bindDiscount(); bindPromo(); bindConsent();
+    bindAction('.uc-kp-bk-checkout');
+    bindAction('.kp-co-payment-sbp');
+    ['tcart__reDrawTotal', 'tcart__reDrawProducts', 'tcart__saveLocalObj', 'tcart__updateTotalProductsinCartObj', 'tcart__updateDelivery'].forEach(wrapNative);
+    document.addEventListener('fullscreenCartOpened', schedule);
+    window.addEventListener('pageshow', schedule);
+    const resetPhone = () => { phoneGeneration++; phoneSyncOwner = ''; phoneInvalid = false; lastPhoneValue = null; lastPhoneRequired = null; schedule(); };
+    document.addEventListener('membersLogout', resetPhone);
+    document.addEventListener('membersLogin', resetPhone);
+    document.addEventListener('kp:pickup-selected', schedule);
+    const native = nativeForm();
+    if (native && testMode() && !native.dataset.kpTestSubmitBlock) {
+      native.dataset.kpTestSubmitBlock = '1';
+      native.addEventListener('submit', event => { event.preventDefault(); event.stopImmediatePropagation(); }, true);
+    }
+    const observed = document.querySelector('.t706');
+    if (observed) new MutationObserver(schedule).observe(observed, { childList: true, subtree: true, characterData: true });
+    // Native phone fields can be filled by Tilda auth/restore; mirror only their values
+    // into the existing text atoms. No additional phone input is created in this candidate.
+    const phoneChanged = event => {
+      if (event.target?.name !== 'Phone' && event.target?.name !== 'tildaspec-phone-part[]') return;
+      phoneInvalid = false; lastPhoneValue = null; schedule();
+    };
+    document.addEventListener('input', phoneChanged, true);
+    document.addEventListener('change', phoneChanged, true);
+    render();
+    let attempts = 0;
+    const poll = () => { bindGallery(); bindConsent(); render(); if (++attempts < 40 && (!window.tcart || !nativeForm())) setTimeout(poll, 250); };
+    setTimeout(poll, 250);
+  }
+  api.phoneStatus = () => { const state = phoneState(); return { registered: state.registered, missing: state.missing, incomplete: state.incomplete, invalid: state.invalid, blocked: state.blocked }; };
+  api.status = () => ({ version: api.version, totals: api.totals || null, errors: api.errors.slice(), submitting, lastSubmit: api.lastSubmit, testMode: testMode(), phone: api.phoneStatus() });
+  api.render = render;
+  api.submitOrder = submitOrder;
+  api.syncNativeProfile = syncNativeProfile;
+  if (document.readyState === 'complete') init(); else window.addEventListener('load', init, { once: true });
+})();
+</script> <!-- nominify end -->
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c077658b3f690a',t:'MTc5NzYyMTAxMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c077658b3f690a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
