@@ -1,0 +1,38 @@
+<!-- Блок 10 · V1 · Состав заказа -->
+<style>
+.kp-co-products [data-kp-track],.kp-co-products [data-kp-frame]{height:auto!important;max-height:none!important;min-width:0!important}
+.kp-co-products [data-kp-track]{display:flex!important;flex-flow:row wrap!important;align-items:flex-start!important;justify-content:flex-start!important;transform:none!important;overflow:visible!important;row-gap:20px!important;width:100%!important}
+.kp-co-products .kp-mini{flex:0 0 var(--kp-w)!important;width:var(--kp-w)!important;position:relative!important;height:auto!important;display:flex!important;flex-direction:column;gap:4px;color:#333;font:12px/1.35 var(--kp-face,Arial,sans-serif);overflow-wrap:anywhere;scroll-snap-align:start}
+.kp-mini img,.kp-mini .kp-blank{display:block;width:100%;aspect-ratio:var(--kp-r);object-fit:cover;background:#f5f5f5;margin-bottom:4px}
+.kp-mini strong{font-weight:500}.kp-mini small{font-size:11px;color:#666}
+.kp-co-products [data-kp-off]{display:none!important}
+@media(max-width:959px){.kp-co-products [data-kp-track]{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:auto!important}.kp-co-products [data-kp-track]::-webkit-scrollbar{display:none}}
+</style>
+<script>
+(()=>{
+ if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname))return;
+ function init(){
+ const root=document.querySelector('#rec6862404501 .kp-co-products'),sample=root?.querySelector('.kp-co-product'),shape=sample?.querySelector('.kp-co-product-image');if(!shape||root.dataset.kpMini)return;
+ const track=sample.parentElement,frame=track.parentElement,prev=root.querySelector('.kp-co-products-prev'),next=root.querySelector('.kp-co-products-next'),controls=prev?.closest('[data-group-organism-role-value="slider-arrows-container"]');
+ const w=Number(shape.dataset.fieldWidthValue)||shape.offsetWidth,h=Number(shape.dataset.fieldHeightValue)||shape.offsetHeight;if(!w||!h)return;
+ root.dataset.kpMini='1';root.style.setProperty('--kp-w',w+'px');root.style.setProperty('--kp-r',w+'/'+h);
+ const head=root.querySelector('[data-elem-type="text"] .tn-atom');if(head)root.style.setProperty('--kp-face',getComputedStyle(head).fontFamily);
+ const mobile=matchMedia('(max-width:959px)');let last='',raf;
+ function update(){const end=track.scrollWidth-track.clientWidth;controls?.toggleAttribute('data-kp-off',!mobile.matches||end<=1);prev?.setAttribute('aria-disabled',String(track.scrollLeft<1));next?.setAttribute('aria-disabled',String(track.scrollLeft>=end-1))}
+ function check(){cancelAnimationFrame(raf);raf=requestAnimationFrame(update)}
+ function move(dir){const [a,b]=track.children;if(b)track.scrollBy({left:dir*(b.offsetLeft-a.offsetLeft),behavior:'smooth'})}
+ root.addEventListener('click',e=>{const d=prev?.contains(e.target)?-1:next?.contains(e.target)?1:0;if(d){e.preventDefault();e.stopImmediatePropagation();move(d)}},true);
+ function card(p){const box=document.createElement('div');box.className='kp-mini kp-co-product';box.setAttribute('data-group-organism-role-value','slider-slide');
+ function add(tag,text){const el=document.createElement(tag);el.textContent=text;box.append(el);return el}
+ let url;try{if(p.img){const u=new URL(p.img,location.href);if(/^https?:$/.test(u.protocol))url=u.href}}catch{}
+ const blank=()=>{const el=document.createElement('div');el.className='kp-blank';return el};if(url){const img=new Image();img.alt='';img.onerror=()=>img.replaceWith(blank());img.src=url;box.append(img)}else box.append(blank());
+ add('strong',p.name);if(p.sku)add('small','Арт. '+p.sku);for(const line of p.opts)add('span',line);add('span',p.qty+' шт.');return box}
+ function render(){if(!Array.isArray(window.tcart?.products))return;
+ const rows=window.tcart.products.filter(p=>p&&p.deleted!=='yes'&&+p.quantity>0).map(p=>({name:String(p.name||''),sku:String(p.sku||'').trim(),img:p.img,qty:+p.quantity,opts:(Array.isArray(p.options)?p.options:[]).filter(o=>o?.variant!=null&&String(o.variant).trim()).map(o=>(o.option?String(o.option).replace(/:\s*$/,'')+': ':'')+o.variant)}));
+ const key=JSON.stringify(rows);if(last===key)return;last=key;frame.dataset.kpFrame='';track.dataset.kpTrack='';track.replaceChildren(...rows.map(card));track.scrollLeft=0;check()}
+ track.addEventListener('scroll',check,{passive:true});window.addEventListener('resize',check);if(window.ResizeObserver)new ResizeObserver(check).observe(track);
+ render();window.addEventListener('pageshow',render);setInterval(()=>{if(!document.hidden)render()},800)
+ }
+ if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+})();
+</script>

@@ -1,0 +1,25 @@
+<!-- Блок 3 · V2 · Поиск адреса -->
+<script>
+// Блок 3 · V2 · Поиск адреса
+(()=>{
+ const key=''; // При отдельном ключе Геосаджеста укажите его здесь, только браузерный ключ с ограничением домена.
+ function init(){
+ const root=document.querySelector('.kp-co-address-search'),popup=document.querySelector('[data-tooltip-hook="#zeropopup_map"]');if(!root||!popup||root.dataset.kpSuggest)return;root.dataset.kpSuggest='1';
+ const api=key||window.KP_YANDEX_GEOSUGGEST_KEY||document.querySelector('.kp-co-map')?.getAttribute('data-field-map-apikey-value');
+ const menu=document.createElement('div');menu.style.cssText='position:fixed;z-index:2147483646;overflow-y:auto;overflow-x:hidden;background:#fff;color:#222;border-radius:10px;box-shadow:0 6px 22px #0003;font:15px Arial;overscroll-behavior:contain';menu.hidden=true;document.body.append(menu);
+ let timer,id=0,field,idx=-1,controller;
+ function close(){clearTimeout(timer);controller?.abort();id++;idx=-1;menu.hidden=true;menu.replaceChildren()}
+ function place(){if(!field||menu.hidden)return;const r=root.getBoundingClientRect(),v=window.visualViewport,bottom=(v?.height||innerHeight)+(v?.offsetTop||0),up=bottom-r.bottom<120&&r.top>160;Object.assign(menu.style,{left:Math.max(6,r.left)+'px',width:Math.min(innerWidth-r.left-8,r.width)+'px',top:up?'auto':r.bottom+4+'px',bottom:up?innerHeight-r.top+4+'px':'auto',maxHeight:Math.max(70,Math.min(290,up?r.top-12:bottom-r.bottom-10))+'px'})}
+ function row(text,action){const b=document.createElement('button');b.type='button';b.textContent=text;b.style.cssText='display:block;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:left;background:white;color:#222;border:none;border-bottom:1px solid #eee;padding:13px;cursor:pointer;font:inherit';b.disabled=!action;b.onclick=action;menu.append(b);menu.hidden=false;place()}
+ root.addEventListener('input',e=>{if(!e.target.matches('input.t-input'))return;close();field=e.target;const q=field.value.trim(),seq=id;if(q.length<3)return;
+ timer=setTimeout(async()=>{try{if(!api)throw Error();controller=new AbortController();const p=new URLSearchParams({apikey:api,text:q,lang:'ru_RU',results:6,types:'geo',print_address:1});const map=document.querySelector('.kp-co-map .t-map')?.tildaMap?.map;
+ if(map){const [[s,w],[n,e]]=map.getBounds();if(e>w)p.set('bbox',`${w},${s}~${e},${n}`);p.set('ll',map.getCenter().slice().reverse().join(','));}
+ const res=await fetch('https://suggest-maps.yandex.ru/v1/suggest?'+p,{signal:controller.signal});if(!res.ok)throw Error();const data=await res.json();if(seq!==id)return;
+ for(const it of data.results||[]){const text=it.address?.formatted_address||[it.subtitle?.text,it.title?.text].filter(Boolean).join(', ');if(!text)continue;row(text,()=>{field.value=text;close();field.blur();root.dispatchEvent(new CustomEvent('kp-address'))})}
+ }catch{if(seq===id)row('Подсказки недоступны. Введите адрес и нажмите на лупу.',null)}},350)});
+ document.addEventListener('keydown',e=>{if(menu.hidden||e.target!==field)return;if(e.key==='Escape'){close();return}const rows=menu.querySelectorAll('button:not(:disabled)');if(!rows.length)return;if(e.key==='Enter'){if(idx>=0){e.preventDefault();e.stopImmediatePropagation();rows[idx].click()}else close();return}if(!['ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();idx=(idx+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length;rows.forEach((b,i)=>b.style.background=i===idx?'#eee':'white');rows[idx].scrollIntoView({block:'nearest'})},true);
+ document.addEventListener('pointerdown',e=>{if(e.target!==field&&!menu.contains(e.target))close()},true);new MutationObserver(()=>{if(!popup.classList.contains('t-popup_show'))close()}).observe(popup,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',place);window.addEventListener('scroll',place,true);window.visualViewport?.addEventListener('resize',place);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>

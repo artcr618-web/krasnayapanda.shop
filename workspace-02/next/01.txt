@@ -1,0 +1,236 @@
+<!-- Блок 1 · V1 · Карта ПВЗ -->
+<script>
+// Блок 1 · V1 · Карта ПВЗ
+(() => {
+  const endpoint='https://functions.yandexcloud.net/d4e35j254oural86rtq2';
+  if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname))return;
+  function init(){
+    const panel=document.querySelector('.kp-co-map')?.closest('.t-rec');
+    const popup=document.querySelector('[data-tooltip-hook="#zeropopup_map"]');
+    const find=s=>panel?.querySelector(s);
+    const box=find('.kp-co-map'), search=find('.kp-co-address-search');
+    const label=find('.kp-co-picked-address .tn-atom'), confirm=find('.kp-co-confirm');
+    const addresses=document.querySelector('.kp-co-addresses');
+    if(!box||!search||!popup||!label||!confirm||!addresses||box.dataset.kpLiveV8)return;
+    box.dataset.kpLiveV8='1';
+    if(!document.getElementById('kp-delivery-details-style')){
+      const style=document.createElement('style');style.id='kp-delivery-details-style';
+      style.textContent='[data-kp-hidden="1"]{display:none!important}';document.head.append(style);
+    }
+    function openMap(e){
+      e.preventDefault();e.stopImmediatePropagation();
+      const link=document.createElement('a');link.href=popup.dataset.tooltipHook;
+      document.body.append(link);link.click();link.remove();
+    }
+    addresses.addEventListener('click',e=>{if(e.target.closest('.t-submit'))openMap(e);},true);
+    addresses.addEventListener('submit',openMap,true);
+    const names={yandex:'Яндекс',ozon:'Ozon'};
+    let provider='yandex';
+    const tabs=Object.keys(names).map(key=>[key,find('.kp-co-tab-'+key)]);
+    function icon(key){
+      const logo=find('.kp-co-tab-'+key+' [data-original]')?.dataset.original;
+      const el=document.querySelector('.kp-co-provider-icon .tn-atom');
+      if(el&&logo){el.dataset.original=logo;el.style.setProperty('background-image',`url("${logo}")`,'important');}
+    }
+    const name=find('.kp-co-picked-name .tn-atom');
+    const all=cls=>Array.from(panel.querySelectorAll('.kp-co-'+cls+' .tn-atom'));
+    const labels=all('picked-address'),titles=all('picked-name'),buttons=panel.querySelectorAll('.kp-co-confirm');
+    const initial=new Map([...labels,...titles].map(el=>[el,el.textContent]));
+    function shortAddress(city,address){
+      const original=String(address||'').trim().replace(/^Россия,\s*/i,'');
+      const place=String(city||'').trim();
+      if(!place)return original;
+      const i=original.toLocaleLowerCase('ru-RU').indexOf(place.toLocaleLowerCase('ru-RU'));
+      if(i<0)return original;
+      const rest=original.slice(i+place.length).replace(/^[,\s]+/,'');
+      return rest?place+', '+rest:place;
+    }
+    const field=()=>search.querySelector('input.t-input:not([type=hidden])');
+    labels.forEach(el=>el.setAttribute('aria-live','polite'));
+    let map,layer,chosen,confirmed,draft,delay,wait,request;
+    let opened=false,located=false,pending=false,version=0,revision=0;
+    const main=addresses.closest('.t-rec');
+    const fields=new Map();
+    function details(root,p){
+      for(const key of ['schedule','fitting','storage','phone']){
+        for(const el of root.querySelectorAll('.kp-co-picked-'+key+' .tn-atom')){
+        if(!fields.has(el))fields.set(el,el.textContent);
+        const storage=Number(p?.storage);
+        const value=key==='schedule'?p?.schedule:
+          key==='fitting'&&typeof p?.fitting==='boolean'?(p.fitting?'Есть':'Нет'):
+          key==='storage'&&Number.isInteger(storage)&&storage>0?storage+' '+({one:'день',few:'дня',many:'дней',other:'дня'}[new Intl.PluralRules('ru').select(storage)]):
+          key==='phone'&&typeof p?.phone==='string'?p.phone.trim():null;
+        const original=fields.get(el).trim();
+        const prefix=root===panel?(/:$/.test(original)?original+' ':original+': '):'';
+        el.textContent=value?prefix+value:fields.get(el);
+        const row=root===main && (key==='storage'||key==='fitting')?el.closest('.tn-group'):el;
+        (row||el).toggleAttribute('data-kp-hidden',!value);
+        }
+      }
+    }
+    details(main,null);
+    function notice(text,error=false){
+      if(draft)return;
+      labels.forEach(el=>el.title=text);
+      const status=find('.kp-co-status .tn-atom');
+      if(status)status.textContent=error?text:'';
+      else if(error&&field()&&opened){field().setCustomValidity(text);field().reportValidity();field().setCustomValidity('');}
+    }
+    function markTabs(){
+      for(const [key,tab] of tabs){
+        tab.setAttribute('aria-pressed',String(key===provider));
+      }
+    }
+    for(const [key,tab] of tabs){
+      tab.tabIndex=0;tab.setAttribute('role','button');tab.style.cursor='pointer';
+      const activate=e=>{
+        e.preventDefault();
+        if(key!==provider){provider=key;markTabs();select(null);if(layer)draw([]);}
+        schedule();
+      };
+      tab.addEventListener('click',activate);
+      tab.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key))activate(e);});
+    }
+    function select(point){
+      draft=point;
+      labels.forEach(el=>{el.title=point?.address||'';el.textContent=point?shortAddress(point.city,point.address):initial.get(el);});
+      titles.forEach(el=>el.textContent=initial.get(el)+(point?' '+names[provider]:''));
+      details(panel,point);
+      buttons.forEach(el=>el.setAttribute('aria-disabled',String(!point)));
+    }
+    function draw(points){
+      layer.removeAll();chosen=null;
+      const groups=new Map();
+      for(const p of points){
+        const key=p.lat+','+p.lon;
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(p);
+      }
+      for(const list of groups.values()){
+        const p=list[0];let i=list.findIndex(x=>x.id===draft?.id);
+        const normal=provider==='ozon'?'islands#blueCircleDotIcon':'islands#yellowCircleDotIcon',active='islands#blackCircleDotIcon';
+        const pin=new ymaps.Placemark([p.lat,p.lon],{}, {preset:i>=0?active:normal,openBalloonOnClick:false});
+        if(i>=0)chosen=pin;
+        pin.events.add('click',()=>{
+          revision++;located=true;
+          chosen?.options.set('preset',normal);chosen=pin;pin.options.set('preset',active);
+          i=(i+1)%list.length;select(list[i]);
+          if(list.length>1)labels.forEach(el=>el.textContent+=` (${i+1}/${list.length})`);
+        });
+        layer.add(pin);
+      }
+    }
+    function stop(){clearTimeout(delay);request?.abort();version++;}
+    function schedule(){
+      stop();if(!opened||!map||!located)return;
+      const seq=version;
+      delay=setTimeout(async()=>{
+        const [[s,w],[n,e]]=map.getBounds();
+        if(e-w>0.35||n-s>0.18||w>=e){draw([]);notice('Приблизьте карту или введите город',true);return;}
+        const params=new URLSearchParams({provider,zoom:Math.round(map.getZoom()),west:w.toFixed(7),east:e.toFixed(7),south:s.toFixed(7),north:n.toFixed(7)});
+        notice('Загружаем ПВЗ…');
+        const controller=new AbortController();request=controller;
+        const timeout=setTimeout(()=>controller.abort(),12000);
+        try{
+          const res=await fetch(endpoint+'?'+params,{signal:controller.signal,credentials:'omit',referrerPolicy:'origin'});
+          const data=await res.json();if(seq!==version)return;
+          if(provider==='ozon'&&['invalid_provider','not_configured','authorization_required'].includes(data.status)){draw([]);select(null);notice('Пункты Ozon пока недоступны. Выберите Яндекс.',true);return;}
+          if(data.status==='zoom_in'){draw([]);notice('Приблизьте карту',true);return;}
+          if(res.status===429){draw([]);notice('Через минуту повторите поиск',true);return;}
+          if(!res.ok||data.status!=='ok'||data.provider!==provider||!Array.isArray(data.points))throw Error();
+          draw(data.points);notice(data.points.length?'Выберите пункт выдачи':'Здесь нет ПВЗ. Передвиньте карту',!data.points.length);
+        }catch{if(seq===version){draw([]);notice('ПВЗ не загрузились. Повторите поиск или сдвиньте карту',true);}}
+        finally{clearTimeout(timeout);}
+      },550);
+    }
+    async function locate(){
+      const seq=++revision;
+      notice('Определяем город…');
+      let center;
+      try{
+        const result=await ymaps.geolocation.get({provider:'yandex',autoReverseGeocode:false,timeout:4000});
+        center=result.geoObjects.get(0)?.geometry.getCoordinates();
+      }catch{}
+      if(!opened||seq!==revision)return;
+      located=true;
+      if(center?.length===2 && center.every(Number.isFinite) && center[0]>=40 && center[0]<=83 && (center[1]>=19||center[1]<-168)){
+        map.setCenter(center,14);schedule();
+      }else{
+        map.setCenter([59,90],3);notice('Введите город и нажмите на лупу');
+      }
+    }
+    for(const type of ['pointerdown','wheel','keydown'])box.addEventListener(type,()=>{revision++;located=true;},true);
+    async function searchAddress(){
+      const input=field();if(!input||!opened)return;
+      const text=input.value.trim();if(!text){input.focus();return;}
+      if(!map){pending=true;return;}
+      const seq=++revision;located=true;
+      stop();select(null);draw([]);notice('Ищем адрес…');
+      try{
+        const result=await ymaps.geocode(text,{results:1});
+        if(seq!==revision||!opened)return;
+        const item=result.geoObjects.get(0);
+        if(!item)return notice('Адрес не найден. Уточните город или улицу',true);
+        input.value=item.getAddressLine();
+        map.setCenter(item.geometry.getCoordinates(),item.properties.get('metaDataProperty.GeocoderMetaData.kind')==='locality'?14:15);schedule();
+      }catch{if(seq===revision)notice('Поиск недоступен. Переместите карту вручную',true);}
+    }
+    function runSearch(e){e.preventDefault();e.stopImmediatePropagation();searchAddress();}
+    search.addEventListener('input',()=>{revision++;pending=false;notice('Для поиска нажмите на лупу');},true);
+    search.addEventListener('submit',runSearch,true);
+    search.addEventListener('click',e=>{if(e.target.closest('.t-submit'))runSearch(e);},true);
+    search.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target===field())runSearch(e);},true);
+    function commit(e){
+      e.preventDefault();if(!draft)return;
+      confirmed={...draft,provider};
+      const el=addresses.querySelector('select');
+      if(el){
+        el.querySelector('option[data-kp-current]')?.remove();
+        const item=new Option(shortAddress(confirmed.city,confirmed.address),confirmed.address,false,true);
+        item.dataset.kpCurrent=confirmed.id;item.dataset.provider=provider;
+        el.add(item,0);el.selectedIndex=0;el.title=confirmed.address;
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+        if(el.selectedOptions[0]?.dataset.kpCurrent===confirmed.id)el.selectedOptions[0].textContent=shortAddress(confirmed.city,confirmed.address);
+      }
+      icon(provider);
+      for(const [key,value] of [['name',names[provider]+' ПВЗ'],['address',confirmed.address]]){
+        main.querySelectorAll('.kp-co-picked-'+key+' .tn-atom').forEach(el=>el.textContent=value);
+      }
+      details(main,confirmed);
+      const form=document.querySelector('.t706 form');
+      if(form)for(const [key,value] of Object.entries({PVZ_Service:names[provider]+' ПВЗ',PVZ_ID:confirmed.id,PVZ_City:confirmed.city,PVZ_Address:confirmed.address})){
+        let input=form.elements.namedItem(key);
+        if(!input){input=document.createElement('input');input.type='hidden';input.name=key;form.append(input);}
+        input.value=value;
+      }
+      window.dispatchEvent(new CustomEvent('kp:pickup-selected',{detail:{...confirmed}}));
+      popup.querySelector('.t-popup__close-wrapper')?.click();
+    }
+    buttons.forEach(confirm=>{
+    confirm.setAttribute('role','button');confirm.tabIndex=0;confirm.onclick=commit;
+    confirm.onkeydown=e=>{if(['Enter',' '].includes(e.key))commit(e);};
+    });
+    function toggle(){
+      const visible=popup.classList.contains('t-popup_show');if(visible===opened)return;
+      opened=visible;clearTimeout(wait);stop();revision++;
+      if(!opened){pending=false;map?.events.remove('boundschange',schedule);layer?.removeAll();return;}
+      provider=confirmed?.provider||provider;markTabs();select(confirmed);notice('Открываем карту…');const until=Date.now()+20000;
+      function ready(){
+        const current=box.querySelector('.t-map')?.tildaMap?.map;
+        if(!current?.geoObjects||!box.offsetWidth||!window.ymaps?.Placemark){
+          if(Date.now()<until)wait=setTimeout(ready,200);else notice('Закройте и откройте карту ещё раз');return;
+        }
+        if(map!==current){map=current;layer=new ymaps.GeoObjectCollection();map.geoObjects.add(layer);}
+        map.events.add('boundschange',schedule);
+        if(pending){pending=false;searchAddress();return;}
+        if(confirmed)map.setCenter([confirmed.lat,confirmed.lon],15);
+        else if(!located){locate();return;}
+        schedule();
+      }
+      wait=setTimeout(ready,400);
+    }
+    new MutationObserver(toggle).observe(popup,{attributes:true,attributeFilter:['class']});toggle();
+  }
+  if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+})();
+</script>

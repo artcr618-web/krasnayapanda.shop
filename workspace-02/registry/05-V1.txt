@@ -1,0 +1,25 @@
+<!-- Блок 5 · V1 · Срок доставки -->
+<script>
+(()=>{
+ if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname)||window.__kpEta)return;
+ window.__kpEta=true;
+ const target={preview:'.tn-elem[data-elem-id="1797576628254000006"] .tn-atom,.tn-elem[data-elem-id="1797606196947000012"] .tn-atom',order:'.kp-co-delivery-date .tn-atom'};
+ const write=(area,text)=>document.querySelectorAll(target[area]).forEach(el=>{el.textContent=text});
+ const fmt=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'Europe/Moscow'});
+ const cache=new Map(),current={},timers={};
+ function load(id){
+ const prev=cache.get(id);if(prev&&prev.until>Date.now())return prev.task;
+ const params=new URLSearchParams({action:'estimate',provider:'yandex',id});
+ const task=fetch('https://functions.yandexcloud.net/d4e35j254oural86rtq2?'+params,{credentials:'omit',referrerPolicy:'origin',signal:AbortSignal.timeout(8500)}).then(r=>r.json()).then(data=>{
+ const t=Date.parse(data.intervalsUTC?.[0]?.from);if(data.status!=='ok'||!Number.isFinite(t))throw Error();return 'ориентировочно '+fmt.format(t)+' (МСК)';
+ }).catch(()=>{cache.delete(id);return '— срок уточняется'});
+ cache.set(id,{task,until:Date.now()+180000});return task;
+ }
+ function update(area,p){clearTimeout(timers[area]);const n=current[area]=(current[area]||0)+1;
+ if(!p?.id||p.provider!=='yandex'){write(area,'— срок уточняется');return;}
+ write(area,'…');timers[area]=setTimeout(async()=>{let text;try{text=await load(String(p.id))}catch{text='— срок уточняется'}if(current[area]===n)write(area,text)},area==='preview'?300:0)}
+ window.addEventListener('kp:pickup-preview',e=>update('preview',e.detail));
+ window.addEventListener('kp:pickup-selected',e=>update('order',e.detail));
+ update('order',null);
+})();
+</script>

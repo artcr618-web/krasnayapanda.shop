@@ -1,0 +1,33 @@
+<!-- Блок 7 · V3 · Упаковка товаров -->
+<script>
+(()=>{
+ if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname))return;
+ function pack(){
+ const c=window.tcart, boxes=[];
+ const fail=error=>({error});
+ if(!Array.isArray(c?.products))return fail('Ожидаем корзину');
+ const money=x=>{const v=String(x??'').replace(/[\s₽]/g,'').replace(',','.');return /^\d+(?:\.\d+)?$/.test(v)?Math.round(Number(v)*100):NaN};
+ const active=c.products.filter(p=>p.deleted!=='yes'&&Number(p.quantity)>0);
+ const total=money(money(c.prodamount_discountsum)>0?c.prodamount_withdiscount:c.dyndiscount?c.prodamount_withdyndiscount:c.prodamount);
+ const read=(o,keys)=>Object.fromEntries(keys.split(' ').map(k=>[k,o[k]??null]));
+ const diag=error=>({error,cart:read(c,'prodamount prodamount_discountsum prodamount_withdiscount prodamount_withdyndiscount'),rows:active.map(p=>read(p,'quantity price amount price_withdiscount amount_withdiscount discountid'))});
+ for(const [i,p] of c.products.entries()){
+ if(p.deleted==='yes'||Number(p.quantity)===0)continue;
+ const q=Number(p.quantity),dims=[p.pack_m,p.pack_x,p.pack_y,p.pack_z].map(Number);
+ if(!Number.isSafeInteger(q)||q<1||boxes.length+q>100)return fail('Проверьте количество, строка '+(i+1));
+ if(!dims.every(x=>Number.isSafeInteger(x)&&x>0))return fail('Нет веса или размеров, строка '+(i+1));
+ let amount=money(p.amount_withdiscount);
+ if(!(amount>0))amount=money(p.amount);
+ if(!(amount>0))amount=money(p.price_withdiscount)*q;
+ if(!(amount>0))amount=money(p.price)*q;
+ if(active.length===1&&total>0)amount=total;
+ if(!Number.isSafeInteger(amount)||amount<q)return diag('Нет подтверждённой суммы, строка '+(i+1));
+ for(let j=0;j<q;j++)boxes.push([...dims,Math.floor(amount/q)+(j<amount%q?1:0)]);
+ }
+ if(!boxes.length)return fail('Корзина пуста');
+ if(!Number.isSafeInteger(total)||total!==boxes.reduce((a,b)=>a+b[4],0))return diag('Не удалось сверить итог Tilda');
+ return {boxes};
+ }
+ window.kpPackOrder=pack;
+})();
+</script>

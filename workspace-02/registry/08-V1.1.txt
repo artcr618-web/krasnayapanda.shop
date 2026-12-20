@@ -1,0 +1,43 @@
+<!-- Блок 8 · V1.1 · Профиль покупателя -->
+<script>
+(()=>{
+ if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname)||window.__kpProfile8)return;
+ window.__kpProfile8=true;
+ const all=k=>document.querySelectorAll('.kp-co-'+k+' .tn-atom');
+ const original=new WeakMap();let previous='',sequence=0;
+ function write(k,value){const t=String(value??'');all(k).forEach(el=>{if(el.textContent!==t)el.textContent=t})}
+ function formatPhone(raw){
+      const text=String(raw??'').trim(),m=text.match(/^(?:\+?7|8)?[\s().-]*(\d[\d\s().-]*)(\s*(?:доб\.?|ext\.?)\s*\d+)?$/i);
+      if(!m)return text;
+      let d=text.slice(0,text.length-(m[2]||'').length).replace(/\D/g,'');
+      if(d.length===11&&/^[78]/.test(d))d=d.slice(1);else if(d.length!==10||text.startsWith('+'))return text;
+      return d.replace(/^(\d{3})(\d{3})(\d{2})(\d{2})$/,'+7 ($1) $2-$3-$4')+(m[2]?' '+m[2].trim():'');
+    }
+ function avatar(url){
+  if(url===previous)return;previous=url;const n=++sequence;
+  all('avatar').forEach(el=>{if(!original.has(el))original.set(el,el.style.background);el.style.background=original.get(el)});
+  if(!url)return;
+  let src;try{src=new URL(url,location.origin);if(src.protocol!=='https:'||src.username||src.password)return}catch{return}
+  const img=new Image();img.referrerPolicy='no-referrer';
+  img.onload=()=>{if(n!==sequence)return;all('avatar').forEach(el=>{el.style.backgroundImage=`url("${src.href}")`;el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat';el.style.backgroundSize='cover'})};
+  img.onerror=()=>{if(n===sequence)previous=''};img.src=src.href;
+ }
+ function clear(){for(const k of ['name','phone','email'])write(k,'');write('loyalty',0);avatar('')}
+ function sync(){
+  if(typeof window.tcart__auth__getMauserFromLS!=='function')return;
+  let m;try{m=window.tcart__auth__getMauserFromLS()}catch{return clear()}
+  if(!m?.token)return clear();
+  write('name',m.name);write('phone',formatPhone(m.phone));write('email',m.email||m.login);avatar(String(m.memberlogo||'').trim());
+  let v;try{v=window.tcart__getLoyaltyDiscount?.()?.rules?.value}catch{}
+  write('loyalty',String(v??0).replace('%','').trim());
+ }
+ let retry;
+ function refresh(){sync();clearTimeout(retry);retry=setTimeout(sync,800)}
+ for(const event of ['load','pageshow','focus'])window.addEventListener(event,refresh);
+ window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('tilda_members_profile'))refresh()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ document.addEventListener('fullscreenCartOpened',refresh);document.addEventListener('membersLogout',clear);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
+ let attempts=0;const init=setInterval(()=>{sync();if(++attempts>=15)clearInterval(init)},1000);
+})();
+</script>

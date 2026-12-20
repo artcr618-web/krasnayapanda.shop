@@ -1,0 +1,225 @@
+// Облако V11 · Раскрытие доступных ID неполных кластеров
+'use strict';
+const origins = new Set(['https://krasnayapanda.shop','https://krasnayapanda-shop.tilda.ws']);
+const upstream = 'https://b2b-authproxy.taxi.yandex.net/api/b2b/platform/pickup-points/list';
+const calls = new Map();
+const recent = [];
+let cachedAccess;
+
+function scheduleText(schedule){
+  const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  const byDay=days.map(()=>[]);
+  function time(t){
+    if(!t)return '';
+    const {hours:h=0,minutes:m=0}=t;
+    if(!Number.isInteger(h)||!Number.isInteger(m)||h<0||h>23||m<0||m>59)return '';
+    return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  }
+  if(!Array.isArray(schedule?.restrictions))return null;
+  for(const rule of schedule.restrictions){
+    const from=time(rule?.time_from),to=time(rule?.time_to);
+    if(!from||!to||from===to||!Array.isArray(rule.days))return null;
+    for(const day of rule.days){
+      if(!Number.isInteger(day)||day<1||day>7)return null;
+      byDay[day-1].push(from+'–'+to);
+    }
+  }
+  const lines=[],hours=byDay.map(list=>list.sort().join(', '));
+  for(let start=0;start<7;){
+    let end=start;
+    while(end<6&&hours[end+1]===hours[start])end++;
+    const label=end===start?days[start]:start===0&&end===6?'Ежедневно':days[start]+'–'+days[end];
+    if(hours[start])lines.push(label+' '+hours[start]);
+    start=end+1;
+  }
+  return lines.join('; ')||null;
+}
+
+function ozonTime(value){
+  if(!value||!Number.isInteger(Number(value.hours))||!Number.isInteger(Number(value.minutes)))return null;
+  const h=Number(value.hours),m=Number(value.minutes);
+  if(h<0||h>23||m<0||m>59)return null;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+function ozonSchedule(rows){
+  if(!Array.isArray(rows))return null;
+  const entries=[];
+  for(const row of rows){
+    const ranges=(Array.isArray(row?.periods)?row.periods:[]).map(p=>{
+      const from=ozonTime(p?.min??p?.from??p?.time_from),to=ozonTime(p?.max??p?.to??p?.time_to);
+      return from&&to?from+'–'+to:null;
+    }).filter(Boolean);
+    if(!ranges.length)continue;
+    const raw=String(row.date||'');
+    const match=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const date=match?`${match[3]}.${match[2]}`:'';
+    const fullDate=match?Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])):null;
+    entries.push({date:date?`${match[3]}.${match[2]}`:'',fullDate,ranges:ranges.join(', ')});
+    if(entries.length===7)break;
+  }
+  if(!entries.length)return null;
+  const sameHours=entries.every(x=>x.ranges===entries[0].ranges);
+  const consecutive=entries.every((x,i)=>!i||x.fullDate!==null&&entries[i-1].fullDate!==null&&x.fullDate-entries[i-1].fullDate===86400000);
+  if(entries.length>1&&sameHours&&consecutive){
+    const first=entries[0].date.split('.'),last=entries.at(-1).date.split('.');
+    const span=first[1]===last[1]?`${first[0]}–${last[0]}.${first[1]}`:`${entries[0].date}–${entries.at(-1).date}`;
+    return `${span} ${entries[0].ranges}`;
+  }
+  return entries.slice(0,3).map(x=>(x.date?x.date+' ':'')+x.ranges).join(' · ');
+}
+function ozonFitting(method){
+  if(method?.fitting_rooms_count!==undefined&&method?.fitting_rooms_count!==null&&Number.isFinite(Number(method.fitting_rooms_count)))return Number(method.fitting_rooms_count)>0;
+  const property=method?.properties?.find(p=>/пример|fitting/i.test(String(p?.name||'')));
+  return typeof property?.enabled==='boolean'?property.enabled:null;
+}
+
+// Best-effort limits within one warm instance; not a global quota.
+function ozonCluster(cluster){
+  const ids=Array.isArray(cluster?.map_point_ids)?cluster.map_point_ids:[];
+  const count=Number(cluster?.points_count??ids.length);
+  const coordinate=cluster?.coordinate||{};
+  const left=cluster?.viewport?.left_bottom||{};
+  const right=cluster?.viewport?.right_top||{};
+  const west=Number(left.long),south=Number(left.lat),east=Number(right.long),north=Number(right.lat);
+  const viewport=[west,south,east,north].every(Number.isFinite)&&east>west&&north>south
+    ?{west,south,east,north}:null;
+  let lat=Number(coordinate.lat),lon=Number(coordinate.long);
+  if((!Number.isFinite(lat)||!Number.isFinite(lon))&&viewport){
+    lat=(south+north)/2;lon=(west+east)/2;
+  }
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isInteger(count)||count<1)return null;
+  return {lat,lon,count,viewport};
+}
+function allowed(source) {
+  const now=Date.now();
+  while(recent.length && recent[0]<=now-60000) recent.shift();
+  if(recent.length>=120)return false;
+  for(const [key,times] of calls)if(times.at(-1)<=now-60000)calls.delete(key);
+  const times=(calls.get(source)||[]).filter(t=>t>now-60000);
+  if(times.length>=30)return false;
+  times.push(now);calls.set(source,times);recent.push(now);return true;
+}
+
+exports.handler=async (event={},context)=>{
+  const origin=event?.headers?.Origin||event?.headers?.origin;
+  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',Vary:'Origin'};
+  const reply=(statusCode,status,extra={})=>({statusCode,headers,body:JSON.stringify({status,...extra})});
+  if(!origins.has(origin))return reply(403,'origin_denied');
+  headers['Access-Control-Allow-Origin']=origin;
+  if(event.httpMethod!=='GET')return reply(405,'get_only');
+  const q=event.queryStringParameters||{};
+  if(!['yandex','ozon'].includes(q.provider))return reply(400,'invalid_provider');
+  const coords=[q.west,q.south,q.east,q.north];
+  if(!coords.every(x=>typeof x==='string' && /^-?\d{1,3}(\.\d{1,8})?$/.test(x)))return reply(400,'invalid_bounds');
+  const [west,south,east,north]=coords.map(Number);
+  if(west< -180||east>180||south< -85||north>85||east<=west||north<=south)return reply(400,'invalid_bounds');
+  const region=q.region==="1"; if(region?(east-west>18||north-south>10):(east-west>0.35||north-south>0.18))return reply(422,'zoom_in');
+  const ozon=q.provider==='ozon';
+  let token=(ozon?process.env.OZON_SELLER_ACCESS_TOKEN:process.env.YANDEX_DELIVERY_TOKEN)?.trim();
+  if(!token&&!(ozon&&process.env.KP_BUCKET))return reply(503,'not_configured');
+  if(!allowed(event.requestContext?.identity?.sourceIp||'unknown'))return reply(429,'rate_limit');
+  try{
+    if(ozon){
+      const zoom=Number(q.zoom);
+      if(!Number.isInteger(zoom)||zoom<1||zoom>23)return reply(400,'invalid_zoom');
+      const types=(process.env.OZON_PICKUP_TYPES||'').split('|').map(x=>x.trim()).filter(Boolean);
+      if(!types.length)return reply(503,'not_configured');
+      if(process.env.KP_BUCKET){
+        if(!cachedAccess||cachedAccess.until<Date.now()){
+          const saved=await require('./vault')(context).read();
+          if(!saved||saved.expires<Date.now()+15000)return reply(503,'authorization_required');
+          cachedAccess={token:saved.access,until:Math.min(saved.expires-15000,Date.now()+60000)};
+        }
+        token=cachedAccess.token;
+      }
+      const signal=AbortSignal.timeout(10000);
+      async function read(path,payload){
+        const r=await fetch('https://api-seller.ozon.ru/v1/delivery/'+path,{
+          method:'POST',redirect:'manual',signal,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(payload)
+        });
+        if(!r.ok)throw {http:r.status};
+        return JSON.parse(await r.text(),(key,v,ctx)=>{
+          if(typeof v==='number'&&Number.isInteger(v)&&!Number.isSafeInteger(v)){
+            if(!ctx?.source)throw Error('id');return ctx.source;
+          }
+          return v;
+        });
+      }
+      const {clusters}=await read('map',{zoom,viewport:{left_bottom:{lat:south,long:west},right_top:{lat:north,long:east}}});
+      if(!Array.isArray(clusters))return reply(502,'invalid_response');
+      // Resolve every available ID independently. Ozon can return a partial ID list
+      // for a cluster; preserve only the unlisted remainder as a cluster marker.
+      const resolvable=[], unresolved=[];
+      let infoCount=0;
+      for(const cluster of clusters){
+        const clusterIds=[...new Set((Array.isArray(cluster?.map_point_ids)?cluster.map_point_ids:[])
+          .map(String).filter(id=>/^\d+$/.test(id)))];
+        const rawCount=Number(cluster?.points_count??clusterIds.length);
+        const count=Number.isInteger(rawCount)&&rawCount>=0?rawCount:clusterIds.length;
+        if(clusterIds.length>0&&clusterIds.length<=100&&infoCount+clusterIds.length<=100){
+          resolvable.push({cluster,ids:clusterIds});infoCount+=clusterIds.length;
+          const remainder=Math.max(0,count-clusterIds.length);
+          if(remainder>0)unresolved.push({...cluster,points_count:remainder,map_point_ids:[]});
+        }else unresolved.push(cluster);
+      }
+      const ids=[...new Set(resolvable.flatMap(x=>x.ids))];
+      const markers=unresolved.map(ozonCluster);
+      if(markers.some(x=>!x))return reply(422,'zoom_in');
+      const info=ids.length?await read('point/info',{map_point_ids:ids}):{points:[]};
+      if(!Array.isArray(info.points))return reply(502,'invalid_response');
+      const points=new Map();
+      for(const item of info.points){
+        const d=item.delivery_method;
+        if(!item.enabled||!types.includes(d?.delivery_type?.name))continue;
+        const id=String(d.map_point_id),city=d.address_details?.city,address=d.address;
+        const {lat,long:lon}=d.coordinates||{};
+        if(!ids.includes(id)||!city?.trim()||!address?.trim()||!Number.isFinite(lat)||!Number.isFinite(lon)||lat<south||lat>north||lon<west||lon>east)continue;
+        if(/пост[ао]мат|locker/i.test([d.name,d.delivery_type.name].join(' ')))continue;
+        const storage=Number(d.storage_period);
+        points.set(id,{id,city,address,lat,lon,
+          fitting:ozonFitting(d),
+          storage:Number.isInteger(storage)&&storage>0?storage:null,
+          schedule:ozonSchedule(d.working_hours)});
+      }
+      return reply(200,'ok',{provider:'ozon',count:points.size,points:[...points.values()],clusters:markers});
+    }
+    const response=await fetch(upstream,{
+      method:'POST',redirect:'manual',signal:AbortSignal.timeout(9000),
+      headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+      body:JSON.stringify({latitude:{from:south,to:north},longitude:{from:west,to:east},type:'pickup_point',operator_ids:['market_l4g'],payment_methods:['already_paid']})
+    });
+    if(!response.ok)return reply(response.status===429?429:502,response.status===429?'rate_limit':'provider_error',{http:response.status});
+    const data=await response.json();
+    if(!Array.isArray(data?.points))return reply(502,'invalid_response');
+    const points=new Map();
+    for(const row of data.points){
+      if(row?.type!=='pickup_point'||(row.operator_id&&row.operator_id!=='market_l4g'))continue;
+      if(Array.isArray(row.payment_methods)&&!row.payment_methods.includes('already_paid'))continue;
+      if(Date.parse(row.deactivation_date)<=Date.now())continue;
+      const id=row.id,city=row.address?.locality,address=row.address?.full_address;
+      const {latitude:lat,longitude:lon}=row.position||{};
+      if(![id,city,address].every(x=>typeof x==='string'&&x.trim()&&x.length<=600))continue;
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<south||lat>north||lon<west||lon>east)continue;
+      const fitting=row.pickup_services?.is_fitting_allowed;
+      points.set(id,{id,city:city.trim(),address:address.trim(),lat,lon,
+        ...(region&&typeof row.contact?.phone==='string'?{phone: row.contact.phone.trim()}:{}),fitting:typeof fitting==='boolean'?fitting:null,schedule:scheduleText(row.schedule)});
+      if(points.size>(region?30000:200))return reply(422,'zoom_in');
+    }
+    if(region&&points.size>250){
+      const cells=new Map();for(const p of points.values()){
+        const k=Math.floor((p.lon-west)*18/(east-west))+':'+Math.floor((p.lat-south)*14/(north-south));
+        if(!cells.has(k))cells.set(k,[]);cells.get(k).push(p);
+      }
+      const clusters=[],single=[];for(const a of cells.values()){
+        if(a.length===1){single.push(a[0]);continue;}
+        clusters.push({count:a.length,lat:a.reduce((v,p)=>v+p.lat,0)/a.length,lon:a.reduce((v,p)=>v+p.lon,0)/a.length});
+      }
+      return reply(200,'ok',{provider:'yandex',points:single,clusters});
+    }
+    return reply(200,'ok',{provider:'yandex' ,count:points.size,points:[...points.values()]});
+  }catch(e){
+    if(e?.http===401||e?.http===403){cachedAccess=null;return reply(502,'authorization_required');}
+    if(e?.http===429)return reply(429,'rate_limit');
+    return reply(502,e?.name==='TimeoutError'?'timeout':'provider_error');
+  }
+};

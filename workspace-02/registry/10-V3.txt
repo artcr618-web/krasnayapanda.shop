@@ -1,0 +1,47 @@
+<!-- Блок 10 · V3 · Состав заказа -->
+<style>
+.kp-co-products .kp-items{display:flex;flex-flow:row wrap;gap:18px 14px;width:100%;min-width:0;max-width:100%;align-self:stretch;box-sizing:border-box}
+.kp-items .kp-mini{flex:0 0 var(--kp-w);width:var(--kp-w);font:13px/1.4 var(--kp-face,Arial,sans-serif);color:#333;scroll-snap-align:start;overflow-wrap:anywhere}
+.kp-mini img,.kp-mini .kp-blank{display:block;width:100%;aspect-ratio:var(--kp-r);object-fit:cover;background:#f5f5f5;margin-bottom:6px}
+.kp-items .kp-unit{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.kp-items .kp-unit::before {
+  content: "";
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.25em;
+  vertical-align: -0.16em;
+  background: url("data:image/webp;base64,UklGRjoCAABXRUJQVlA4IC4CAACQDQCdASoqACoAPjEUiEKiISEVXVdUIAMEtgBYj45CK9H/GP8YOrb497x5Ofzu/pvtV7QHiAf1X8kuAB+s3UA9AD+vdQ7z2P61/A/+0v7M+yuTMYVY/6sa8sOsjYdO/Mj5apMN6ylixXVp549VUDHzS/RCMAAA/v/YpmslivsoXdYx0SALwE5XLQyNGftECY33Gwgpo39g0fA+RoZ++mvkeJBtFbjMnvzvXYtqQCb0sY0nl7iI012HHFGxViE+cYuVFohR7UHS7cz3+mkx9YApYDo99FB0pnrT+R9ae46PrvSV0/rhN8br/kxLo03TFQgIV+QTGUGvITiuPRRopX4it1WVN4t5RHwUzGXcFUPTtMVh/wzTwnhfFx2lyySdzpNh9BwYmnfvQgG6/8K/ieOrCokbUvo1U7z+Rse+NuD2tkEupr9h2etHGb5IKyWK0bQJ4iyibPUwBe+Ia6B1k+/Irkoo5Hd/6UD6Lecwg9hQovbW/9RF7x3fMO9DuqNU0W1xib8W1C0TzeLuuxiT9cd5KZRk4l24GiX3vJnmK2lVI8t9mXfSjrRnnuZJtNI2+F3fK+/kAe3ar6RXUx5MueqlJ8O9gqXd2YHcW6SnA2+KIipTrTA9BlavyL4IJV2NcfU/Cgr6+//FpCIfDG8/3HnpOwwqojj6Ne/+rQ577BxC7gfZRlHq40zV309uxQYqVcG2t/2Lngo2Rg9Q4XjTGab2Ab/feWcYizYI+C0GAAA=") no-repeat center/contain;
+}
+@media(max-width:959px){.kp-co-products .kp-items{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}.kp-items::-webkit-scrollbar{display:none}}
+.kp-mini .kp-line{display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap;line-height:19px}
+.kp-line b{overflow:hidden;text-overflow:ellipsis;font-weight:500}.kp-line small{background:#f1f1f1;border-radius:10px;padding:0 5px;font-size:11px}.kp-line del{color:#777;font-size:.86em}.kp-line .kp-unit{font-size:inherit}
+</style>
+<script>
+(()=>{
+ if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname))return;
+ function init(){
+ const root=document.querySelector('.kp-co-products'),shape=root?.querySelector('.kp-co-product-image');if(!shape||root.dataset.kpMini||root.dataset.groupOrganismRoleValue==='slider')return;
+ const track=document.createElement('div');track.className='kp-items';track.setAttribute('role','list');track.setAttribute('aria-label','Состав заказа');
+ const w=Number(shape.dataset.fieldWidthValue)||shape.offsetWidth,h=Number(shape.dataset.fieldHeightValue)||shape.offsetHeight;if(!w||!h)return;
+ root.dataset.kpMini='1';root.style.setProperty('--kp-w',w+'px');root.style.setProperty('--kp-r',w+'/'+h);
+ const head=root.querySelector('[data-elem-type="text"] .tn-atom');if(head)root.style.setProperty('--kp-face',getComputedStyle(head).fontFamily);
+ let last='';const money=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+ function card(p){const box=document.createElement('div');box.className='kp-mini';box.setAttribute('role','listitem');
+ function add(tag,text){const el=document.createElement(tag);el.textContent=text;box.append(el);return el}
+ let url;try{if(p.img){const u=new URL(p.img,location.href);if(/^https?:$/.test(u.protocol))url=u.href}}catch{}
+ const blank=()=>{const el=document.createElement('div');el.className='kp-blank';return el};if(url){const img=new Image();img.alt=p.name;img.onerror=()=>img.replaceWith(blank());img.src=url;box.append(img)}else box.append(blank());
+ const title=add('div','');title.className='kp-line';const label=document.createElement('b'),qty=document.createElement('small');
+ const words=p.name.toLowerCase().match(/[а-яёa-z-]+/gi)||[];const word=words.find(w=>'платье сарафан юбка блузка блуза брюки костюм комплект футболка жакет топ рубашка комбинезон свитер шорты худи'.split(' ').includes(w))||words.find(w=>!/(ое|ая|ые|ий|ый)$/.test(w))||words[0]||'товар';label.textContent=word[0].toUpperCase()+word.slice(1);qty.textContent=p.qty+' шт.';title.append(label,qty);
+ const line=add('div','');line.className='kp-line';const price=document.createElement('span');price.className='kp-unit';price.textContent=p.price===null?'—':money.format(p.price)+' ₽';line.append(price);
+ if(p.price!==null&&p.old>p.price){const old=document.createElement('del');old.textContent=money.format(p.old)+' ₽';line.append(old)}
+ requestAnimationFrame(()=>{for(let n=13;n>=9;n--){line.style.fontSize=n+'px';if(line.scrollWidth<=line.clientWidth)break}});return box}
+ const catalog=new Map();function num(v){return Number(String(v??'').replace(/[\s₽]/g,'').replace(',','.'))}
+ function render(){if(!Array.isArray(window.tcart?.products))return;
+ const rows=window.tcart.products.filter(p=>p&&p.deleted!=='yes'&&+p.quantity>0).map(p=>{const raw=String(p.price??'').replace(/[\s₽]/g,'').replace(',','.');const item=catalog.get(String(p.uid));return {old:num(p.priceold||p.price_old)||(item&&num(item.price)===num(raw)?num(item.priceold):0),name:String(p.name||''),img:p.img,qty:+p.quantity,price:/^\d+(?:\.\d+)?$/.test(raw)?Number(raw):null,size:String((Array.isArray(p.options)?p.options:[]).find(o=>/размер|size/i.test(o?.option))?.variant??'').trim()}});
+ const key=JSON.stringify(rows);if(last===key)return;last=key;if(!track.isConnected)(shape.closest('.tn-group')===root?shape:shape.closest('.tn-group')).replaceWith(track);track.replaceChildren(...rows.map(card));track.scrollLeft=0}
+ render();fetch('https://store.tildacdn.com/api/getproductslist/?storepartuid=526060387462&size=100',{credentials:'omit'}).then(r=>r.json()).then(data=>{for(const p of data.products||[]){for(const v of p.editions?.length?p.editions:[p])catalog.set(String(v.uid),v)}render()}).catch(()=>{});window.addEventListener('pageshow',render);setInterval(()=>{if(!document.hidden)render()},800)
+ }
+ if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+})();
+</script>

@@ -1,0 +1,13 @@
+<!-- Блок 7 · V1 · Проверка упаковки -->
+<script>
+(()=>{
+ if(location.pathname.replace(/\/$/,'')!='/members/basket/tcart'||location.hash!=='#kp-pack'||document.getElementById('kp-pack-result'))return;
+ const out=document.createElement('pre');out.id='kp-pack-result';out.style.whiteSpace='pre-wrap';out.style.overflowWrap='anywhere';document.body.append(out);
+ function inspect(p,depth=0){const result={};for(const [k,v] of Object.entries(p||{})){
+ if(/phone|email|address|comment|token|password/i.test(k))continue;
+ if(v&&typeof v==='object'&&depth<2){const child=inspect(v,depth+1);if(Object.keys(child).length)result[k]=child}
+ else if(/weight|gram|mass|size|dimens|length|width|height|depth|pack|quantity|volume|^([whld]|uid|productid|variantid|editionuid)$/i.test(k)&&/^[\d.,; xх×*:/+-]{1,80}$/i.test(String(v)))result[k]=String(v)
+ }return result}
+ let n=0;function render(){const a=window.tcart?.products;out.textContent='Проверка упаковки · только в этом браузере\n'+(Array.isArray(a)&&a.length?JSON.stringify(a.map((p,i)=>({row:i+1,values:inspect(p),fields:Object.keys(p)})),null,2):'Нет данных корзины');if(++n<60)setTimeout(render,500)}render();
+})();
+</script>

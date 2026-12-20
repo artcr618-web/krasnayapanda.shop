@@ -1,0 +1,41 @@
+<!-- Блок 10 · V2 · Состав заказа -->
+<style>
+.kp-co-products .kp-items{display:flex;flex-flow:row wrap;gap:18px 14px;width:100%;min-width:0;max-width:100%;align-self:stretch;box-sizing:border-box}
+.kp-items .kp-mini{flex:0 0 var(--kp-w);width:var(--kp-w);font:13px/1.4 var(--kp-face,Arial,sans-serif);color:#333;scroll-snap-align:start;overflow-wrap:anywhere}
+.kp-mini img,.kp-mini .kp-blank{display:block;width:100%;aspect-ratio:var(--kp-r);object-fit:cover;background:#f5f5f5;margin-bottom:6px}
+.kp-items .kp-unit{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.kp-items .kp-unit::before {
+  content: "";
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.25em;
+  vertical-align: -0.16em;
+  background: url("https://static.tildacdn.com/tila6331-3833-4435-b838-383835316535/17-wallet.png") no-repeat center/contain;
+}
+@media(max-width:959px){.kp-co-products .kp-items{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}.kp-items::-webkit-scrollbar{display:none}}
+</style>
+<script>
+(()=>{
+ if(!/^\/members\/basket\/tcart\/?$/.test(location.pathname))return;
+ function init(){
+ const root=document.querySelector('.kp-co-products'),shape=root?.querySelector('.kp-co-product-image');if(!shape||root.dataset.kpMini||root.dataset.groupOrganismRoleValue==='slider')return;
+ const track=document.createElement('div');track.className='kp-items';track.setAttribute('role','list');track.setAttribute('aria-label','Состав заказа');
+ const w=Number(shape.dataset.fieldWidthValue)||shape.offsetWidth,h=Number(shape.dataset.fieldHeightValue)||shape.offsetHeight;if(!w||!h)return;
+ root.dataset.kpMini='1';root.style.setProperty('--kp-w',w+'px');root.style.setProperty('--kp-r',w+'/'+h);
+ const head=root.querySelector('[data-elem-type="text"] .tn-atom');if(head)root.style.setProperty('--kp-face',getComputedStyle(head).fontFamily);
+ let last='';const money=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+ function card(p){const box=document.createElement('div');box.className='kp-mini';box.setAttribute('role','listitem');
+ function add(tag,text){const el=document.createElement(tag);el.textContent=text;box.append(el);return el}
+ let url;try{if(p.img){const u=new URL(p.img,location.href);if(/^https?:$/.test(u.protocol))url=u.href}}catch{}
+ const blank=()=>{const el=document.createElement('div');el.className='kp-blank';return el};if(url){const img=new Image();img.alt=p.name;img.onerror=()=>img.replaceWith(blank());img.src=url;box.append(img)}else box.append(blank());
+ const price=add('div',p.price===null?'Цена не указана':money.format(p.price)+' ₽');if(p.price!==null){price.className='kp-unit';price.title='Цена за одну штуку до скидок корзины'}
+ add('div',[p.size?'Размер '+p.size:'',p.qty+' шт.'].filter(Boolean).join(' · '));return box}
+ function render(){if(!Array.isArray(window.tcart?.products))return;
+ const rows=window.tcart.products.filter(p=>p&&p.deleted!=='yes'&&+p.quantity>0).map(p=>{const raw=String(p.price??'').replace(/[\s₽]/g,'').replace(',','.');return {name:String(p.name||''),img:p.img,qty:+p.quantity,price:/^\d+(?:\.\d+)?$/.test(raw)?Number(raw):null,size:String((Array.isArray(p.options)?p.options:[]).find(o=>/размер|size/i.test(o?.option))?.variant??'').trim()}});
+ const key=JSON.stringify(rows);if(last===key)return;last=key;if(!track.isConnected)shape.replaceWith(track);track.replaceChildren(...rows.map(card));track.scrollLeft=0}
+ render();window.addEventListener('pageshow',render);setInterval(()=>{if(!document.hidden)render()},800)
+ }
+ if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+})();
+</script>
