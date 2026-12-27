@@ -1,0 +1,8 @@
+{
+  "version": "V1.4-012",
+  "seq": 12,
+  "forModuleVersion": "V1.4",
+  "name": "tilda-photo-pixhost",
+  "note": "Фото для Тильды размещаются на Pixhost при выгрузке активные (прямые ссылки img*.pixhost.to), с кэшем в карточке и запасным прокси",
+  "appliedAt": "2026-12-27T22:04:38.188Z"
+}

@@ -1,0 +1,374 @@
+{
+ "products": [
+  {
+   "id": "my4dz914pcxhj6z",
+   "title": "Детское праздничное платье с накидкой",
+   "sku": "KP-000001",
+   "barcode": "2900000000018",
+   "extId": "Eb6EayXLPEjSP3DClsk2",
+   "tildaUid": "178482654883",
+   "brand": "",
+   "model": "",
+   "mark": "",
+   "category": "Для девушек>>>Одежда>>>Платья и сарафаны>>>Платья;Для девушек>>>Одежда>>>Платья и сарафаны;Для девушек>>>Одежда;Для девушек",
+   "description": "",
+   "text": "",
+   "price": 0,
+   "priceOld": 28750,
+   "discount": 60,
+   "quantity": "",
+   "photos": [
+    {
+     "url": "https://static.tildacdn.com/stor3431-3838-4238-b333-366464366164/d0377950ca095bc9560048954a537d19.jpg",
+     "name": "d0377950ca095bc9560048954a537d19.jpg",
+     "data": "",
+     "cloudPath": "",
+     "cloudUrl": ""
+    },
+    {
+     "url": "https://static.tildacdn.com/stor6239-3534-4361-b739-333831336366/a05dcdfa7d168d780362d068856f54be.jpg",
+     "name": "a05dcdfa7d168d780362d068856f54be.jpg",
+     "data": "",
+     "cloudPath": "",
+     "cloudUrl": ""
+    },
+    {
+     "url": "https://static.tildacdn.com/stor3161-6462-4335-b931-613363613138/c8ef84642d78fee582d81d14ecc996c0.jpg",
+     "name": "c8ef84642d78fee582d81d14ecc996c0.jpg",
+     "data": "",
+     "cloudPath": "",
+     "cloudUrl": ""
+    },
+    {
+     "url": "https://static.tildacdn.com/stor3832-6636-4765-b832-353961323232/5041907e513aea30be74ed5605123044.jpg",
+     "name": "5041907e513aea30be74ed5605123044.jpg",
+     "data": "",
+     "cloudPath": "",
+     "cloudUrl": ""
+    },
+    {
+     "url": "https://static.tildacdn.com/stor3531-6561-4064-a239-303434633434/5ff4f6c37bd291fa07ddf76d61ad0396.jpg",
+     "name": "5ff4f6c37bd291fa07ddf76d61ad0396.jpg",
+     "data": "",
+     "cloudPath": "",
+     "cloudUrl": ""
+    },
+    {
+     "url": "https://static.tildacdn.com/stor3033-3330-4164-a130-366162386365/34669eebb2cf080f6327a3ad36a73cf1.jpg",
+     "name": "34669eebb2cf080f6327a3ad36a73cf1.jpg",
+     "data": "",
+     "cloudPath": "",
+     "cloudUrl": ""
+    },
+    {
+     "url": "https://static.tildacdn.com/stor6338-6638-4435-b661-653536356366/1b924851d178a9f00b669b8cf55a0c17.jpg",
+     "name": "1b924851d178a9f00b669b8cf55a0c17.jpg",
+     "data": "",
+     "cloudPath": "",
+     "cloudUrl": ""
+    }
+   ],
+   "videos": [],
+   "variants": [
+    {
+     "size": "116",
+     "qty": 0,
+     "price": "",
+     "sku": "KP-000001-116",
+     "skuManual": false,
+     "priceManual": false,
+     "barcode": "2900000000025",
+     "extId": "Cm04nG2GSuAH4UKdluIk",
+     "tildaUid": "935101472973",
+     "photoUrl": "",
+     "cloudPath": "",
+     "cloudUrl": "",
+     "props": []
+    },
+    {
+     "size": "122",
+     "qty": 0,
+     "price": "",
+     "sku": "KP-000001-122",
+     "skuManual": false,
+     "priceManual": false,
+     "barcode": "2900000000032",
+     "extId": "8xhhtA9zHFP0zPcISc0f",
+     "tildaUid": "909656779863",
+     "photoUrl": "",
+     "cloudPath": "",
+     "cloudUrl": "",
+     "props": []
+    },
+    {
+     "size": "128",
+     "qty": 0,
+     "price": "",
+     "sku": "KP-000001-128",
+     "skuManual": false,
+     "priceManual": false,
+     "barcode": "2900000000049",
+     "extId": "2S9NZLd87aXap5HRja0A",
+     "tildaUid": "989629719313",
+     "photoUrl": "",
+     "cloudPath": "",
+     "cloudUrl": "",
+     "props": []
+    },
+    {
+     "size": "134",
+     "qty": 4,
+     "price": 11500,
+     "sku": "KP-000001-134",
+     "skuManual": false,
+     "priceManual": false,
+     "barcode": "2900000000056",
+     "extId": "zDkxUJhridYMllnYxX4E",
+     "tildaUid": "514340224573",
+     "photoUrl": "",
+     "cloudPath": "",
+     "cloudUrl": "",
+     "props": []
+    },
+    {
+     "size": "140",
+     "qty": 4,
+     "price": 11500,
+     "sku": "Eb6EayXLPEjSP3DClsk2",
+     "skuManual": false,
+     "priceManual": false,
+     "barcode": "2900000000063",
+     "extId": "v7eodiayD6BCM70Cjcth",
+     "tildaUid": "698142712713",
+     "photoUrl": "",
+     "cloudPath": "",
+     "cloudUrl": "",
+     "props": []
+    },
+    {
+     "size": "146",
+     "qty": 0,
+     "price": "",
+     "sku": "KP-000001-146",
+     "skuManual": false,
+     "priceManual": false,
+     "barcode": "2900000000070",
+     "extId": "xYOHJp4J633v3oTBNzpE",
+     "tildaUid": "821945056213",
+     "photoUrl": "",
+     "cloudPath": "",
+     "cloudUrl": "",
+     "props": []
+    },
+    {
+     "size": "152",
+     "qty": 0,
+     "price": "",
+     "sku": "KP-000001-152",
+     "skuManual": false,
+     "priceManual": false,
+     "barcode": "2900000000087",
+     "extId": "NJrKZN6zKLAI2nFFUHBp",
+     "tildaUid": "743217842583",
+     "photoUrl": "",
+     "cloudPath": "",
+     "cloudUrl": "",
+     "props": []
+    },
+    {
+     "size": "164",
+     "qty": 0,
+     "price": "",
+     "sku": "KP-000001-164",
+     "skuManual": false,
+     "priceManual": false,
+     "barcode": "2900000000094",
+     "extId": "ZrUF5Fx2mPCk8iYE2nKU",
+     "tildaUid": "168635318003",
+     "photoUrl": "",
+     "cloudPath": "",
+     "cloudUrl": "",
+     "props": []
+    }
+   ],
+   "chars": [
+    {
+     "name": "Пол",
+     "value": "Для девочек"
+    },
+    {
+     "name": "Рост",
+     "value": "140"
+    },
+    {
+     "name": "Длина",
+     "value": "Макси"
+    }
+   ],
+   "charGroup": "",
+   "pack": {
+    "weight": 553,
+    "length": 375,
+    "width": 214,
+    "height": 27
+   },
+   "url": "https://krasnayapanda.shop/tproduct/178482654883-detskoe-prazdnichnoe-plate-s-nakidkoi",
+   "modifications": "",
+   "unit": "",
+   "portion": "",
+   "fbTitle": "",
+   "fbDescr": "",
+   "tabs": [],
+   "seoTitle": "",
+   "seoDescr": "",
+   "vat": "",
+   "status": "active",
+   "createdAt": "2026-12-26T12:19:13.912Z",
+   "updatedAt": "2026-12-26T12:19:13.913Z"
+  },
+  {
+   "id": "my4dz9151shewya",
+   "title": "Платье вечернее макси облегающее с разрезом",
+   "sku": "KP-000002",
+   "barcode": "2900000000100",
+   "extId": "adfZP8oksolxGKA9nUit",
+   "tildaUid": "702412003903",
+   "brand": "",
+   "model": "",
+   "mark": "",
+   "category": "Для мужчин;Для девушек>>>Одежда>>>Платья и сарафаны>>>Платья;Для девушек>>>Одежда>>>Платья и сарафаны;Для девушек>>>Одежда;Для девушек",
+   "description": "",
+   "text": "",
+   "price": 11200,
+   "priceOld": 28000,
+   "discount": 60,
+   "quantity": 1,
+   "photos": [
+    {
+     "url": "https://static.tildacdn.com/stor6635-6337-4230-b166-333531653931/036a3e9bfd1590c4cc774c5a6ca95eba.jpg",
+     "name": "036a3e9bfd1590c4cc774c5a6ca95eba.jpg",
+     "data": "",
+     "cloudPath": "",
+     "cloudUrl": ""
+    }
+   ],
+   "videos": [],
+   "variants": [],
+   "chars": [
+    {
+     "name": "Длина юбки",
+     "value": "Макси"
+    },
+    {
+     "name": "Длина рукава",
+     "value": "Длинный"
+    },
+    {
+     "name": "Вид застежки",
+     "value": "Молния"
+    },
+    {
+     "name": "Состав",
+     "value": "Полиэстер 92%&semi; Эластан 8%"
+    },
+    {
+     "name": "Тип карманов",
+     "value": "Без карманов"
+    },
+    {
+     "name": "Покрой",
+     "value": "Облегающий"
+    },
+    {
+     "name": "Материал верха",
+     "value": "Трикотаж"
+    },
+    {
+     "name": "Вырез горловины",
+     "value": "Бандо"
+    },
+    {
+     "name": "Страна производства",
+     "value": "Китай"
+    },
+    {
+     "name": "Цвет",
+     "value": "Голубой"
+    },
+    {
+     "name": "Разрез",
+     "value": "Сзади"
+    },
+    {
+     "name": "Материал подкладки",
+     "value": "Трикотаж"
+    },
+    {
+     "name": "Назначение",
+     "value": "Вечернее"
+    },
+    {
+     "name": "Сезон",
+     "value": "Всесезонное"
+    },
+    {
+     "name": "Особенности отделки",
+     "value": "Люрекс"
+    }
+   ],
+   "charGroup": "",
+   "pack": {
+    "weight": 0,
+    "length": 0,
+    "width": 0,
+    "height": 0
+   },
+   "url": "https://krasnayapanda.shop/tproduct/702412003903-plate-vechernee-maksi-oblegayuschee-s-ra",
+   "modifications": "",
+   "unit": "",
+   "portion": "",
+   "fbTitle": "",
+   "fbDescr": "",
+   "tabs": [
+    {
+     "type": "text",
+     "name": "Описание"
+    },
+    {
+     "type": "chars",
+     "name": "Характеристики"
+    }
+   ],
+   "seoTitle": "",
+   "seoDescr": "",
+   "vat": "",
+   "status": "active",
+   "createdAt": "2026-12-26T12:19:13.913Z",
+   "updatedAt": "2026-12-26T12:19:13.913Z"
+  }
+ ],
+ "seqSku": 6,
+ "seqBarcode": 17,
+ "seqExt": 100000000001,
+ "charGroups": [],
+ "sections": [
+  "Для девочек",
+  "Для девушек",
+  "Для девушек (копия)",
+  "Для девушек (копия)>>>Обувь",
+  "Для девушек (копия)>>>Одежда",
+  "Для девушек (копия)>>>Одежда>>>Платья и сарафаны",
+  "Для девушек (копия)>>>Одежда>>>Платья и сарафаны>>>Платья",
+  "Для девушек (копия)>>>Одежда>>>Платья и сарафаны>>>Платья>>>Вечерние",
+  "Для девушек (копия)>>>Одежда>>>Футболки и топы",
+  "Для девушек (копия)>>>Одежда>>>Юбки",
+  "Для девушек>>>Обувь",
+  "Для девушек>>>Одежда",
+  "Для девушек>>>Одежда>>>Платья и сарафаны",
+  "Для девушек>>>Одежда>>>Платья и сарафаны>>>Платья",
+  "Для девушек>>>Одежда>>>Футболки и топы",
+  "Для девушек>>>Одежда>>>Юбки",
+  "Для мужчин",
+  "Ресейл тест"
+ ]
+}

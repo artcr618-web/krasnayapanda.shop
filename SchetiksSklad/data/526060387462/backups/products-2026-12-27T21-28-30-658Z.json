@@ -1,0 +1,255 @@
+{
+  "products": [
+    {
+      "id": "my686ifh594hhte",
+      "title": "Платье вечернее макси облегающее с разрезом",
+      "sku": "D-000019",
+      "barcode": "2900000000438",
+      "extId": "100000000013",
+      "tildaUid": "",
+      "brand": "Бренд",
+      "model": "Облегающее",
+      "mark": "NEW",
+      "category": "Для девушек>>>Одежда>>>Платья и сарафаны>>>Платья>>>Вечерние;Для девушек>>>Одежда>>>Платья и сарафаны>>>Платья;Для девушек>>>Одежда>>>Платья и сарафаны;Для девушек>>>Одежда;Для девушек",
+      "description": "Краткое описание",
+      "text": "Полное описание",
+      "price": 11500,
+      "priceOld": 28750,
+      "discount": 60,
+      "costPrice": 0,
+      "quantity": "",
+      "photos": [
+        {
+          "url": "https://downloader.disk.yandex.ru/disk/a9200f0af201736dec6ec86bf8a589d5b6cfdbb07d98df9c1c3bd462fc43e5ad/6b31bb3b/roIuTY1zQ4o_Du-eG-eNSxD3UEiYFVuOWNiB7f_MVH7VTjXPjPFi9PBTjMFEjeI04oCO0Eukx4d8aUMqFm5MoA%3D%3D?uid=0&filename=KP-000019_01.jpg&disposition=attachment&hash=&limit=0&content_type=image%2Fjpeg&owner_uid=0&fsize=391749&hid=19705a3fcbff3db812e4231b8a6b7340&media_type=image&tknv=v3&is_direct_zip_experiment=1&etag=aff301c0c5f3f87b8d431dbbe4427540",
+          "name": "KP-000019_01.jpg",
+          "data": "",
+          "cloudPath": "/D-000019/KP-000019_01.jpg",
+          "cloudUrl": "https://disk.yandex.ru/d/6ildpFK_yVXNlA"
+        },
+        {
+          "url": "https://downloader.disk.yandex.ru/disk/d7fb66b336c4c7821ff98928b500e367f06147ca064774d2368cd547f8a641d6/6b31bb3b/roIuTY1zQ4o_Du-eG-eNS4u45xyDBxGqhYxVX3iIGNgsRDO5SUtRv4QwAn97wYwNc0MYecH_VXz9cioYZ1nE6Q%3D%3D?uid=0&filename=KP-000019_02.png&disposition=attachment&hash=&limit=0&content_type=image%2Fpng&owner_uid=0&fsize=1717610&hid=7b455c883d0e49d7e56a7307043ab90b&media_type=image&tknv=v3&is_direct_zip_experiment=1&etag=4b5d1a6e2a3c61b7bc6b947b3920feb7",
+          "name": "KP-000019_02.png",
+          "data": "",
+          "cloudPath": "/D-000019/KP-000019_02.png",
+          "cloudUrl": "https://disk.yandex.ru/d/6ildpFK_yVXNlA"
+        },
+        {
+          "url": "https://downloader.disk.yandex.ru/disk/211fe909801a87ba85333f8d24970092bfc44565698c5bc59b8cecc50b231216/6b31bb3b/roIuTY1zQ4o_Du-eG-eNS-RfKgKitRgTuYLZEb1bFp5isqmc0tzz-4cVdN7u5UF78itCN7nEY96LmkJRA94jkg%3D%3D?uid=0&filename=KP-000019_03.png&disposition=attachment&hash=&limit=0&content_type=image%2Fpng&owner_uid=0&fsize=1613148&hid=186bcaf376a538185166c761f6ed2f7d&media_type=image&tknv=v3&is_direct_zip_experiment=1&etag=64910957c7c45dc072b0cf8c43a88164",
+          "name": "KP-000019_03.png",
+          "data": "",
+          "cloudPath": "/D-000019/KP-000019_03.png",
+          "cloudUrl": "https://disk.yandex.ru/d/6ildpFK_yVXNlA"
+        }
+      ],
+      "videos": [
+        {
+          "url": "https://downloader.disk.yandex.ru/disk/8c337bef1b00f320c08e5d94f8a2501960104fca561aaeba4e61a45a9c84c0b2/6b31bb3b/roIuTY1zQ4o_Du-eG-eNS_GS3t7MpVRMKmzfuZjG0mySrFPzcWO6_ZgJeBtBrS1Ix6JfASJ2K8wBkg0_3Gdf4g%3D%3D?uid=0&filename=KP-000019.mp4&disposition=attachment&hash=&limit=0&content_type=video%2Fmp4&owner_uid=0&fsize=2869873&hid=d501c4eed06af81aac292d9f2c056e3b&media_type=video&tknv=v3&is_direct_zip_experiment=1&etag=fa69a51a0e5c18a8659fced582893f1e",
+          "name": "KP-000019.mp4",
+          "data": "",
+          "cloudPath": "/D-000019/KP-000019.mp4",
+          "cloudUrl": "https://disk.yandex.ru/d/6ildpFK_yVXNlA",
+          "applied": true
+        }
+      ],
+      "variants": [
+        {
+          "size": "44",
+          "qty": 1,
+          "price": 11500,
+          "sku": "D-000019-44",
+          "skuManual": false,
+          "priceManual": false,
+          "barcode": "2900000000445",
+          "extId": "100000000014",
+          "tildaUid": "",
+          "photoUrl": "https://downloader.disk.yandex.ru/disk/893aa34aa098fb591148566a09cbf6a5f28622df9c16270b2fb1c4e30dbd3189/6b31a62e/roIuTY1zQ4o_Du-eG-eNSxD3UEiYFVuOWNiB7f_MVH7VTjXPjPFi9PBTjMFEjeI04oCO0Eukx4d8aUMqFm5MoA%3D%3D?uid=0&filename=KP-000019_01.jpg&disposition=attachment&hash=&limit=0&content_type=image%2Fjpeg&owner_uid=0&fsize=391749&hid=19705a3fcbff3db812e4231b8a6b7340&media_type=image&tknv=v3&is_direct_zip_experiment=1&etag=aff301c0c5f3f87b8d431dbbe4427540",
+          "cloudPath": "",
+          "cloudUrl": "",
+          "props": [
+            {
+              "name": "Размер",
+              "value": "44"
+            }
+          ]
+        }
+      ],
+      "chars": [
+        {
+          "name": "Модель",
+          "value": "Облегающее"
+        },
+        {
+          "name": "Пол",
+          "value": "Женский"
+        },
+        {
+          "name": "Цвет",
+          "value": "Голубой"
+        },
+        {
+          "name": "Длина юбки",
+          "value": "Макси"
+        },
+        {
+          "name": "Длина рукава",
+          "value": "Динный"
+        },
+        {
+          "name": "Вид застежки",
+          "value": "Молния"
+        },
+        {
+          "name": "Состав",
+          "value": "Полиэстер; Эластан"
+        },
+        {
+          "name": "Материал верха",
+          "value": "Полиэстер; Эластан"
+        },
+        {
+          "name": "Материал подкладки",
+          "value": "Полиэстер"
+        },
+        {
+          "name": "Тип карманов",
+          "value": "Без карманов"
+        },
+        {
+          "name": "Вырез горловины",
+          "value": "Кармен"
+        },
+        {
+          "name": "Особенности отделки",
+          "value": "Люрекс"
+        },
+        {
+          "name": "Разрез",
+          "value": "Сзади"
+        },
+        {
+          "name": "Назначение",
+          "value": "Вечернее"
+        },
+        {
+          "name": "Сезон",
+          "value": "Всесезонный"
+        },
+        {
+          "name": "Страна производства",
+          "value": "Китай"
+        },
+        {
+          "name": "Комплектация",
+          "value": "Платье"
+        }
+      ],
+      "charGroup": "",
+      "pack": {
+        "weight": 300,
+        "length": 20,
+        "width": 21,
+        "height": 4
+      },
+      "url": "",
+      "modifications": "",
+      "unit": "",
+      "portion": "",
+      "fbTitle": "",
+      "fbDescr": "",
+      "tabs": [
+        {
+          "type": "text",
+          "name": "Описание"
+        },
+        {
+          "type": "chars",
+          "name": "Характеристики"
+        },
+        {
+          "type": "text",
+          "name": "Параметры модели"
+        }
+      ],
+      "seoTitle": "",
+      "seoDescr": "",
+      "vat": "",
+      "status": "active",
+      "createdAt": "2026-12-27T19:12:27.341Z",
+      "updatedAt": "2026-12-27T21:27:53.885Z"
+    }
+  ],
+  "seqSku": 20,
+  "seqBarcode": 45,
+  "seqExt": 100000000015,
+  "charGroups": [],
+  "sections": [
+    "Для девочек",
+    "Для девочек>>>Аксессуары",
+    "Для девочек>>>Головные уборы",
+    "Для девочек>>>Обувь",
+    "Для девочек>>>Одежда",
+    "Для девушек",
+    "Для девушек>>>Аксессуары",
+    "Для девушек>>>Головные уборы",
+    "Для девушек>>>Обувь",
+    "Для девушек>>>Одежда",
+    "Для девушек>>>Одежда>>>Платья и сарафаны",
+    "Для девушек>>>Одежда>>>Платья и сарафаны>>>Платья",
+    "Для девушек>>>Одежда>>>Платья и сарафаны>>>Платья>>>Вечерние",
+    "Для девушек>>>Одежда>>>Футболки и топы",
+    "Для девушек>>>Одежда>>>Юбки",
+    "Для мальчиков",
+    "Для мальчиков>>>Аксессуары",
+    "Для мальчиков>>>Головные уборы",
+    "Для мальчиков>>>Обувь",
+    "Для мальчиков>>>Одежда",
+    "Для мужчин",
+    "Для мужчин>>>Аксессуары",
+    "Для мужчин>>>Головные уборы",
+    "Для мужчин>>>Обувь",
+    "Для мужчин>>>Одежда",
+    "Ресейл",
+    "Служебный",
+    "Служебный>>>Витрина Избранное",
+    "Служебный>>>Витрина Корзина",
+    "Служебный>>>Витрина ЛК",
+    "Служебный>>>Пустой"
+  ],
+  "modPresets": [],
+  "variantPresets": [
+    {
+      "id": "vp-size",
+      "name": "Размер",
+      "values": [
+        "116",
+        "122",
+        "128",
+        "134",
+        "140",
+        "146",
+        "152",
+        "164"
+      ],
+      "match": "одежда, обувь, платье, футболки, юбки, для девочек, для девушек",
+      "sections": [
+        "Для девушек>>>Одежда",
+        "Для девушек>>>Обувь",
+        "Для девушек>>>Головные уборы",
+        "Для девушек>>>Аксессуары",
+        "Для мужчин>>>Одежда",
+        "Для мужчин>>>Обувь",
+        "Для мужчин>>>Головные уборы",
+        "Для мужчин>>>Аксессуары",
+        "Для девочек>>>Одежда",
+        "Для девочек>>>Обувь",
+        "Для девочек>>>Головные уборы",
+        "Для девочек>>>Аксессуары",
+        "Для мальчиков>>>Одежда",
+        "Для мальчиков>>>Обувь",
+        "Для мальчиков>>>Головные уборы",
+        "Для мальчиков>>>Аксессуары"
+      ],
+      "desc": "Одежда, обувь, аксессуары"
+    }
+  ]
+}

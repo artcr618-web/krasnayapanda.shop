@@ -1,0 +1,30 @@
+[
+  {
+    "version": "V1.4-008",
+    "appliedAt": "2026-12-27T21:36:06.049Z",
+    "files": [
+      "SchetiksSklad/docs/KARTA-PROEKTA.md",
+      "SchetiksSklad/index.html"
+    ],
+    "deleted": []
+  },
+  {
+    "version": "V1.4-011",
+    "appliedAt": "2026-12-27T21:55:01.464Z",
+    "files": [
+      "SchetiksSklad/docs/KARTA-PROEKTA.md",
+      "SchetiksSklad/index.html"
+    ],
+    "deleted": []
+  },
+  {
+    "version": "V1.4-012",
+    "appliedAt": "2026-12-27T22:04:38.188Z",
+    "files": [
+      "SchetiksSklad/docs/KARTA-PROEKTA.md",
+      "SchetiksSklad/index.html",
+      "SchetiksSklad/server.js"
+    ],
+    "deleted": []
+  }
+]
