@@ -1,0 +1,31 @@
+{
+  "participants": [
+    {
+      "name": "Jeff Sheldon"
+    },
+    {
+      "name": "\u00d0\u009c\u00d0\u00b0\u00d1\u0080\u00d0\u00b8\u00d1\u008f \u00d0\u009d\u00d0\u00b0\u00d1\u0083\u00d0\u00bc\u00d0\u00be\u00d0\u00b2\u00d0\u00b0"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Jeff Sheldon",
+      "timestamp_ms": 1786000900724,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Jeff Sheldon",
+      "timestamp_ms": 1786000900426,
+      "content": "ugmonk messaged you because you followed their account.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Jeff Sheldon",
+  "is_still_participant": true,
+  "thread_path": "inbox/jeffsheldon_2855314228179224",
+  "magic_words": [
+    
+  ]
+}

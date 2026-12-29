@@ -1,0 +1,30 @@
+{
+  "participants": [
+    {
+      "name": "Boris Alexeyev\u00f0\u009f\u0093\u00b8"
+    },
+    {
+      "name": "\u00d0\u009c\u00d0\u00b0\u00d1\u0080\u00d0\u00b8\u00d1\u008f \u00d0\u009d\u00d0\u00b0\u00d1\u0083\u00d0\u00bc\u00d0\u00be\u00d0\u00b2\u00d0\u00b0"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Boris Alexeyev\u00f0\u009f\u0093\u00b8",
+      "timestamp_ms": 1785410843654,
+      "content": "\u00d0\u009f\u00d1\u0080\u00d0\u00b8\u00d0\u00b2\u00d0\u00b5\u00d1\u0082 - \u00d0\u00bf\u00d1\u0080\u00d0\u00be\u00d0\u00b4\u00d0\u00b0\u00d0\u00b2\u00d0\u00b2\u00d0\u00b9 \u00d0\u00bc\u00d0\u00be\u00d0\u00b8 \u00e2\u008f\u00b0 \u00d0\u00b1\u00d0\u00be\u00d0\u00bb\u00d1\u008c\u00d1\u0088\u00d0\u00b5 \u00d0\u00b7\u00d0\u00b0\u00d1\u0080\u00d0\u00b0\u00d0\u00b1\u00d0\u00be\u00d1\u0082\u00d0\u00b0\u00d0\u00b5\u00d0\u00bc",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Boris Alexeyev\u00f0\u009f\u0093\u00b8",
+  "is_still_participant": true,
+  "thread_path": "message_requests/borisalexeyev_2097484697872550",
+  "magic_words": [
+    
+  ],
+  "joinable_mode": {
+    "mode": 1,
+    "link": ""
+  },
+  "is_pending": true
+}

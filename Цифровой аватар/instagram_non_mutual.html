@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Список невзаимных подписок Instagram с поиском по username">
+  <title>Невзаимные подписки Instagram</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20242d;
+      --muted: #697386;
+      --line: #e4e7ee;
+      --paper: #ffffff;
+      --background: #f5f6fa;
+      --accent: #7655d6;
+      --accent-dark: #5638b5;
+      --accent-soft: #f0ebff;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.5;
+    }
+    main { width: min(920px, calc(100% - 32px)); margin: 42px auto; }
+    .hero { margin-bottom: 24px; }
+    .eyebrow {
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 6px; font-size: clamp(28px, 5vw, 42px); line-height: 1.15; letter-spacing: -.03em; }
+    h2 { margin: 0; font-size: 21px; letter-spacing: -.01em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 24px 0; }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 16px 18px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    .stat span { color: var(--muted); font-size: 13px; }
+    .stat strong { font-size: 26px; line-height: 1.1; }
+    .stat:last-child { background: var(--accent-soft); border-color: #dcd0ff; }
+    .stat:last-child strong { color: var(--accent-dark); }
+    .panel { padding: 24px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 30px rgba(32, 36, 45, .04); }
+    .panel-heading { display: flex; justify-content: space-between; gap: 16px; align-items: start; }
+    .panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .total-badge { flex: none; padding: 7px 11px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .toolbar { margin: 22px 0 14px; }
+    .toolbar label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 650; }
+    .search-row { display: flex; gap: 9px; }
+    input {
+      width: 100%;
+      min-width: 0;
+      padding: 11px 13px;
+      border: 1px solid #cfd5e0;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(118, 85, 214, .14); }
+    button {
+      flex: none;
+      padding: 10px 15px;
+      border: 1px solid #cfd5e0;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #f5f3fb; border-color: var(--accent); }
+    button:focus-visible, a:focus-visible { outline: 3px solid rgba(118, 85, 214, .35); outline-offset: 3px; }
+    .list-meta { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+    li { min-width: 0; }
+    a {
+      display: block;
+      padding: 8px 10px;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+      color: var(--accent-dark);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a::before {
+      content: "✓";
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: #dff5e7;
+      color: #147a43;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      vertical-align: middle;
+      opacity: 0;
+    }
+    a:hover { background: #f5f3fb; text-decoration: underline; text-underline-offset: 3px; }
+    .account.is-visited a,
+    a:visited { color: #147a43; }
+    .account.is-visited a { background: #f0faf3; }
+    .account.is-visited a::before,
+    a:visited::before { opacity: 1; }
+    .empty { margin: 22px 0 4px; padding: 18px; border-radius: 10px; background: #f7f7fa; color: var(--muted); text-align: center; }
+    footer { margin: 18px 4px 0; color: var(--muted); font-size: 12px; }
+    @media (max-width: 650px) {
+      main { margin: 24px auto; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel { padding: 18px; }
+      ul { gap: 4px; }
+      .panel-heading { display: block; }
+      .total-badge { display: inline-block; margin-top: 12px; }
+      .list-meta { display: block; }
+      .list-meta span { display: block; }
+    }
+    @media (max-width: 390px) {
+      .search-row { flex-direction: column; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="eyebrow">Instagram · анализ подписок</div>
+    <h1>Невзаимные подписки</h1>
+    <p class="subtitle">Аккаунты, на которые вы подписаны, но которые не подписаны на вас.</p>
+  </header>
+
+  <section class="stats" aria-label="Итоги сравнения">
+      <div class="stat"><span>Подписчики</span><strong>217</strong></div>
+      <div class="stat"><span>Подписки</span><strong>174</strong></div>
+      <div class="stat"><span>Взаимные</span><strong>70</strong></div>
+      <div class="stat"><span>Невзаимные</span><strong>104</strong></div>
+  </section>
+
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel-heading">
+      <div>
+        <h2 id="list-title">Список аккаунтов</h2>
+        <p>Отсортировано по username · всего <strong>104</strong></p>
+      </div>
+      <span class="total-badge">Всего: 104</span>
+    </div>
+
+    <div class="toolbar">
+      <label for="search">Поиск по username</label>
+      <div class="search-row">
+        <input id="search" type="search" placeholder="Например, @username или часть имени" autocomplete="off" spellcheck="false">
+        <button id="clear-search" type="button">Сбросить</button>
+      </div>
+    </div>
+
+    <div class="list-meta">
+      <span>Показано: <strong id="visible-count">104</strong></span>
+      <span>Нажмите на username · ✓ — профиль уже открыт</span>
+    </div>
+
+    <ul id="accounts">
+      <li class="account" data-username="___yana_zhuravleva___"><a href="https://www.instagram.com/___yana_zhuravleva___/" target="_blank" rel="noopener noreferrer">___yana_zhuravleva___</a></li>
+      <li class="account" data-username="_alinapanina_"><a href="https://www.instagram.com/_alinapanina_/" target="_blank" rel="noopener noreferrer">_alinapanina_</a></li>
+      <li class="account" data-username="_theamian"><a href="https://www.instagram.com/_theamian/" target="_blank" rel="noopener noreferrer">_theamian</a></li>
+      <li class="account" data-username="a.slvv"><a href="https://www.instagram.com/a.slvv/" target="_blank" rel="noopener noreferrer">a.slvv</a></li>
+      <li class="account" data-username="a__andrienko"><a href="https://www.instagram.com/a__andrienko/" target="_blank" rel="noopener noreferrer">a__andrienko</a></li>
+      <li class="account" data-username="ais_radikovich"><a href="https://www.instagram.com/ais_radikovich/" target="_blank" rel="noopener noreferrer">ais_radikovich</a></li>
+      <li class="account" data-username="aleks_10_04"><a href="https://www.instagram.com/aleks_10_04/" target="_blank" rel="noopener noreferrer">aleks_10_04</a></li>
+      <li class="account" data-username="alexander_lizunoff"><a href="https://www.instagram.com/alexander_lizunoff/" target="_blank" rel="noopener noreferrer">alexander_lizunoff</a></li>
+      <li class="account" data-username="amil.yar"><a href="https://www.instagram.com/amil.yar/" target="_blank" rel="noopener noreferrer">amil.yar</a></li>
+      <li class="account" data-username="anastasiad.v"><a href="https://www.instagram.com/anastasiad.v/" target="_blank" rel="noopener noreferrer">anastasiad.v</a></li>
+      <li class="account" data-username="anatoly.balzak"><a href="https://www.instagram.com/anatoly.balzak/" target="_blank" rel="noopener noreferrer">anatoly.balzak</a></li>
+      <li class="account" data-username="andreeva_dar"><a href="https://www.instagram.com/andreeva_dar/" target="_blank" rel="noopener noreferrer">andreeva_dar</a></li>
+      <li class="account" data-username="andreevna.kk43"><a href="https://www.instagram.com/andreevna.kk43/" target="_blank" rel="noopener noreferrer">andreevna.kk43</a></li>
+      <li class="account" data-username="andreyantonov888"><a href="https://www.instagram.com/andreyantonov888/" target="_blank" rel="noopener noreferrer">andreyantonov888</a></li>
+      <li class="account" data-username="anna_the_label"><a href="https://www.instagram.com/anna_the_label/" target="_blank" rel="noopener noreferrer">anna_the_label</a></li>
+      <li class="account" data-username="arabeska_kat"><a href="https://www.instagram.com/arabeska_kat/" target="_blank" rel="noopener noreferrer">arabeska_kat</a></li>
+      <li class="account" data-username="arkruglov"><a href="https://www.instagram.com/arkruglov/" target="_blank" rel="noopener noreferrer">arkruglov</a></li>
+      <li class="account" data-username="art_buket_asambadze"><a href="https://www.instagram.com/art_buket_asambadze/" target="_blank" rel="noopener noreferrer">art_buket_asambadze</a></li>
+      <li class="account" data-username="belokrylovstas"><a href="https://www.instagram.com/belokrylovstas/" target="_blank" rel="noopener noreferrer">belokrylovstas</a></li>
+      <li class="account" data-username="benelhozias"><a href="https://www.instagram.com/benelhozias/" target="_blank" rel="noopener noreferrer">benelhozias</a></li>
+      <li class="account" data-username="bibika.rus_"><a href="https://www.instagram.com/bibika.rus_/" target="_blank" rel="noopener noreferrer">bibika.rus_</a></li>
+      <li class="account" data-username="bondarenko_blog"><a href="https://www.instagram.com/bondarenko_blog/" target="_blank" rel="noopener noreferrer">bondarenko_blog</a></li>
+      <li class="account" data-username="bumagaz"><a href="https://www.instagram.com/bumagaz/" target="_blank" rel="noopener noreferrer">bumagaz</a></li>
+      <li class="account" data-username="chrstn_g"><a href="https://www.instagram.com/chrstn_g/" target="_blank" rel="noopener noreferrer">chrstn_g</a></li>
+      <li class="account" data-username="crypto_mamma"><a href="https://www.instagram.com/crypto_mamma/" target="_blank" rel="noopener noreferrer">crypto_mamma</a></li>
+      <li class="account" data-username="daria_dobriakova"><a href="https://www.instagram.com/daria_dobriakova/" target="_blank" rel="noopener noreferrer">daria_dobriakova</a></li>
+      <li class="account" data-username="dariagriii"><a href="https://www.instagram.com/dariagriii/" target="_blank" rel="noopener noreferrer">dariagriii</a></li>
+      <li class="account" data-username="darya_efr"><a href="https://www.instagram.com/darya_efr/" target="_blank" rel="noopener noreferrer">darya_efr</a></li>
+      <li class="account" data-username="elena_ivestpro"><a href="https://www.instagram.com/elena_ivestpro/" target="_blank" rel="noopener noreferrer">elena_ivestpro</a></li>
+      <li class="account" data-username="elitestarsmodelmanagement"><a href="https://www.instagram.com/elitestarsmodelmanagement/" target="_blank" rel="noopener noreferrer">elitestarsmodelmanagement</a></li>
+      <li class="account" data-username="elnurashuroff"><a href="https://www.instagram.com/elnurashuroff/" target="_blank" rel="noopener noreferrer">elnurashuroff</a></li>
+      <li class="account" data-username="evanrosenman"><a href="https://www.instagram.com/evanrosenman/" target="_blank" rel="noopener noreferrer">evanrosenman</a></li>
+      <li class="account" data-username="eveliinart"><a href="https://www.instagram.com/eveliinart/" target="_blank" rel="noopener noreferrer">eveliinart</a></li>
+      <li class="account" data-username="evgenwalker2"><a href="https://www.instagram.com/evgenwalker2/" target="_blank" rel="noopener noreferrer">evgenwalker2</a></li>
+      <li class="account" data-username="fashionfabrique_live"><a href="https://www.instagram.com/fashionfabrique_live/" target="_blank" rel="noopener noreferrer">fashionfabrique_live</a></li>
+      <li class="account" data-username="froll_ivan.model"><a href="https://www.instagram.com/froll_ivan.model/" target="_blank" rel="noopener noreferrer">froll_ivan.model</a></li>
+      <li class="account" data-username="gazimagomedova.a.a"><a href="https://www.instagram.com/gazimagomedova.a.a/" target="_blank" rel="noopener noreferrer">gazimagomedova.a.a</a></li>
+      <li class="account" data-username="giuzalchek"><a href="https://www.instagram.com/giuzalchek/" target="_blank" rel="noopener noreferrer">giuzalchek</a></li>
+      <li class="account" data-username="grent_ru"><a href="https://www.instagram.com/grent_ru/" target="_blank" rel="noopener noreferrer">grent_ru</a></li>
+      <li class="account" data-username="grigor_98"><a href="https://www.instagram.com/grigor_98/" target="_blank" rel="noopener noreferrer">grigor_98</a></li>
+      <li class="account" data-username="igoryanichoff"><a href="https://www.instagram.com/igoryanichoff/" target="_blank" rel="noopener noreferrer">igoryanichoff</a></li>
+      <li class="account" data-username="ilya_athlete"><a href="https://www.instagram.com/ilya_athlete/" target="_blank" rel="noopener noreferrer">ilya_athlete</a></li>
+      <li class="account" data-username="inessabesik"><a href="https://www.instagram.com/inessabesik/" target="_blank" rel="noopener noreferrer">inessabesik</a></li>
+      <li class="account" data-username="islamovrifat_"><a href="https://www.instagram.com/islamovrifat_/" target="_blank" rel="noopener noreferrer">islamovrifat_</a></li>
+      <li class="account" data-username="ivtrikotag"><a href="https://www.instagram.com/ivtrikotag/" target="_blank" rel="noopener noreferrer">ivtrikotag</a></li>
+      <li class="account" data-username="jasmine_devil"><a href="https://www.instagram.com/jasmine_devil/" target="_blank" rel="noopener noreferrer">jasmine_devil</a></li>
+      <li class="account" data-username="jsmodels_agency"><a href="https://www.instagram.com/jsmodels_agency/" target="_blank" rel="noopener noreferrer">jsmodels_agency</a></li>
+      <li class="account" data-username="justsee.cult"><a href="https://www.instagram.com/justsee.cult/" target="_blank" rel="noopener noreferrer">justsee.cult</a></li>
+      <li class="account" data-username="k.tambovtsev"><a href="https://www.instagram.com/k.tambovtsev/" target="_blank" rel="noopener noreferrer">k.tambovtsev</a></li>
+      <li class="account" data-username="kamalove.ru"><a href="https://www.instagram.com/kamalove.ru/" target="_blank" rel="noopener noreferrer">kamalove.ru</a></li>
+      <li class="account" data-username="katushakalashka"><a href="https://www.instagram.com/katushakalashka/" target="_blank" rel="noopener noreferrer">katushakalashka</a></li>
+      <li class="account" data-username="kirill_stulov"><a href="https://www.instagram.com/kirill_stulov/" target="_blank" rel="noopener noreferrer">kirill_stulov</a></li>
+      <li class="account" data-username="klimow_sergei"><a href="https://www.instagram.com/klimow_sergei/" target="_blank" rel="noopener noreferrer">klimow_sergei</a></li>
+      <li class="account" data-username="konstantin_kayava"><a href="https://www.instagram.com/konstantin_kayava/" target="_blank" rel="noopener noreferrer">konstantin_kayava</a></li>
+      <li class="account" data-username="ladanikonorova_"><a href="https://www.instagram.com/ladanikonorova_/" target="_blank" rel="noopener noreferrer">ladanikonorova_</a></li>
+      <li class="account" data-username="ldlatte_brand"><a href="https://www.instagram.com/ldlatte_brand/" target="_blank" rel="noopener noreferrer">ldlatte_brand</a></li>
+      <li class="account" data-username="led_soup"><a href="https://www.instagram.com/led_soup/" target="_blank" rel="noopener noreferrer">led_soup</a></li>
+      <li class="account" data-username="lenivins"><a href="https://www.instagram.com/lenivins/" target="_blank" rel="noopener noreferrer">lenivins</a></li>
+      <li class="account" data-username="m.bogoiavlenski"><a href="https://www.instagram.com/m.bogoiavlenski/" target="_blank" rel="noopener noreferrer">m.bogoiavlenski</a></li>
+      <li class="account" data-username="marilynagencyparis"><a href="https://www.instagram.com/marilynagencyparis/" target="_blank" rel="noopener noreferrer">marilynagencyparis</a></li>
+      <li class="account" data-username="marray_mondis"><a href="https://www.instagram.com/marray_mondis/" target="_blank" rel="noopener noreferrer">marray_mondis</a></li>
+      <li class="account" data-username="martirosov.gs"><a href="https://www.instagram.com/martirosov.gs/" target="_blank" rel="noopener noreferrer">martirosov.gs</a></li>
+      <li class="account" data-username="maxveselov"><a href="https://www.instagram.com/maxveselov/" target="_blank" rel="noopener noreferrer">maxveselov</a></li>
+      <li class="account" data-username="mode__management"><a href="https://www.instagram.com/mode__management/" target="_blank" rel="noopener noreferrer">mode__management</a></li>
+      <li class="account" data-username="mugretnug"><a href="https://www.instagram.com/mugretnug/" target="_blank" rel="noopener noreferrer">mugretnug</a></li>
+      <li class="account" data-username="n.niksyy"><a href="https://www.instagram.com/n.niksyy/" target="_blank" rel="noopener noreferrer">n.niksyy</a></li>
+      <li class="account" data-username="nadiakendysh"><a href="https://www.instagram.com/nadiakendysh/" target="_blank" rel="noopener noreferrer">nadiakendysh</a></li>
+      <li class="account" data-username="natali_ivanovo37"><a href="https://www.instagram.com/natali_ivanovo37/" target="_blank" rel="noopener noreferrer">natali_ivanovo37</a></li>
+      <li class="account" data-username="natasha_rogovskaya_"><a href="https://www.instagram.com/natasha_rogovskaya_/" target="_blank" rel="noopener noreferrer">natasha_rogovskaya_</a></li>
+      <li class="account" data-username="naya.sutra"><a href="https://www.instagram.com/naya.sutra/" target="_blank" rel="noopener noreferrer">naya.sutra</a></li>
+      <li class="account" data-username="nazarovamur"><a href="https://www.instagram.com/nazarovamur/" target="_blank" rel="noopener noreferrer">nazarovamur</a></li>
+      <li class="account" data-username="nemskaya21"><a href="https://www.instagram.com/nemskaya21/" target="_blank" rel="noopener noreferrer">nemskaya21</a></li>
+      <li class="account" data-username="nimble032"><a href="https://www.instagram.com/nimble032/" target="_blank" rel="noopener noreferrer">nimble032</a></li>
+      <li class="account" data-username="o.chereshnya"><a href="https://www.instagram.com/o.chereshnya/" target="_blank" rel="noopener noreferrer">o.chereshnya</a></li>
+      <li class="account" data-username="offline_croki"><a href="https://www.instagram.com/offline_croki/" target="_blank" rel="noopener noreferrer">offline_croki</a></li>
+      <li class="account" data-username="olegtinkov"><a href="https://www.instagram.com/olegtinkov/" target="_blank" rel="noopener noreferrer">olegtinkov</a></li>
+      <li class="account" data-username="on.karelina"><a href="https://www.instagram.com/on.karelina/" target="_blank" rel="noopener noreferrer">on.karelina</a></li>
+      <li class="account" data-username="passagemodels.ru"><a href="https://www.instagram.com/passagemodels.ru/" target="_blank" rel="noopener noreferrer">passagemodels.ru</a></li>
+      <li class="account" data-username="pismareva_alina"><a href="https://www.instagram.com/pismareva_alina/" target="_blank" rel="noopener noreferrer">pismareva_alina</a></li>
+      <li class="account" data-username="poletovaelena"><a href="https://www.instagram.com/poletovaelena/" target="_blank" rel="noopener noreferrer">poletovaelena</a></li>
+      <li class="account" data-username="predmetka1"><a href="https://www.instagram.com/predmetka1/" target="_blank" rel="noopener noreferrer">predmetka1</a></li>
+      <li class="account" data-username="ruslan_sunovarov"><a href="https://www.instagram.com/ruslan_sunovarov/" target="_blank" rel="noopener noreferrer">ruslan_sunovarov</a></li>
+      <li class="account" data-username="rythmnnpoetry"><a href="https://www.instagram.com/rythmnnpoetry/" target="_blank" rel="noopener noreferrer">rythmnnpoetry</a></li>
+      <li class="account" data-username="saltstudio_iv"><a href="https://www.instagram.com/saltstudio_iv/" target="_blank" rel="noopener noreferrer">saltstudio_iv</a></li>
+      <li class="account" data-username="siaaaastr"><a href="https://www.instagram.com/siaaaastr/" target="_blank" rel="noopener noreferrer">siaaaastr</a></li>
+      <li class="account" data-username="sofabelll"><a href="https://www.instagram.com/sofabelll/" target="_blank" rel="noopener noreferrer">sofabelll</a></li>
+      <li class="account" data-username="starokorovmodel"><a href="https://www.instagram.com/starokorovmodel/" target="_blank" rel="noopener noreferrer">starokorovmodel</a></li>
+      <li class="account" data-username="svekla_s"><a href="https://www.instagram.com/svekla_s/" target="_blank" rel="noopener noreferrer">svekla_s</a></li>
+      <li class="account" data-username="svetashirshova"><a href="https://www.instagram.com/svetashirshova/" target="_blank" rel="noopener noreferrer">svetashirshova</a></li>
+      <li class="account" data-username="svetta.therapist"><a href="https://www.instagram.com/svetta.therapist/" target="_blank" rel="noopener noreferrer">svetta.therapist</a></li>
+      <li class="account" data-username="t.a.tarasova"><a href="https://www.instagram.com/t.a.tarasova/" target="_blank" rel="noopener noreferrer">t.a.tarasova</a></li>
+      <li class="account" data-username="tatiana_sterlikova_"><a href="https://www.instagram.com/tatiana_sterlikova_/" target="_blank" rel="noopener noreferrer">tatiana_sterlikova_</a></li>
+      <li class="account" data-username="tekstura_bureau"><a href="https://www.instagram.com/tekstura_bureau/" target="_blank" rel="noopener noreferrer">tekstura_bureau</a></li>
+      <li class="account" data-username="torifritsler"><a href="https://www.instagram.com/torifritsler/" target="_blank" rel="noopener noreferrer">torifritsler</a></li>
+      <li class="account" data-username="tot_samy_taxist"><a href="https://www.instagram.com/tot_samy_taxist/" target="_blank" rel="noopener noreferrer">tot_samy_taxist</a></li>
+      <li class="account" data-username="vaganovasn"><a href="https://www.instagram.com/vaganovasn/" target="_blank" rel="noopener noreferrer">vaganovasn</a></li>
+      <li class="account" data-username="viktoriya_bolshova"><a href="https://www.instagram.com/viktoriya_bolshova/" target="_blank" rel="noopener noreferrer">viktoriya_bolshova</a></li>
+      <li class="account" data-username="visa_first"><a href="https://www.instagram.com/visa_first/" target="_blank" rel="noopener noreferrer">visa_first</a></li>
+      <li class="account" data-username="vladimirchallenger"><a href="https://www.instagram.com/vladimirchallenger/" target="_blank" rel="noopener noreferrer">vladimirchallenger</a></li>
+      <li class="account" data-username="vuk_varagich"><a href="https://www.instagram.com/vuk_varagich/" target="_blank" rel="noopener noreferrer">vuk_varagich</a></li>
+      <li class="account" data-username="yasnikov_kirill"><a href="https://www.instagram.com/yasnikov_kirill/" target="_blank" rel="noopener noreferrer">yasnikov_kirill</a></li>
+      <li class="account" data-username="yulyayulk"><a href="https://www.instagram.com/yulyayulk/" target="_blank" rel="noopener noreferrer">yulyayulk</a></li>
+      <li class="account" data-username="zeusy1"><a href="https://www.instagram.com/zeusy1/" target="_blank" rel="noopener noreferrer">zeusy1</a></li>
+      <li class="account" data-username="zhenjalevchenko"><a href="https://www.instagram.com/zhenjalevchenko/" target="_blank" rel="noopener noreferrer">zhenjalevchenko</a></li>
+    </ul>
+    <p class="empty" id="empty" hidden>По вашему запросу аккаунты не найдены.</p>
+  </section>
+
+  <footer>Сравнение выполнено по уникальным username из followers_1.json и following.json; отображаемые имена не использовались. Зелёная ✓ сохраняется в этом браузере после перехода по ссылке.</footer>
+</main>
+<script>
+  (() => {
+    const input = document.getElementById('search');
+    const clearButton = document.getElementById('clear-search');
+    const items = Array.from(document.querySelectorAll('.account'));
+    const visibleCount = document.getElementById('visible-count');
+    const emptyMessage = document.getElementById('empty');
+    const visitedStorageKey = 'instagram-non-mutual-visited-v1';
+    let visitedUsernames = new Set();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(visitedStorageKey) || '[]');
+      if (Array.isArray(saved)) {
+        visitedUsernames = new Set(saved.filter((value) => typeof value === 'string'));
+      }
+    } catch (error) {
+      // Local files may block storage; marking still works in this tab.
+    }
+
+    function saveVisitedUsernames() {
+      try {
+        localStorage.setItem(visitedStorageKey, JSON.stringify(Array.from(visitedUsernames)));
+      } catch (error) {
+        // Keep the mark for the current session if storage is blocked.
+      }
+    }
+
+    function markVisited(item) {
+      const username = item.dataset.username.toLocaleLowerCase();
+      visitedUsernames.add(username);
+      item.classList.add('is-visited');
+      item.querySelector('a').title = 'Профиль уже открыт';
+      saveVisitedUsernames();
+    }
+
+    items.forEach((item) => {
+      const username = item.dataset.username.toLocaleLowerCase();
+      const link = item.querySelector('a');
+      if (visitedUsernames.has(username)) {
+        item.classList.add('is-visited');
+        link.title = 'Профиль уже открыт';
+      }
+      link.addEventListener('click', () => markVisited(item));
+      link.addEventListener('auxclick', (event) => {
+        if (event.button === 1) markVisited(item);
+      });
+    });
+
+    function filterAccounts() {
+      const query = input.value.trim().toLocaleLowerCase().replace(/^@/, '');
+      let shown = 0;
+      items.forEach((item) => {
+        const matches = !query || item.dataset.username.toLocaleLowerCase().includes(query);
+        item.hidden = !matches;
+        if (matches) shown += 1;
+      });
+      visibleCount.textContent = String(shown);
+      emptyMessage.hidden = shown !== 0;
+    }
+
+    input.addEventListener('input', filterAccounts);
+    clearButton.addEventListener('click', () => {
+      input.value = '';
+      filterAccounts();
+      input.focus();
+    });
+    filterAccounts();
+  })();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a719a3d7a8062a73',t:'MTc5ODU1NjA2Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a719a3d7a8062a73',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

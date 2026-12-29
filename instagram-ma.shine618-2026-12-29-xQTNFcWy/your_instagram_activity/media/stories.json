@@ -1,0 +1,61 @@
+{
+  "ig_stories": [
+    {
+      "uri": "media/other/17914126926306228.mp4",
+      "creation_timestamp": 1795980192,
+      "media_metadata": {
+        "video_metadata": {
+          "exif_data": [
+            {
+              "device_id": "android-960efc768713880f",
+              "camera_position": "unknown",
+              "date_time_original": "19040101T000000.000Z",
+              "source_type": "0"
+            }
+          ]
+        },
+        "camera_metadata": {
+          "has_camera_metadata": false
+        }
+      },
+      "title": "",
+      "cross_post_source": {
+        "source_app": "FB"
+      },
+      "dubbing_info": [
+        
+      ],
+      "media_variants": [
+        
+      ]
+    },
+    {
+      "uri": "media/other/17991824291808940.mp4",
+      "creation_timestamp": 1782253543,
+      "media_metadata": {
+        "video_metadata": {
+          "exif_data": [
+            {
+              "device_id": "7F0CB69E-D3BE-47E2-A42C-5575BFC0B196",
+              "camera_position": "unknown",
+              "source_type": "feed_reshare"
+            }
+          ]
+        },
+        "camera_metadata": {
+          "has_camera_metadata": false
+        }
+      },
+      "title": "",
+      "cross_post_source": {
+        "source_app": "FB"
+      },
+      "dubbing_info": [
+        
+      ],
+      "media_variants": [
+        
+      ]
+    }
+  ]
+}

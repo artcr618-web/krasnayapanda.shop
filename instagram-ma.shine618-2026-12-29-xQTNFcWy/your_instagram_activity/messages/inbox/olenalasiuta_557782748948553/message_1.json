@@ -1,0 +1,25 @@
+{
+  "participants": [
+    {
+      "name": "Olena Lasiuta"
+    },
+    {
+      "name": "\u00d0\u009c\u00d0\u00b0\u00d1\u0080\u00d0\u00b8\u00d1\u008f \u00d0\u009d\u00d0\u00b0\u00d1\u0083\u00d0\u00bc\u00d0\u00be\u00d0\u00b2\u00d0\u00b0"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "\u00d0\u009c\u00d0\u00b0\u00d1\u0080\u00d0\u00b8\u00d1\u008f \u00d0\u009d\u00d0\u00b0\u00d1\u0083\u00d0\u00bc\u00d0\u00be\u00d0\u00b2\u00d0\u00b0",
+      "timestamp_ms": 1796412598614,
+      "content": "\u00f0\u009f\u0091\u008f",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Olena Lasiuta",
+  "is_still_participant": true,
+  "thread_path": "inbox/olenalasiuta_557782748948553",
+  "magic_words": [
+    
+  ]
+}
