@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Управление подписками Instagram (@ma.shine618)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #151e2e;
+      --card-hover: #1e2c42;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --accent: #818cf8;
+      --checked-bg: #1c2738;
+      --checked-border: #334155;
+      --unfollowed-tag-bg: rgba(239, 68, 68, 0.15);
+      --unfollowed-tag-color: #f87171;
+      --mutual-color: #34d399;
+      --border: #243247;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(21, 30, 46, 0.98), rgba(11, 17, 28, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.5);
+      position: sticky;
+      top: 12px;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 800;
+      background: linear-gradient(to right, #38bdf8, #818cf8, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.3px;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    /* ПЕРЕКЛЮЧАТЕЛИ-ВКЛАДКИ */
+    .tabs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tab-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: inherit;
+      user-select: none;
+    }
+
+    .tab-card:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: #475569;
+      transform: translateY(-2px);
+    }
+
+    .tab-card.active {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: var(--primary);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+    }
+
+    .tab-card.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 15%;
+      right: 15%;
+      height: 3px;
+      background: var(--primary);
+      border-radius: 3px 3px 0 0;
+    }
+
+    /* Акцент для вкладки "Невзаимные" */
+    .tab-card[data-tab="non_followers"].active {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: #fb7185;
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.2);
+    }
+    .tab-card[data-tab="non_followers"].active::after {
+      background: #fb7185;
+    }
+
+    /* Акцент для вкладки "Отписались" */
+    .tab-card[data-tab="unfollowed"].active {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: #34d399;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.2);
+    }
+    .tab-card[data-tab="unfollowed"].active::after {
+      background: #34d399;
+    }
+
+    .tab-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .tab-number {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.2s;
+    }
+
+    .tab-card.active .tab-number {
+      color: var(--primary);
+    }
+    .tab-card[data-tab="non_followers"].active .tab-number {
+      color: #fb7185;
+    }
+    .tab-card[data-tab="unfollowed"].active .tab-number {
+      color: #34d399;
+    }
+
+    /* Toolbars: Search & Sorting */
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .row-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 220px;
+      background: rgba(11, 17, 28, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      background: #1e2c42;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #2b3d59;
+      border-color: #475569;
+    }
+
+    .sort-group {
+      display: inline-flex;
+      background: rgba(11, 17, 28, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .sort-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .sort-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .sort-btn.active {
+      background: var(--primary);
+      color: #090d16;
+      font-weight: 700;
+    }
+
+    .sort-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      margin-right: 4px;
+    }
+
+    /* Список элементов */
+    .view-title-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 16px 4px 10px 4px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .view-title-bar strong {
+      color: #fff;
+    }
+
+    .user-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .user-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .user-item:hover {
+      background: var(--card-hover);
+      border-color: #3b82f6;
+      transform: translateX(4px);
+    }
+
+    .user-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .user-index {
+      font-size: 12px;
+      color: var(--text-muted);
+      width: 36px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Чекбокс отписки */
+    .custom-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      background: rgba(11, 17, 28, 0.6);
+      flex-shrink: 0;
+    }
+
+    .custom-checkbox svg {
+      display: none;
+      width: 14px;
+      height: 14px;
+      stroke: white;
+      stroke-width: 3;
+      fill: none;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .user-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .user-link {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: color 0.15s;
+    }
+
+    .user-link:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    .user-date {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .badge-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .badge-pill.mutual {
+      background: rgba(52, 211, 153, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+
+    .badge-pill.unfollowed {
+      background: var(--unfollowed-tag-bg);
+      color: var(--unfollowed-tag-color);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .open-btn {
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .open-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+      transform: scale(1.02);
+    }
+
+    /* Checked (Отписались) состояние */
+    .user-item.is-unfollowed {
+      background: var(--checked-bg);
+      border-color: var(--checked-border);
+      opacity: 0.8;
+    }
+
+    .user-item.is-unfollowed .custom-checkbox {
+      background: #10b981;
+      border-color: #10b981;
+    }
+
+    .user-item.is-unfollowed .custom-checkbox svg {
+      display: block;
+    }
+
+    .user-item.is-unfollowed .user-link {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+      background: var(--card-bg);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 36px;
+      margin-bottom: 24px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div>
+          <h1>Управление подписками Instagram</h1>
+          <p class="subtitle">Аккаунт: <strong>@ma.shine618</strong> • Кликайте по вкладкам для просмотра нужного списка</p>
+        </div>
+      </div>
+
+      <!-- КЛИКАБЕЛЬНЫЕ ВКЛАДКИ-ПЕРЕКЛЮЧАТЕЛИ С ЖИВЫМ АЛГОРИТМОМ ПЕРЕСЧЕТА -->
+      <div class="tabs-grid">
+        <button class="tab-card" data-tab="all_following" onclick="switchTab('all_following')">
+          <span class="tab-label">Подписок</span>
+          <span class="tab-number" id="numFollowing">639</span>
+        </button>
+
+        <button class="tab-card" data-tab="followers" onclick="switchTab('followers')">
+          <span class="tab-label">Подписчиков</span>
+          <span class="tab-number" id="numFollowers">180</span>
+        </button>
+
+        <button class="tab-card" data-tab="mutual" onclick="switchTab('mutual')">
+          <span class="tab-label">Взаимные</span>
+          <span class="tab-number" id="numMutual">12</span>
+        </button>
+
+        <button class="tab-card active" data-tab="non_followers" onclick="switchTab('non_followers')">
+          <span class="tab-label">Невзаимных</span>
+          <span class="tab-number" id="numNonFollowers">627</span>
+        </button>
+
+        <button class="tab-card" data-tab="unfollowed" onclick="switchTab('unfollowed')">
+          <span class="tab-label">Обработано</span>
+          <span class="tab-number" id="numProcessed">0</span>
+        </button>
+      </div>
+
+      <!-- ПАНЕЛЬ ПОИСКА И СОРТИРОВКИ -->
+      <div class="toolbar">
+        <div class="row-controls">
+          <input type="text" id="searchInput" class="search-input" placeholder="Поиск по никнейму..." oninput="handleSearch()">
+          <button class="btn" onclick="resetChecks()">Сбросить отметки</button>
+        </div>
+
+        <div class="row-controls">
+          <span class="sort-label">Сортировка:</span>
+          <div class="sort-group" id="sortGroup">
+            <button class="sort-btn active" data-sort="newest" onclick="setSort('newest')">Сначала новые ↓</button>
+            <button class="sort-btn" data-sort="oldest" onclick="setSort('oldest')">Сначала старые ↑</button>
+            <button class="sort-btn" data-sort="az" onclick="setSort('az')">А → Я (A-Z)</button>
+            <button class="sort-btn" data-sort="za" onclick="setSort('za')">Я → А (Z-A)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="view-title-bar">
+      <span id="viewTitleDesc">Отображается: <strong>Невзаимные подписки</strong></span>
+      <span id="viewCountDesc">Показано: <strong>627</strong></span>
+    </div>
+
+    <!-- СПИСОК АККАУНТОВ -->
+    <div class="user-list" id="userList"></div>
+
+    <div class="footer">
+      Выгрузка данных Instagram от 30.12.2026 • При клике на аккаунт или «Открыть» проставляется отметка отписки
+    </div>
+  </div>
+
+  <script>
+    // Данные из архива
+    const RAW_FOLLOWERS = [{"username": "nemskaya21", "timestamp": 1796725139, "date_str": "08.12.2026"}, {"username": "icyx_devlegendh", "timestamp": 1795598298, "date_str": "25.11.2026"}, {"username": "psiholog__elena", "timestamp": 1794760712, "date_str": "15.11.2026"}, {"username": "graphicdesign.ki", "timestamp": 1791908018, "date_str": "13.10.2026"}, {"username": "88salehub___com", "timestamp": 1788702357, "date_str": "06.09.2026"}, {"username": "cargor211", "timestamp": 1788433528, "date_str": "03.09.2026"}, {"username": "ayax_013", "timestamp": 1787864565, "date_str": "27.08.2026"}, {"username": "tvoi_buket_rose174_mgn", "timestamp": 1787546608, "date_str": "24.08.2026"}, {"username": "logistics.talor", "timestamp": 1787214400, "date_str": "20.08.2026"}, {"username": "emma.em85", "timestamp": 1786686008, "date_str": "14.08.2026"}, {"username": "_viiika_99", "timestamp": 1785965288, "date_str": "05.08.2026"}, {"username": "yaroslavik001", "timestamp": 1785824743, "date_str": "04.08.2026"}, {"username": "7he.heaven", "timestamp": 1784751804, "date_str": "22.07.2026"}, {"username": "logistics_company4853", "timestamp": 1784023190, "date_str": "14.07.2026"}, {"username": "kato.161", "timestamp": 1783960198, "date_str": "13.07.2026"}, {"username": "mark_frenkelshtein", "timestamp": 1783876700, "date_str": "12.07.2026"}, {"username": "zhechev_daniil", "timestamp": 1783782149, "date_str": "11.07.2026"}, {"username": "infographica_rich", "timestamp": 1783433927, "date_str": "07.07.2026"}, {"username": "bspsewing_spb", "timestamp": 1781613191, "date_str": "16.06.2026"}, {"username": "nikkasumi", "timestamp": 1781479912, "date_str": "14.06.2026"}, {"username": "elkigolki_plesheevolake", "timestamp": 1780223221, "date_str": "31.05.2026"}, {"username": "misha_kamaaaa", "timestamp": 1772449044, "date_str": "02.03.2026"}, {"username": "_emily.ph_", "timestamp": 1748602829, "date_str": "30.05.2025"}, {"username": "zitizizizi222", "timestamp": 1694262202, "date_str": "09.09.2023"}, {"username": "okay_nails_studio", "timestamp": 1679130266, "date_str": "18.03.2023"}, {"username": "molsov_minzdrav37", "timestamp": 1675260445, "date_str": "01.02.2023"}, {"username": "iuriiapar", "timestamp": 1674222165, "date_str": "20.01.2023"}, {"username": "_alena.browss_", "timestamp": 1670619951, "date_str": "09.12.2022"}, {"username": "luks_baraholka_men", "timestamp": 1663772832, "date_str": "21.09.2022"}, {"username": "all_amigo", "timestamp": 1662543290, "date_str": "07.09.2022"}, {"username": "tanczal37", "timestamp": 1662317874, "date_str": "04.09.2022"}, {"username": "mode.production.128", "timestamp": 1658786046, "date_str": "25.07.2022"}, {"username": "kolosssandra", "timestamp": 1657047593, "date_str": "05.07.2022"}, {"username": "luxe_brand_shop_37", "timestamp": 1654785856, "date_str": "09.06.2022"}, {"username": "kontrabass_photostudio", "timestamp": 1653761942, "date_str": "28.05.2022"}, {"username": "stiffi_design", "timestamp": 1651326255, "date_str": "30.04.2022"}, {"username": "lee_chio09", "timestamp": 1648845620, "date_str": "01.04.2022"}, {"username": "an.temple", "timestamp": 1648800888, "date_str": "01.04.2022"}, {"username": "amberli_showroom", "timestamp": 1648719074, "date_str": "31.03.2022"}, {"username": "simargl_ns", "timestamp": 1646337710, "date_str": "03.03.2022"}, {"username": "solo_arnova", "timestamp": 1646226356, "date_str": "02.03.2022"}, {"username": "smorodinovaalinai", "timestamp": 1645894252, "date_str": "26.02.2022"}, {"username": "elegante_bq", "timestamp": 1645420892, "date_str": "21.02.2022"}, {"username": "krotkova8884", "timestamp": 1644921795, "date_str": "15.02.2022"}, {"username": "katalog_bergmann", "timestamp": 1644736184, "date_str": "13.02.2022"}, {"username": "belisebain4578", "timestamp": 1644468132, "date_str": "10.02.2022"}, {"username": "smorodinovavikai", "timestamp": 1644063448, "date_str": "05.02.2022"}, {"username": "konstant_in888", "timestamp": 1643586607, "date_str": "30.01.2022"}, {"username": "hot.story.ru", "timestamp": 1643516617, "date_str": "30.01.2022"}, {"username": "dolotov_model", "timestamp": 1643209138, "date_str": "26.01.2022"}, {"username": "askona_ekb", "timestamp": 1642839306, "date_str": "22.01.2022"}, {"username": "alen4a_23", "timestamp": 1641838969, "date_str": "10.01.2022"}, {"username": "taisia_dolotova", "timestamp": 1638696748, "date_str": "05.12.2021"}, {"username": "_kooltaar_", "timestamp": 1637099419, "date_str": "16.11.2021"}, {"username": "zubastikshop", "timestamp": 1636697803, "date_str": "12.11.2021"}, {"username": "alf37ru", "timestamp": 1636649093, "date_str": "11.11.2021"}, {"username": "lazer_room_37", "timestamp": 1636485129, "date_str": "09.11.2021"}, {"username": "n.e.w._casual", "timestamp": 1636362573, "date_str": "08.11.2021"}, {"username": "resnicy.ivanovo1998", "timestamp": 1636098847, "date_str": "05.11.2021"}, {"username": "katys_koval", "timestamp": 1633589623, "date_str": "07.10.2021"}, {"username": "d.aniuta.d", "timestamp": 1633445665, "date_str": "05.10.2021"}, {"username": "rabochaya_odejhda", "timestamp": 1633154813, "date_str": "02.10.2021"}, {"username": "rekordman", "timestamp": 1632728883, "date_str": "27.09.2021"}, {"username": "dashaprokat37", "timestamp": 1632597077, "date_str": "25.09.2021"}, {"username": "korobkikzn", "timestamp": 1632383847, "date_str": "23.09.2021"}, {"username": "eksyrko", "timestamp": 1632196137, "date_str": "21.09.2021"}, {"username": "foto_marketplace_iv", "timestamp": 1632076396, "date_str": "19.09.2021"}, {"username": "zara__inoue", "timestamp": 1631831857, "date_str": "16.09.2021"}, {"username": "sasha.hair37", "timestamp": 1630418872, "date_str": "31.08.2021"}, {"username": "igitxanyan.arm", "timestamp": 1629998091, "date_str": "26.08.2021"}, {"username": "brunette_172", "timestamp": 1629884751, "date_str": "25.08.2021"}, {"username": "dolotova.a", "timestamp": 1629653599, "date_str": "22.08.2021"}, {"username": "arishop_moscow", "timestamp": 1629444557, "date_str": "20.08.2021"}, {"username": "shx.ru_iv", "timestamp": 1629357947, "date_str": "19.08.2021"}, {"username": "photoevgeny", "timestamp": 1629317305, "date_str": "18.08.2021"}, {"username": "mukha4370", "timestamp": 1627271621, "date_str": "26.07.2021"}, {"username": "brunette174cm", "timestamp": 1627120382, "date_str": "24.07.2021"}, {"username": "alexander__mukhin", "timestamp": 1625995742, "date_str": "11.07.2021"}, {"username": "nd_knives", "timestamp": 1623820597, "date_str": "16.06.2021"}, {"username": "darkcloud.37", "timestamp": 1623609301, "date_str": "13.06.2021"}, {"username": "danilaartmaster", "timestamp": 1623585168, "date_str": "13.06.2021"}, {"username": "wownikitos", "timestamp": 1623409446, "date_str": "11.06.2021"}, {"username": "waken_brand", "timestamp": 1620669366, "date_str": "10.05.2021"}, {"username": "torifritsler", "timestamp": 1619255767, "date_str": "24.04.2021"}, {"username": "demilie_medolubov", "timestamp": 1618393676, "date_str": "14.04.2021"}, {"username": "tfp_ivanovo", "timestamp": 1617350760, "date_str": "02.04.2021"}, {"username": "aleksei_bergmann", "timestamp": 1617283903, "date_str": "01.04.2021"}, {"username": "dragomir942", "timestamp": 1615782336, "date_str": "15.03.2021"}, {"username": "diamond_kids_official", "timestamp": 1615462801, "date_str": "11.03.2021"}, {"username": "tatyana_pavlova25", "timestamp": 1614737143, "date_str": "03.03.2021"}, {"username": "igryshka_nastyshka", "timestamp": 1614518046, "date_str": "28.02.2021"}, {"username": "alpha_nizhny_novgorod", "timestamp": 1614371767, "date_str": "26.02.2021"}, {"username": "malahov_studio", "timestamp": 1613928293, "date_str": "21.02.2021"}, {"username": "lena_lobanova_", "timestamp": 1613906670, "date_str": "21.02.2021"}, {"username": "dikovden", "timestamp": 1613490255, "date_str": "16.02.2021"}, {"username": "shirokowivan", "timestamp": 1613219556, "date_str": "13.02.2021"}, {"username": "kerikol_photos", "timestamp": 1612335005, "date_str": "03.02.2021"}, {"username": "bobkova289", "timestamp": 1611646136, "date_str": "26.01.2021"}, {"username": "nottebianca_spb", "timestamp": 1611044690, "date_str": "19.01.2021"}, {"username": "sergeisidorov592", "timestamp": 1610649242, "date_str": "14.01.2021"}, {"username": "speedcarservice_msk", "timestamp": 1610047036, "date_str": "07.01.2021"}, {"username": "prorazbor", "timestamp": 1609761125, "date_str": "04.01.2021"}, {"username": "kunyshina_artist", "timestamp": 1608754053, "date_str": "23.12.2020"}, {"username": "worldmlx52", "timestamp": 1607948863, "date_str": "14.12.2020"}, {"username": "kharcheva48", "timestamp": 1605723464, "date_str": "18.11.2020"}, {"username": "v.smirnov_studio", "timestamp": 1605181209, "date_str": "12.11.2020"}, {"username": "territoriya_mitsubishi", "timestamp": 1605115349, "date_str": "11.11.2020"}, {"username": "shopponii", "timestamp": 1604428578, "date_str": "03.11.2020"}, {"username": "chelovektvoiliubimyi", "timestamp": 1604088977, "date_str": "30.10.2020"}, {"username": "md__mazedul", "timestamp": 1602712168, "date_str": "14.10.2020"}, {"username": "pandaart.photo", "timestamp": 1602443678, "date_str": "11.10.2020"}, {"username": "caw_live", "timestamp": 1602348387, "date_str": "10.10.2020"}, {"username": "opt_tovari_tursiy", "timestamp": 1601816696, "date_str": "04.10.2020"}, {"username": "konstantinrask", "timestamp": 1601146318, "date_str": "26.09.2020"}, {"username": "elena_ivart", "timestamp": 1598293469, "date_str": "24.08.2020"}, {"username": "mikulin.sp", "timestamp": 1595917897, "date_str": "28.07.2020"}, {"username": "pablo_nikonov", "timestamp": 1595626051, "date_str": "24.07.2020"}, {"username": "vasilyeva3", "timestamp": 1594067601, "date_str": "06.07.2020"}, {"username": "belitskay_y", "timestamp": 1593243174, "date_str": "27.06.2020"}, {"username": "olenalas", "timestamp": 1588795675, "date_str": "06.05.2020"}, {"username": "anastasitusya", "timestamp": 1588004972, "date_str": "27.04.2020"}, {"username": "klavdiia.rudina", "timestamp": 1587323497, "date_str": "19.04.2020"}, {"username": "stotsky__amid", "timestamp": 1586816061, "date_str": "13.04.2020"}, {"username": "0punisher_", "timestamp": 1586815682, "date_str": "13.04.2020"}, {"username": "validol_ss", "timestamp": 1586119632, "date_str": "05.04.2020"}, {"username": "lancer.parts", "timestamp": 1585757888, "date_str": "01.04.2020"}, {"username": "lerakovaleshka", "timestamp": 1585210958, "date_str": "26.03.2020"}, {"username": "st_vladislav_", "timestamp": 1585206530, "date_str": "26.03.2020"}, {"username": "pivoedoof", "timestamp": 1585206530, "date_str": "26.03.2020"}, {"username": "trofimov7914", "timestamp": 1584909853, "date_str": "22.03.2020"}, {"username": "antonvolando", "timestamp": 1582018957, "date_str": "18.02.2020"}, {"username": "paleh_habltant", "timestamp": 1581962946, "date_str": "17.02.2020"}, {"username": "groshev_photo", "timestamp": 1581481870, "date_str": "12.02.2020"}, {"username": "pave_l775", "timestamp": 1581105643, "date_str": "07.02.2020"}, {"username": "chetki_for_you", "timestamp": 1581090454, "date_str": "07.02.2020"}, {"username": "little_hickea", "timestamp": 1580317242, "date_str": "29.01.2020"}, {"username": "dimitrievsky_church", "timestamp": 1579848144, "date_str": "24.01.2020"}, {"username": "mygreenway.iv37", "timestamp": 1579798152, "date_str": "23.01.2020"}, {"username": "for_family_37_", "timestamp": 1579602351, "date_str": "21.01.2020"}, {"username": "xiaomi_ivanovo", "timestamp": 1579546843, "date_str": "20.01.2020"}, {"username": "alex_bro_17", "timestamp": 1579464785, "date_str": "19.01.2020"}, {"username": "zdorovye.ivanovo", "timestamp": 1579420961, "date_str": "19.01.2020"}, {"username": "krylov_icon_palekh", "timestamp": 1578307937, "date_str": "06.01.2020"}, {"username": "evgeniy_belousoff", "timestamp": 1577544088, "date_str": "28.12.2019"}, {"username": "igitkhanian.armen", "timestamp": 1577100064, "date_str": "23.12.2019"}, {"username": "dmitriiporoshin", "timestamp": 1576821405, "date_str": "20.12.2019"}, {"username": "kseniasolomonov", "timestamp": 1576787353, "date_str": "19.12.2019"}, {"username": "annsurikova", "timestamp": 1576662414, "date_str": "18.12.2019"}, {"username": "magnetic_fashion_store", "timestamp": 1576581321, "date_str": "17.12.2019"}, {"username": "lovec_snov_n", "timestamp": 1576524102, "date_str": "16.12.2019"}, {"username": "alexandrr.golubev", "timestamp": 1576411417, "date_str": "15.12.2019"}, {"username": "kunyshina_muah", "timestamp": 1576400198, "date_str": "15.12.2019"}, {"username": "evaoksvas", "timestamp": 1576388866, "date_str": "15.12.2019"}, {"username": "timofeewiwan", "timestamp": 1576265288, "date_str": "13.12.2019"}, {"username": "els__icon", "timestamp": 1576251070, "date_str": "13.12.2019"}, {"username": "stanislav.varzin", "timestamp": 1576134059, "date_str": "12.12.2019"}, {"username": "rf_first_", "timestamp": 1576062038, "date_str": "11.12.2019"}, {"username": "alexanderdrumsafe", "timestamp": 1576048913, "date_str": "11.12.2019"}, {"username": "sleepwalker8742", "timestamp": 1575877374, "date_str": "09.12.2019"}, {"username": "zhiryakovandrey", "timestamp": 1575716531, "date_str": "07.12.2019"}, {"username": "sven37l", "timestamp": 1575710140, "date_str": "07.12.2019"}, {"username": "aniker2014", "timestamp": 1575708252, "date_str": "07.12.2019"}, {"username": "mike_tcibin", "timestamp": 1575705780, "date_str": "07.12.2019"}, {"username": "orlov_v.trainer", "timestamp": 1575704922, "date_str": "07.12.2019"}, {"username": "mm2ccee3", "timestamp": 1574823204, "date_str": "27.11.2019"}, {"username": "ivol37", "timestamp": 1574312665, "date_str": "21.11.2019"}, {"username": "nikolaysafonovkld", "timestamp": 1574271838, "date_str": "20.11.2019"}, {"username": "melnikov4389", "timestamp": 1574176808, "date_str": "19.11.2019"}, {"username": "spb.lancer.club", "timestamp": 1574135145, "date_str": "19.11.2019"}, {"username": "avtosfera_37", "timestamp": 1573993768, "date_str": "17.11.2019"}, {"username": "shashlichny.dom", "timestamp": 1573941094, "date_str": "16.11.2019"}, {"username": "film_cadr", "timestamp": 1573919406, "date_str": "16.11.2019"}, {"username": "ulia_037", "timestamp": 1573915028, "date_str": "16.11.2019"}, {"username": "aleksandr76612", "timestamp": 1573907544, "date_str": "16.11.2019"}, {"username": "lemon_boutigue", "timestamp": 1565477643, "date_str": "10.08.2019"}, {"username": "shafisahid88", "timestamp": 1558888769, "date_str": "26.05.2019"}, {"username": "doviihor", "timestamp": 1556767569, "date_str": "02.05.2019"}, {"username": "remontandotdelka", "timestamp": 1555004738, "date_str": "11.04.2019"}, {"username": "kirillsergeev805", "timestamp": 1554975175, "date_str": "11.04.2019"}, {"username": "trans_logistic37", "timestamp": 1554846720, "date_str": "09.04.2019"}];
+    const RAW_FOLLOWING = [{"username": "morozov_europaplus", "timestamp": 1798568656, "date_str": "29.12.2026", "is_mutual": false}, {"username": "dela_ogoroda22", "timestamp": 1798499750, "date_str": "28.12.2026", "is_mutual": false}, {"username": "bizsvarka", "timestamp": 1798372823, "date_str": "27.12.2026", "is_mutual": false}, {"username": "salekseeva", "timestamp": 1798220517, "date_str": "25.12.2026", "is_mutual": false}, {"username": "kir.hudinski", "timestamp": 1798148918, "date_str": "24.12.2026", "is_mutual": false}, {"username": "tayaaalin_", "timestamp": 1798134922, "date_str": "24.12.2026", "is_mutual": false}, {"username": "valya_pomoshnik", "timestamp": 1797886903, "date_str": "21.12.2026", "is_mutual": false}, {"username": "hanaki.ai", "timestamp": 1797885293, "date_str": "21.12.2026", "is_mutual": false}, {"username": "mot_defi.life_", "timestamp": 1797810530, "date_str": "20.12.2026", "is_mutual": false}, {"username": "russgamzatov", "timestamp": 1797716782, "date_str": "19.12.2026", "is_mutual": false}, {"username": "podosinnikov_vladimir", "timestamp": 1797526142, "date_str": "17.12.2026", "is_mutual": false}, {"username": "ilyas.zhan", "timestamp": 1797360776, "date_str": "15.12.2026", "is_mutual": false}, {"username": "_baengueva", "timestamp": 1797359780, "date_str": "15.12.2026", "is_mutual": false}, {"username": "dior", "timestamp": 1797101363, "date_str": "12.12.2026", "is_mutual": false}, {"username": "prada", "timestamp": 1797101352, "date_str": "12.12.2026", "is_mutual": false}, {"username": "lkly_designs", "timestamp": 1797076163, "date_str": "12.12.2026", "is_mutual": false}, {"username": "shopsnaptheory", "timestamp": 1796851056, "date_str": "09.12.2026", "is_mutual": false}, {"username": "margosha.l", "timestamp": 1796843735, "date_str": "09.12.2026", "is_mutual": false}, {"username": "mishakarant", "timestamp": 1796832914, "date_str": "09.12.2026", "is_mutual": false}, {"username": "missmargaritaz", "timestamp": 1796771895, "date_str": "08.12.2026", "is_mutual": false}, {"username": "doctor_egamberdiev", "timestamp": 1796595471, "date_str": "06.12.2026", "is_mutual": false}, {"username": "leksmotorsrus", "timestamp": 1796595277, "date_str": "06.12.2026", "is_mutual": false}, {"username": "kharchenko_roman_ii", "timestamp": 1796595268, "date_str": "06.12.2026", "is_mutual": false}, {"username": "neuroviaaa", "timestamp": 1796595203, "date_str": "06.12.2026", "is_mutual": false}, {"username": "mariyam_teacher", "timestamp": 1796593204, "date_str": "06.12.2026", "is_mutual": false}, {"username": "faraponov_andrey", "timestamp": 1796514829, "date_str": "05.12.2026", "is_mutual": false}, {"username": "tohir_altair", "timestamp": 1796488939, "date_str": "05.12.2026", "is_mutual": false}, {"username": "starcode.001", "timestamp": 1796424345, "date_str": "04.12.2026", "is_mutual": false}, {"username": "_recepty_aika_", "timestamp": 1796424339, "date_str": "04.12.2026", "is_mutual": false}, {"username": "ne_prosto_beton", "timestamp": 1796417543, "date_str": "04.12.2026", "is_mutual": false}, {"username": "neuro_teacher", "timestamp": 1796310723, "date_str": "03.12.2026", "is_mutual": false}, {"username": "pavel_spets", "timestamp": 1795799418, "date_str": "27.11.2026", "is_mutual": false}, {"username": "ukraina_gadalka777", "timestamp": 1795551098, "date_str": "24.11.2026", "is_mutual": false}, {"username": "yakitoriya_ekibastuz", "timestamp": 1795448155, "date_str": "23.11.2026", "is_mutual": false}, {"username": "uggd.rock", "timestamp": 1795415052, "date_str": "23.11.2026", "is_mutual": false}, {"username": "m_dranitsa", "timestamp": 1795378568, "date_str": "22.11.2026", "is_mutual": false}, {"username": "vvne_prizivaa", "timestamp": 1794812029, "date_str": "16.11.2026", "is_mutual": false}, {"username": "psypro100", "timestamp": 1794811357, "date_str": "16.11.2026", "is_mutual": false}, {"username": "yuriy_yuriyvich", "timestamp": 1794811314, "date_str": "16.11.2026", "is_mutual": false}, {"username": "flernuar", "timestamp": 1794806654, "date_str": "16.11.2026", "is_mutual": false}, {"username": "bibika.rus_", "timestamp": 1794766169, "date_str": "15.11.2026", "is_mutual": false}, {"username": "ann_chembers_", "timestamp": 1794044575, "date_str": "07.11.2026", "is_mutual": false}, {"username": "rush.elagin", "timestamp": 1794000355, "date_str": "06.11.2026", "is_mutual": false}, {"username": "alex_practiki", "timestamp": 1793741310, "date_str": "03.11.2026", "is_mutual": false}, {"username": "neiro.obrazoval_ich", "timestamp": 1793640012, "date_str": "02.11.2026", "is_mutual": false}, {"username": "shakirova_linara", "timestamp": 1793632139, "date_str": "02.11.2026", "is_mutual": false}, {"username": "neurozeh", "timestamp": 1793540916, "date_str": "01.11.2026", "is_mutual": false}, {"username": "maxim_vello", "timestamp": 1793449146, "date_str": "31.10.2026", "is_mutual": false}, {"username": "nemskaya21", "timestamp": 1793303092, "date_str": "29.10.2026", "is_mutual": true}, {"username": "psy_krauze", "timestamp": 1792971828, "date_str": "25.10.2026", "is_mutual": false}, {"username": "slavic_neuroart", "timestamp": 1792971776, "date_str": "25.10.2026", "is_mutual": false}, {"username": "olga_shamakhina_", "timestamp": 1792969785, "date_str": "25.10.2026", "is_mutual": false}, {"username": "nikita_bykovec", "timestamp": 1792969029, "date_str": "25.10.2026", "is_mutual": false}, {"username": "advokatgranin", "timestamp": 1792967577, "date_str": "25.10.2026", "is_mutual": false}, {"username": "mashafedotovalawyer", "timestamp": 1792967553, "date_str": "25.10.2026", "is_mutual": false}, {"username": "fatima_konova", "timestamp": 1792966912, "date_str": "25.10.2026", "is_mutual": false}, {"username": "anastariia", "timestamp": 1792966212, "date_str": "25.10.2026", "is_mutual": false}, {"username": "anny__shka", "timestamp": 1792959554, "date_str": "25.10.2026", "is_mutual": false}, {"username": "aida_ushurova", "timestamp": 1792897699, "date_str": "25.10.2026", "is_mutual": false}, {"username": "kirill.2trade", "timestamp": 1792894783, "date_str": "25.10.2026", "is_mutual": false}, {"username": "vmozhenkov", "timestamp": 1792894286, "date_str": "25.10.2026", "is_mutual": false}, {"username": "vasile_lungo", "timestamp": 1792531751, "date_str": "20.10.2026", "is_mutual": false}, {"username": "chemistryandbiology_easy", "timestamp": 1792019280, "date_str": "14.10.2026", "is_mutual": false}, {"username": "zagpro", "timestamp": 1791696696, "date_str": "11.10.2026", "is_mutual": false}, {"username": "batracho_biology", "timestamp": 1791141347, "date_str": "04.10.2026", "is_mutual": false}, {"username": "pavel_poroshin_", "timestamp": 1790800875, "date_str": "30.09.2026", "is_mutual": false}, {"username": "bondarenko_blog", "timestamp": 1789918275, "date_str": "20.09.2026", "is_mutual": false}, {"username": "mitelman_ilya", "timestamp": 1789800810, "date_str": "19.09.2026", "is_mutual": false}, {"username": "get.man_", "timestamp": 1789720091, "date_str": "18.09.2026", "is_mutual": false}, {"username": "anton_pinskiy", "timestamp": 1789715589, "date_str": "18.09.2026", "is_mutual": false}, {"username": "dan_d_interior", "timestamp": 1789624618, "date_str": "17.09.2026", "is_mutual": false}, {"username": "welichko_psy", "timestamp": 1789587665, "date_str": "16.09.2026", "is_mutual": false}, {"username": "starokorovmodel", "timestamp": 1789385155, "date_str": "14.09.2026", "is_mutual": false}, {"username": "zyrybull", "timestamp": 1789369671, "date_str": "14.09.2026", "is_mutual": false}, {"username": "berdanoff", "timestamp": 1789329062, "date_str": "13.09.2026", "is_mutual": false}, {"username": "max_noskov_official", "timestamp": 1789299128, "date_str": "13.09.2026", "is_mutual": false}, {"username": "mrs__martian", "timestamp": 1789212867, "date_str": "12.09.2026", "is_mutual": false}, {"username": "viva_la_vika", "timestamp": 1788969505, "date_str": "09.09.2026", "is_mutual": false}, {"username": "brozzmen", "timestamp": 1788791158, "date_str": "07.09.2026", "is_mutual": false}, {"username": "khokhlov_oleg", "timestamp": 1788789727, "date_str": "07.09.2026", "is_mutual": false}, {"username": "diana.breathwork", "timestamp": 1788728312, "date_str": "06.09.2026", "is_mutual": false}, {"username": "a.grishin.tyt", "timestamp": 1788614702, "date_str": "05.09.2026", "is_mutual": false}, {"username": "kuzmin_yura", "timestamp": 1788386537, "date_str": "02.09.2026", "is_mutual": false}, {"username": "modyli_torgovli", "timestamp": 1787955172, "date_str": "28.08.2026", "is_mutual": false}, {"username": "vladimir_smirn0v", "timestamp": 1787933934, "date_str": "28.08.2026", "is_mutual": false}, {"username": "ignatiev_wowee", "timestamp": 1787863997, "date_str": "27.08.2026", "is_mutual": false}, {"username": "alex0dub", "timestamp": 1787856126, "date_str": "27.08.2026", "is_mutual": false}, {"username": "varyatkina", "timestamp": 1787837031, "date_str": "27.08.2026", "is_mutual": false}, {"username": "aalebedev", "timestamp": 1787696898, "date_str": "25.08.2026", "is_mutual": false}, {"username": "ildar_shaykhutdinov", "timestamp": 1787608516, "date_str": "24.08.2026", "is_mutual": false}, {"username": "mikhail_butyugov", "timestamp": 1787608014, "date_str": "24.08.2026", "is_mutual": false}, {"username": "kalinin.brand", "timestamp": 1787508449, "date_str": "23.08.2026", "is_mutual": false}, {"username": "sergei_evseev_", "timestamp": 1787361521, "date_str": "22.08.2026", "is_mutual": false}, {"username": "daria_balabueva", "timestamp": 1787331449, "date_str": "21.08.2026", "is_mutual": false}, {"username": "arnaut.youtube", "timestamp": 1787257178, "date_str": "20.08.2026", "is_mutual": false}, {"username": "klyukin.i", "timestamp": 1787219300, "date_str": "20.08.2026", "is_mutual": false}, {"username": "grits.partners", "timestamp": 1787203901, "date_str": "20.08.2026", "is_mutual": false}, {"username": "anatoliy_wasserman", "timestamp": 1787175212, "date_str": "19.08.2026", "is_mutual": false}, {"username": "aleks_zakamaldin", "timestamp": 1787071381, "date_str": "18.08.2026", "is_mutual": false}, {"username": "romamix88", "timestamp": 1787071143, "date_str": "18.08.2026", "is_mutual": false}, {"username": "arsen_matrix", "timestamp": 1787054187, "date_str": "18.08.2026", "is_mutual": false}, {"username": "maximspiridonov", "timestamp": 1787046186, "date_str": "18.08.2026", "is_mutual": false}, {"username": "farkhod.suisse", "timestamp": 1786965364, "date_str": "17.08.2026", "is_mutual": false}, {"username": "joyful_dir", "timestamp": 1786916680, "date_str": "16.08.2026", "is_mutual": false}, {"username": "therealkiyosaki", "timestamp": 1786910773, "date_str": "16.08.2026", "is_mutual": false}, {"username": "ria_novostil", "timestamp": 1786799798, "date_str": "15.08.2026", "is_mutual": false}, {"username": "romanuk_team", "timestamp": 1786736848, "date_str": "14.08.2026", "is_mutual": false}, {"username": "sandjar.muminov", "timestamp": 1786722745, "date_str": "14.08.2026", "is_mutual": false}, {"username": "dave.grii", "timestamp": 1786683318, "date_str": "14.08.2026", "is_mutual": false}, {"username": "pivovaroff.sergey", "timestamp": 1786683040, "date_str": "14.08.2026", "is_mutual": false}, {"username": "rvershov", "timestamp": 1786565241, "date_str": "12.08.2026", "is_mutual": false}, {"username": "dolbenevsergei", "timestamp": 1786565082, "date_str": "12.08.2026", "is_mutual": false}, {"username": "ksyushafedorova", "timestamp": 1786549992, "date_str": "12.08.2026", "is_mutual": false}, {"username": "unicorn.arena", "timestamp": 1786549678, "date_str": "12.08.2026", "is_mutual": false}, {"username": "da_vi_da_vida", "timestamp": 1786403864, "date_str": "10.08.2026", "is_mutual": false}, {"username": "fedor_shr", "timestamp": 1786376247, "date_str": "10.08.2026", "is_mutual": false}, {"username": "zuck", "timestamp": 1786374086, "date_str": "10.08.2026", "is_mutual": false}, {"username": "dar.toch", "timestamp": 1786317805, "date_str": "09.08.2026", "is_mutual": false}, {"username": "galiya.miram", "timestamp": 1786255944, "date_str": "09.08.2026", "is_mutual": false}, {"username": "kudryavtsevtony", "timestamp": 1786220822, "date_str": "08.08.2026", "is_mutual": false}, {"username": "sasha.privichka", "timestamp": 1786220288, "date_str": "08.08.2026", "is_mutual": false}, {"username": "anton_titan007", "timestamp": 1786212072, "date_str": "08.08.2026", "is_mutual": false}, {"username": "rodin.invest", "timestamp": 1786174695, "date_str": "08.08.2026", "is_mutual": false}, {"username": "romanovaprof", "timestamp": 1786165777, "date_str": "08.08.2026", "is_mutual": false}, {"username": "vtsvetkoff", "timestamp": 1786087278, "date_str": "07.08.2026", "is_mutual": false}, {"username": "arsen_gamzaev_", "timestamp": 1786083112, "date_str": "07.08.2026", "is_mutual": false}, {"username": "evgenykirienko", "timestamp": 1786082881, "date_str": "07.08.2026", "is_mutual": false}, {"username": "tanya_kona", "timestamp": 1786082635, "date_str": "07.08.2026", "is_mutual": false}, {"username": "panorama_novoros", "timestamp": 1786082481, "date_str": "07.08.2026", "is_mutual": false}, {"username": "zhenya_bookstone", "timestamp": 1786082302, "date_str": "07.08.2026", "is_mutual": false}, {"username": "sergey.pivovaroff", "timestamp": 1786081903, "date_str": "07.08.2026", "is_mutual": false}, {"username": "semen_torego", "timestamp": 1786081772, "date_str": "07.08.2026", "is_mutual": false}, {"username": "eliseev.business_finance", "timestamp": 1786000702, "date_str": "06.08.2026", "is_mutual": false}, {"username": "ellenmariebennett", "timestamp": 1786000611, "date_str": "06.08.2026", "is_mutual": false}, {"username": "blogilates", "timestamp": 1786000603, "date_str": "06.08.2026", "is_mutual": false}, {"username": "tatyana_melezhnikova", "timestamp": 1785961567, "date_str": "05.08.2026", "is_mutual": false}, {"username": "galinavorozhbit", "timestamp": 1785926006, "date_str": "05.08.2026", "is_mutual": false}, {"username": "savinskiy_art", "timestamp": 1785925384, "date_str": "05.08.2026", "is_mutual": false}, {"username": "olegpetrenko", "timestamp": 1785924849, "date_str": "05.08.2026", "is_mutual": false}, {"username": "denvdov", "timestamp": 1785924682, "date_str": "05.08.2026", "is_mutual": false}, {"username": "shushenachos", "timestamp": 1785924647, "date_str": "05.08.2026", "is_mutual": false}, {"username": "erchkova_karina", "timestamp": 1785924631, "date_str": "05.08.2026", "is_mutual": false}, {"username": "lucky.znika", "timestamp": 1785924361, "date_str": "05.08.2026", "is_mutual": false}, {"username": "mike.godunov", "timestamp": 1785924152, "date_str": "05.08.2026", "is_mutual": false}, {"username": "gechba.inc", "timestamp": 1785924062, "date_str": "05.08.2026", "is_mutual": false}, {"username": "sasha_zavialov", "timestamp": 1785917400, "date_str": "05.08.2026", "is_mutual": false}, {"username": "mr.arkharov", "timestamp": 1785917325, "date_str": "05.08.2026", "is_mutual": false}, {"username": "danil.kupriyanov", "timestamp": 1785912191, "date_str": "05.08.2026", "is_mutual": false}, {"username": "robert_dorn_sochi", "timestamp": 1785912085, "date_str": "05.08.2026", "is_mutual": false}, {"username": "alexey.zhul", "timestamp": 1785912050, "date_str": "05.08.2026", "is_mutual": false}, {"username": "sasmlk", "timestamp": 1785912003, "date_str": "05.08.2026", "is_mutual": false}, {"username": "totsamyigorin", "timestamp": 1785911936, "date_str": "05.08.2026", "is_mutual": false}, {"username": "m.erukov", "timestamp": 1785911891, "date_str": "05.08.2026", "is_mutual": false}, {"username": "b_puchkov18", "timestamp": 1785911880, "date_str": "05.08.2026", "is_mutual": false}, {"username": "steputenkov_dmitry", "timestamp": 1785911452, "date_str": "05.08.2026", "is_mutual": false}, {"username": "bulat_alsynbaev", "timestamp": 1785911079, "date_str": "05.08.2026", "is_mutual": false}, {"username": "yuragoy", "timestamp": 1785911029, "date_str": "05.08.2026", "is_mutual": false}, {"username": "seller_mp", "timestamp": 1785910868, "date_str": "05.08.2026", "is_mutual": false}, {"username": "ta_samaya_rima", "timestamp": 1785909871, "date_str": "05.08.2026", "is_mutual": false}, {"username": "annenkov.nikita91", "timestamp": 1785909683, "date_str": "05.08.2026", "is_mutual": false}, {"username": "agc.nik", "timestamp": 1785909480, "date_str": "05.08.2026", "is_mutual": false}, {"username": "denis_shabaev888", "timestamp": 1785909297, "date_str": "05.08.2026", "is_mutual": false}, {"username": "sibe__ria", "timestamp": 1785909280, "date_str": "05.08.2026", "is_mutual": false}, {"username": "real_lukashenko", "timestamp": 1785909043, "date_str": "05.08.2026", "is_mutual": false}, {"username": "daniil_bashkatovv", "timestamp": 1785908902, "date_str": "05.08.2026", "is_mutual": false}, {"username": "pavelsimanov_", "timestamp": 1785875858, "date_str": "04.08.2026", "is_mutual": false}, {"username": "dimaselski", "timestamp": 1785873849, "date_str": "04.08.2026", "is_mutual": false}, {"username": "nv_sokolov_khv", "timestamp": 1785839756, "date_str": "04.08.2026", "is_mutual": false}, {"username": "javad_sensei", "timestamp": 1785828945, "date_str": "04.08.2026", "is_mutual": false}, {"username": "timurmatveev.art", "timestamp": 1785825862, "date_str": "04.08.2026", "is_mutual": false}, {"username": "ok_artem", "timestamp": 1785825635, "date_str": "04.08.2026", "is_mutual": false}, {"username": "ivan_minnikov_", "timestamp": 1785825360, "date_str": "04.08.2026", "is_mutual": false}, {"username": "nataliyadetox", "timestamp": 1785824566, "date_str": "04.08.2026", "is_mutual": false}, {"username": "gara125", "timestamp": 1785824456, "date_str": "04.08.2026", "is_mutual": false}, {"username": "mavrin79", "timestamp": 1785824364, "date_str": "04.08.2026", "is_mutual": false}, {"username": "maximilian_mikhalev", "timestamp": 1785824187, "date_str": "04.08.2026", "is_mutual": false}, {"username": "tsvetkov.ae", "timestamp": 1785814523, "date_str": "04.08.2026", "is_mutual": false}, {"username": "prod_of_god", "timestamp": 1785814410, "date_str": "04.08.2026", "is_mutual": false}, {"username": "i.katanaev", "timestamp": 1785814202, "date_str": "04.08.2026", "is_mutual": false}, {"username": "timur_zako", "timestamp": 1785813827, "date_str": "04.08.2026", "is_mutual": false}, {"username": "golovkoru", "timestamp": 1785813760, "date_str": "04.08.2026", "is_mutual": false}, {"username": "mrbtr88", "timestamp": 1785789825, "date_str": "03.08.2026", "is_mutual": false}, {"username": "grandmaster_xo", "timestamp": 1785783093, "date_str": "03.08.2026", "is_mutual": false}, {"username": "arturstoun", "timestamp": 1785782787, "date_str": "03.08.2026", "is_mutual": false}, {"username": "savely.biz", "timestamp": 1785782732, "date_str": "03.08.2026", "is_mutual": false}, {"username": "delniki.ru", "timestamp": 1785755096, "date_str": "03.08.2026", "is_mutual": false}, {"username": "indooreagle", "timestamp": 1785755048, "date_str": "03.08.2026", "is_mutual": false}, {"username": "smyshlyaev.r", "timestamp": 1785754962, "date_str": "03.08.2026", "is_mutual": false}, {"username": "4rsenty", "timestamp": 1785754947, "date_str": "03.08.2026", "is_mutual": false}, {"username": "vadim.bairamgulov", "timestamp": 1785737312, "date_str": "03.08.2026", "is_mutual": false}, {"username": "denis_md", "timestamp": 1785734652, "date_str": "03.08.2026", "is_mutual": false}, {"username": "tentz.d", "timestamp": 1785706982, "date_str": "02.08.2026", "is_mutual": false}, {"username": "bulat_mbi", "timestamp": 1785706917, "date_str": "02.08.2026", "is_mutual": false}, {"username": "d_gorbachev", "timestamp": 1785706749, "date_str": "02.08.2026", "is_mutual": false}, {"username": "pavell_safonov", "timestamp": 1785706115, "date_str": "02.08.2026", "is_mutual": false}, {"username": "antonzhelonkin", "timestamp": 1785705938, "date_str": "02.08.2026", "is_mutual": false}, {"username": "svyatoslavsokirko", "timestamp": 1785705640, "date_str": "02.08.2026", "is_mutual": false}, {"username": "uglov_den", "timestamp": 1785705497, "date_str": "02.08.2026", "is_mutual": false}, {"username": "nikita.shukov", "timestamp": 1785688248, "date_str": "02.08.2026", "is_mutual": false}, {"username": "instarding", "timestamp": 1785660816, "date_str": "02.08.2026", "is_mutual": false}, {"username": "erik_rosenfeld", "timestamp": 1785658062, "date_str": "02.08.2026", "is_mutual": false}, {"username": "tigranmeliks", "timestamp": 1785656681, "date_str": "02.08.2026", "is_mutual": false}, {"username": "aram_target", "timestamp": 1785656267, "date_str": "02.08.2026", "is_mutual": false}, {"username": "xchernovx", "timestamp": 1785656168, "date_str": "02.08.2026", "is_mutual": false}, {"username": "christian_shkryum", "timestamp": 1785655787, "date_str": "02.08.2026", "is_mutual": false}, {"username": "maxim_resonans", "timestamp": 1785655575, "date_str": "02.08.2026", "is_mutual": false}, {"username": "a.kudinov_21", "timestamp": 1785655526, "date_str": "02.08.2026", "is_mutual": false}, {"username": "protsenko_rom", "timestamp": 1785620823, "date_str": "01.08.2026", "is_mutual": false}, {"username": "_savennkov_", "timestamp": 1785620741, "date_str": "01.08.2026", "is_mutual": false}, {"username": "zenkevich", "timestamp": 1785620207, "date_str": "01.08.2026", "is_mutual": false}, {"username": "oxana_martox", "timestamp": 1785620097, "date_str": "01.08.2026", "is_mutual": false}, {"username": "german.silenko", "timestamp": 1785619960, "date_str": "01.08.2026", "is_mutual": false}, {"username": "waytoolives", "timestamp": 1785619674, "date_str": "01.08.2026", "is_mutual": false}, {"username": "gerasimovartem", "timestamp": 1785619609, "date_str": "01.08.2026", "is_mutual": false}, {"username": "vitaliy_sadetdinov", "timestamp": 1785619570, "date_str": "01.08.2026", "is_mutual": false}, {"username": "mvoronin", "timestamp": 1785577223, "date_str": "01.08.2026", "is_mutual": false}, {"username": "yu_vedu", "timestamp": 1785571901, "date_str": "01.08.2026", "is_mutual": false}, {"username": "artieskywalker", "timestamp": 1785534082, "date_str": "31.07.2026", "is_mutual": false}, {"username": "vistatsenko", "timestamp": 1785533983, "date_str": "31.07.2026", "is_mutual": false}, {"username": "bogach_ilya", "timestamp": 1785533938, "date_str": "31.07.2026", "is_mutual": false}, {"username": "ustim.us", "timestamp": 1785496481, "date_str": "31.07.2026", "is_mutual": false}, {"username": "sharafetdinov_farid", "timestamp": 1785495815, "date_str": "31.07.2026", "is_mutual": false}, {"username": "grebenuk.m", "timestamp": 1785495344, "date_str": "31.07.2026", "is_mutual": false}, {"username": "dmitry_mitkin", "timestamp": 1785495042, "date_str": "31.07.2026", "is_mutual": false}, {"username": "morozdigital", "timestamp": 1785487495, "date_str": "31.07.2026", "is_mutual": false}, {"username": "ceo.evvilife", "timestamp": 1785446538, "date_str": "30.07.2026", "is_mutual": false}, {"username": "artur.privin", "timestamp": 1785446382, "date_str": "30.07.2026", "is_mutual": false}, {"username": "antonbuevich", "timestamp": 1785446191, "date_str": "30.07.2026", "is_mutual": false}, {"username": "m.d.nikulin", "timestamp": 1785444976, "date_str": "30.07.2026", "is_mutual": false}, {"username": "denis_sharapov_26", "timestamp": 1785444610, "date_str": "30.07.2026", "is_mutual": false}, {"username": "kondrashov", "timestamp": 1785432462, "date_str": "30.07.2026", "is_mutual": false}, {"username": "grischenk.off", "timestamp": 1785431240, "date_str": "30.07.2026", "is_mutual": false}, {"username": "asadulla", "timestamp": 1785430924, "date_str": "30.07.2026", "is_mutual": false}, {"username": "edgar_hamoi", "timestamp": 1785415277, "date_str": "30.07.2026", "is_mutual": false}, {"username": "don.ozn", "timestamp": 1785393717, "date_str": "30.07.2026", "is_mutual": false}, {"username": "balah_n", "timestamp": 1785331411, "date_str": "29.07.2026", "is_mutual": false}, {"username": "ivlevilya", "timestamp": 1785330946, "date_str": "29.07.2026", "is_mutual": false}, {"username": "anaalex888", "timestamp": 1785330792, "date_str": "29.07.2026", "is_mutual": false}, {"username": "kazakova_seller", "timestamp": 1785321469, "date_str": "29.07.2026", "is_mutual": false}, {"username": "trust_logistics13", "timestamp": 1785321078, "date_str": "29.07.2026", "is_mutual": false}, {"username": "igor_nikitin_ai", "timestamp": 1785304301, "date_str": "29.07.2026", "is_mutual": false}, {"username": "gogo.brothers", "timestamp": 1785303993, "date_str": "29.07.2026", "is_mutual": false}, {"username": "bakalchuk_vladislav", "timestamp": 1785172751, "date_str": "27.07.2026", "is_mutual": false}, {"username": "volkov_wall_street", "timestamp": 1785172610, "date_str": "27.07.2026", "is_mutual": false}, {"username": "viktortsiselsky", "timestamp": 1785171345, "date_str": "27.07.2026", "is_mutual": false}, {"username": "arti.kati.katya", "timestamp": 1785169984, "date_str": "27.07.2026", "is_mutual": false}, {"username": "larina__school", "timestamp": 1785169357, "date_str": "27.07.2026", "is_mutual": false}, {"username": "velizhanini", "timestamp": 1785169214, "date_str": "27.07.2026", "is_mutual": false}, {"username": "albert.galimov_", "timestamp": 1785160632, "date_str": "27.07.2026", "is_mutual": false}, {"username": "byannamo", "timestamp": 1785153711, "date_str": "27.07.2026", "is_mutual": false}, {"username": "land_blog", "timestamp": 1785150267, "date_str": "27.07.2026", "is_mutual": false}, {"username": "zh_zhdanovich", "timestamp": 1785091390, "date_str": "26.07.2026", "is_mutual": false}, {"username": "maksym.bh", "timestamp": 1785087360, "date_str": "26.07.2026", "is_mutual": false}, {"username": "borzaaya", "timestamp": 1785078084, "date_str": "26.07.2026", "is_mutual": false}, {"username": "alena.kira", "timestamp": 1785077958, "date_str": "26.07.2026", "is_mutual": false}, {"username": "maximsafari", "timestamp": 1785076295, "date_str": "26.07.2026", "is_mutual": false}, {"username": "maxim_popov_official", "timestamp": 1785075697, "date_str": "26.07.2026", "is_mutual": false}, {"username": "perkov.aa", "timestamp": 1785066625, "date_str": "26.07.2026", "is_mutual": false}, {"username": "danis_zak", "timestamp": 1785051871, "date_str": "26.07.2026", "is_mutual": false}, {"username": "alexyanovsky", "timestamp": 1785051823, "date_str": "26.07.2026", "is_mutual": false}, {"username": "varlam.maks", "timestamp": 1785051110, "date_str": "26.07.2026", "is_mutual": false}, {"username": "vivian_vita", "timestamp": 1785050164, "date_str": "26.07.2026", "is_mutual": false}, {"username": "ninabuko", "timestamp": 1785016077, "date_str": "25.07.2026", "is_mutual": false}, {"username": "history_of_the_world_12", "timestamp": 1785015005, "date_str": "25.07.2026", "is_mutual": false}, {"username": "artem_bukhonin", "timestamp": 1785002174, "date_str": "25.07.2026", "is_mutual": false}, {"username": "ilyabulichev", "timestamp": 1785001542, "date_str": "25.07.2026", "is_mutual": false}, {"username": "nastasiia.a", "timestamp": 1785000480, "date_str": "25.07.2026", "is_mutual": false}, {"username": "tagir.podcast", "timestamp": 1784998340, "date_str": "25.07.2026", "is_mutual": false}, {"username": "elena_mixit", "timestamp": 1784996148, "date_str": "25.07.2026", "is_mutual": false}, {"username": "nadezhnyy", "timestamp": 1784789579, "date_str": "23.07.2026", "is_mutual": false}, {"username": "irina_manets", "timestamp": 1784669412, "date_str": "21.07.2026", "is_mutual": false}, {"username": "anton.karotki", "timestamp": 1784669160, "date_str": "21.07.2026", "is_mutual": false}, {"username": "mihkaboss", "timestamp": 1784665543, "date_str": "21.07.2026", "is_mutual": false}, {"username": "m_zhitar", "timestamp": 1784656240, "date_str": "21.07.2026", "is_mutual": false}, {"username": "berenberrrg", "timestamp": 1784656034, "date_str": "21.07.2026", "is_mutual": false}, {"username": "babich_rn", "timestamp": 1784648450, "date_str": "21.07.2026", "is_mutual": false}, {"username": "thevorontsov", "timestamp": 1784624309, "date_str": "21.07.2026", "is_mutual": false}, {"username": "pavel_andreev_business", "timestamp": 1784494783, "date_str": "19.07.2026", "is_mutual": false}, {"username": "thealexantonov", "timestamp": 1784494343, "date_str": "19.07.2026", "is_mutual": false}, {"username": "greyzoneanalytics", "timestamp": 1784487947, "date_str": "19.07.2026", "is_mutual": false}, {"username": "no.drama.taya", "timestamp": 1784465376, "date_str": "19.07.2026", "is_mutual": false}, {"username": "maximtkachuk_", "timestamp": 1784460013, "date_str": "19.07.2026", "is_mutual": false}, {"username": "wrest_116", "timestamp": 1784459307, "date_str": "19.07.2026", "is_mutual": false}, {"username": "makarov.ant", "timestamp": 1784458751, "date_str": "19.07.2026", "is_mutual": false}, {"username": "vlad.bermuda", "timestamp": 1784399480, "date_str": "18.07.2026", "is_mutual": false}, {"username": "artemkey_new", "timestamp": 1784396459, "date_str": "18.07.2026", "is_mutual": false}, {"username": "korneyev_d", "timestamp": 1784394974, "date_str": "18.07.2026", "is_mutual": false}, {"username": "timurmakhmudi", "timestamp": 1784394883, "date_str": "18.07.2026", "is_mutual": false}, {"username": "predprinimateli.gorki", "timestamp": 1784392966, "date_str": "18.07.2026", "is_mutual": false}, {"username": "katyaa_golden", "timestamp": 1784376269, "date_str": "18.07.2026", "is_mutual": false}, {"username": "mark_frenkelshtein", "timestamp": 1784360308, "date_str": "18.07.2026", "is_mutual": true}, {"username": "rakhima.turgunova", "timestamp": 1784357295, "date_str": "18.07.2026", "is_mutual": false}, {"username": "martishaaaaa.a", "timestamp": 1784325021, "date_str": "17.07.2026", "is_mutual": false}, {"username": "don.mik89", "timestamp": 1784323798, "date_str": "17.07.2026", "is_mutual": false}, {"username": "imkirilltsay", "timestamp": 1784323192, "date_str": "17.07.2026", "is_mutual": false}, {"username": "madina.binazar", "timestamp": 1784313635, "date_str": "17.07.2026", "is_mutual": false}, {"username": "travkin_av", "timestamp": 1784313528, "date_str": "17.07.2026", "is_mutual": false}, {"username": "leonid_levrana", "timestamp": 1784306607, "date_str": "17.07.2026", "is_mutual": false}, {"username": "denis_kravtsov_12", "timestamp": 1784296387, "date_str": "17.07.2026", "is_mutual": false}, {"username": "rybin.1", "timestamp": 1784296045, "date_str": "17.07.2026", "is_mutual": false}, {"username": "sergei_kochevnik", "timestamp": 1784229719, "date_str": "16.07.2026", "is_mutual": false}, {"username": "georgiy_gs", "timestamp": 1784227651, "date_str": "16.07.2026", "is_mutual": false}, {"username": "artur_dariets", "timestamp": 1784189496, "date_str": "16.07.2026", "is_mutual": false}, {"username": "haidukovaalena", "timestamp": 1784066957, "date_str": "14.07.2026", "is_mutual": false}, {"username": "valpamaximwork", "timestamp": 1784042714, "date_str": "14.07.2026", "is_mutual": false}, {"username": "maxim_artsinovich", "timestamp": 1784042599, "date_str": "14.07.2026", "is_mutual": false}, {"username": "sergeysamorodov", "timestamp": 1784041876, "date_str": "14.07.2026", "is_mutual": false}, {"username": "imanov_gusein", "timestamp": 1784020831, "date_str": "14.07.2026", "is_mutual": false}, {"username": "nogotkov", "timestamp": 1783970680, "date_str": "13.07.2026", "is_mutual": false}, {"username": "nmiac1", "timestamp": 1783970470, "date_str": "13.07.2026", "is_mutual": false}, {"username": "alexey__lvanov", "timestamp": 1783969304, "date_str": "13.07.2026", "is_mutual": false}, {"username": "antonkic", "timestamp": 1783969179, "date_str": "13.07.2026", "is_mutual": false}, {"username": "osnovateli.media", "timestamp": 1783960478, "date_str": "13.07.2026", "is_mutual": false}, {"username": "igor_sakhno911", "timestamp": 1783919702, "date_str": "13.07.2026", "is_mutual": false}, {"username": "asker.nabitov", "timestamp": 1783782928, "date_str": "11.07.2026", "is_mutual": false}, {"username": "topmike.us", "timestamp": 1783782590, "date_str": "11.07.2026", "is_mutual": false}, {"username": "a.m1ronov", "timestamp": 1783757040, "date_str": "11.07.2026", "is_mutual": false}, {"username": "ralkaizeranna", "timestamp": 1783749377, "date_str": "11.07.2026", "is_mutual": false}, {"username": "danil.china", "timestamp": 1783718205, "date_str": "10.07.2026", "is_mutual": false}, {"username": "trr_profit", "timestamp": 1783713921, "date_str": "10.07.2026", "is_mutual": false}, {"username": "seran_andrey", "timestamp": 1783639875, "date_str": "09.07.2026", "is_mutual": false}, {"username": "feya.ferii", "timestamp": 1783639418, "date_str": "09.07.2026", "is_mutual": false}, {"username": "anarbachoo", "timestamp": 1783594341, "date_str": "09.07.2026", "is_mutual": false}, {"username": "musin.ii", "timestamp": 1783540453, "date_str": "08.07.2026", "is_mutual": false}, {"username": "kacura.marketing", "timestamp": 1783430036, "date_str": "07.07.2026", "is_mutual": false}, {"username": "andydzhel", "timestamp": 1783376869, "date_str": "06.07.2026", "is_mutual": false}, {"username": "lina_shvec", "timestamp": 1783369549, "date_str": "06.07.2026", "is_mutual": false}, {"username": "lyakhdesign", "timestamp": 1783368191, "date_str": "06.07.2026", "is_mutual": false}, {"username": "kirill.rylovv", "timestamp": 1783368034, "date_str": "06.07.2026", "is_mutual": false}, {"username": "maksim.sidenkov", "timestamp": 1783339526, "date_str": "06.07.2026", "is_mutual": false}, {"username": "miloe_serdechko", "timestamp": 1783286574, "date_str": "05.07.2026", "is_mutual": false}, {"username": "artem_naumov74", "timestamp": 1783286533, "date_str": "05.07.2026", "is_mutual": false}, {"username": "pavelmorozov_6", "timestamp": 1783286482, "date_str": "05.07.2026", "is_mutual": false}, {"username": "danilov_dl", "timestamp": 1783285885, "date_str": "05.07.2026", "is_mutual": false}, {"username": "oleg.bz", "timestamp": 1783285367, "date_str": "05.07.2026", "is_mutual": false}, {"username": "axnv.ru", "timestamp": 1783284949, "date_str": "05.07.2026", "is_mutual": false}, {"username": "rinataliev", "timestamp": 1783284403, "date_str": "05.07.2026", "is_mutual": false}, {"username": "nastyslaay", "timestamp": 1783284149, "date_str": "05.07.2026", "is_mutual": false}, {"username": "afanasyevnf", "timestamp": 1783284101, "date_str": "05.07.2026", "is_mutual": false}, {"username": "max_skaii", "timestamp": 1783283993, "date_str": "05.07.2026", "is_mutual": false}, {"username": "babushkin.blogger", "timestamp": 1783283977, "date_str": "05.07.2026", "is_mutual": false}, {"username": "artdym_lamonnet", "timestamp": 1783281970, "date_str": "05.07.2026", "is_mutual": false}, {"username": "orhan_saade", "timestamp": 1783281832, "date_str": "05.07.2026", "is_mutual": false}, {"username": "osso.mariia", "timestamp": 1783102394, "date_str": "03.07.2026", "is_mutual": false}, {"username": "demesick", "timestamp": 1783094549, "date_str": "03.07.2026", "is_mutual": false}, {"username": "kashapich", "timestamp": 1783094291, "date_str": "03.07.2026", "is_mutual": false}, {"username": "aik_khachaturyan", "timestamp": 1783093852, "date_str": "03.07.2026", "is_mutual": false}, {"username": "orlovdima_", "timestamp": 1783091068, "date_str": "03.07.2026", "is_mutual": false}, {"username": "sergey_mamontov", "timestamp": 1783091001, "date_str": "03.07.2026", "is_mutual": false}, {"username": "m.e.golubev", "timestamp": 1783090908, "date_str": "03.07.2026", "is_mutual": false}, {"username": "agent00m", "timestamp": 1783090667, "date_str": "03.07.2026", "is_mutual": false}, {"username": "sleep_nails", "timestamp": 1783088533, "date_str": "03.07.2026", "is_mutual": false}, {"username": "geotsugunyan", "timestamp": 1783088145, "date_str": "03.07.2026", "is_mutual": false}, {"username": "dimonwb", "timestamp": 1783087668, "date_str": "03.07.2026", "is_mutual": false}, {"username": "firsssov", "timestamp": 1783087204, "date_str": "03.07.2026", "is_mutual": false}, {"username": "vi.olkhovskaya", "timestamp": 1783035083, "date_str": "02.07.2026", "is_mutual": false}, {"username": "rodchenkod", "timestamp": 1783033596, "date_str": "02.07.2026", "is_mutual": false}, {"username": "official.streltsov", "timestamp": 1783032621, "date_str": "02.07.2026", "is_mutual": false}, {"username": "bosphorica", "timestamp": 1783012452, "date_str": "02.07.2026", "is_mutual": false}, {"username": "vyacheslav_dobrota", "timestamp": 1783009958, "date_str": "02.07.2026", "is_mutual": false}, {"username": "zhandoskalkuzov", "timestamp": 1782944060, "date_str": "01.07.2026", "is_mutual": false}, {"username": "ilkarpenko", "timestamp": 1782940249, "date_str": "01.07.2026", "is_mutual": false}, {"username": "zeusy1", "timestamp": 1782939331, "date_str": "01.07.2026", "is_mutual": false}, {"username": "goryunov_sergey", "timestamp": 1782939083, "date_str": "01.07.2026", "is_mutual": false}, {"username": "akimenkoden", "timestamp": 1782938860, "date_str": "01.07.2026", "is_mutual": false}, {"username": "alekseiledenyov", "timestamp": 1782932015, "date_str": "01.07.2026", "is_mutual": false}, {"username": "valeri_tet", "timestamp": 1782930661, "date_str": "01.07.2026", "is_mutual": false}, {"username": "vad.bold", "timestamp": 1782930379, "date_str": "01.07.2026", "is_mutual": false}, {"username": "julia_v_rk", "timestamp": 1782930131, "date_str": "01.07.2026", "is_mutual": false}, {"username": "artem_shabalin", "timestamp": 1782929584, "date_str": "01.07.2026", "is_mutual": false}, {"username": "a_kochetkova.blog", "timestamp": 1782923871, "date_str": "01.07.2026", "is_mutual": false}, {"username": "sevara_a_", "timestamp": 1782923761, "date_str": "01.07.2026", "is_mutual": false}, {"username": "chavron_oceann", "timestamp": 1782923604, "date_str": "01.07.2026", "is_mutual": false}, {"username": "maxsur", "timestamp": 1782900569, "date_str": "01.07.2026", "is_mutual": false}, {"username": "tsay.dm", "timestamp": 1782900520, "date_str": "01.07.2026", "is_mutual": false}, {"username": "findir_ramil_minnihanov", "timestamp": 1782856122, "date_str": "30.06.2026", "is_mutual": false}, {"username": "scrbrand", "timestamp": 1782855064, "date_str": "30.06.2026", "is_mutual": false}, {"username": "echernobaev", "timestamp": 1782854760, "date_str": "30.06.2026", "is_mutual": false}, {"username": "pixel_group_", "timestamp": 1782854430, "date_str": "30.06.2026", "is_mutual": false}, {"username": "govoritradik", "timestamp": 1782854401, "date_str": "30.06.2026", "is_mutual": false}, {"username": "pvz.group", "timestamp": 1782853817, "date_str": "30.06.2026", "is_mutual": false}, {"username": "anita.bold", "timestamp": 1782836943, "date_str": "30.06.2026", "is_mutual": false}, {"username": "aika_sydykova", "timestamp": 1782836518, "date_str": "30.06.2026", "is_mutual": false}, {"username": "aleksejsroslikovs", "timestamp": 1782761030, "date_str": "29.06.2026", "is_mutual": false}, {"username": "danilelmeev", "timestamp": 1782760868, "date_str": "29.06.2026", "is_mutual": false}, {"username": "sergey_degay", "timestamp": 1782598883, "date_str": "27.06.2026", "is_mutual": false}, {"username": "mingkai.business.china", "timestamp": 1782590510, "date_str": "27.06.2026", "is_mutual": false}, {"username": "dv.serov", "timestamp": 1782541588, "date_str": "27.06.2026", "is_mutual": false}, {"username": "jo_trif", "timestamp": 1782540019, "date_str": "27.06.2026", "is_mutual": false}, {"username": "artemsorokinlife", "timestamp": 1782539480, "date_str": "27.06.2026", "is_mutual": false}, {"username": "maxim.xxov", "timestamp": 1782517949, "date_str": "26.06.2026", "is_mutual": false}, {"username": "aganikian_a", "timestamp": 1782506529, "date_str": "26.06.2026", "is_mutual": false}, {"username": "kozlovskiy.artem", "timestamp": 1782464996, "date_str": "26.06.2026", "is_mutual": false}, {"username": "varlamov", "timestamp": 1782464904, "date_str": "26.06.2026", "is_mutual": false}, {"username": "china__partner", "timestamp": 1782420509, "date_str": "25.06.2026", "is_mutual": false}, {"username": "shahnazarovv", "timestamp": 1782419664, "date_str": "25.06.2026", "is_mutual": false}, {"username": "svetlana_ulika", "timestamp": 1782419192, "date_str": "25.06.2026", "is_mutual": false}, {"username": "hoodyakoff_vibes", "timestamp": 1782411546, "date_str": "25.06.2026", "is_mutual": false}, {"username": "artem.china", "timestamp": 1782394550, "date_str": "25.06.2026", "is_mutual": false}, {"username": "kristina_belonosova_fm", "timestamp": 1782394190, "date_str": "25.06.2026", "is_mutual": false}, {"username": "egovtsev_vasilii", "timestamp": 1782393993, "date_str": "25.06.2026", "is_mutual": false}, {"username": "lexa.lyamyaney", "timestamp": 1782393599, "date_str": "25.06.2026", "is_mutual": false}, {"username": "bro_zbs", "timestamp": 1782393430, "date_str": "25.06.2026", "is_mutual": false}, {"username": "ohotnikov_go", "timestamp": 1782390831, "date_str": "25.06.2026", "is_mutual": false}, {"username": "zarina_saidildina", "timestamp": 1782382579, "date_str": "25.06.2026", "is_mutual": false}, {"username": "kitaec_leha", "timestamp": 1782382472, "date_str": "25.06.2026", "is_mutual": false}, {"username": "getman.china", "timestamp": 1782379687, "date_str": "25.06.2026", "is_mutual": false}, {"username": "alisa.avalyan", "timestamp": 1782260944, "date_str": "24.06.2026", "is_mutual": false}, {"username": "real.ponama", "timestamp": 1782249437, "date_str": "23.06.2026", "is_mutual": false}, {"username": "lege_rus", "timestamp": 1782232672, "date_str": "23.06.2026", "is_mutual": false}, {"username": "andreykchina", "timestamp": 1782232341, "date_str": "23.06.2026", "is_mutual": false}, {"username": "levpetrov28", "timestamp": 1782199186, "date_str": "23.06.2026", "is_mutual": false}, {"username": "xhzsm1", "timestamp": 1782198934, "date_str": "23.06.2026", "is_mutual": false}, {"username": "aidoscope", "timestamp": 1782164571, "date_str": "22.06.2026", "is_mutual": false}, {"username": "chin_dasha", "timestamp": 1782164209, "date_str": "22.06.2026", "is_mutual": false}, {"username": "katyaa.lee", "timestamp": 1782163819, "date_str": "22.06.2026", "is_mutual": false}, {"username": "shh_shuo", "timestamp": 1782158172, "date_str": "22.06.2026", "is_mutual": false}, {"username": "solntsev.indonesia", "timestamp": 1782143610, "date_str": "22.06.2026", "is_mutual": false}, {"username": "slava_itsok", "timestamp": 1782143201, "date_str": "22.06.2026", "is_mutual": false}, {"username": "millerivanr", "timestamp": 1782141042, "date_str": "22.06.2026", "is_mutual": false}, {"username": "s.polonium", "timestamp": 1782132651, "date_str": "22.06.2026", "is_mutual": false}, {"username": "dashalozovskaya", "timestamp": 1782087733, "date_str": "22.06.2026", "is_mutual": false}, {"username": "s_upitera", "timestamp": 1782087669, "date_str": "22.06.2026", "is_mutual": false}, {"username": "b2.prato", "timestamp": 1782087630, "date_str": "22.06.2026", "is_mutual": false}, {"username": "yermek_kazaxstan", "timestamp": 1782086116, "date_str": "21.06.2026", "is_mutual": false}, {"username": "yury_semenoff", "timestamp": 1782086058, "date_str": "21.06.2026", "is_mutual": false}, {"username": "an_ev_se", "timestamp": 1782058182, "date_str": "21.06.2026", "is_mutual": false}, {"username": "korovkin_y", "timestamp": 1782053062, "date_str": "21.06.2026", "is_mutual": false}, {"username": "_arefyev_", "timestamp": 1781976772, "date_str": "20.06.2026", "is_mutual": false}, {"username": "mikepezz.official", "timestamp": 1781976352, "date_str": "20.06.2026", "is_mutual": false}, {"username": "hariton_vladimir88", "timestamp": 1781914280, "date_str": "20.06.2026", "is_mutual": false}, {"username": "alex_potapov88", "timestamp": 1781827962, "date_str": "19.06.2026", "is_mutual": false}, {"username": "s.brwnie", "timestamp": 1781827583, "date_str": "19.06.2026", "is_mutual": false}, {"username": "tot_samy_pablo", "timestamp": 1781818736, "date_str": "18.06.2026", "is_mutual": false}, {"username": "fro.lov.n", "timestamp": 1781818665, "date_str": "18.06.2026", "is_mutual": false}, {"username": "zamorshchikova_n", "timestamp": 1781784564, "date_str": "18.06.2026", "is_mutual": false}, {"username": "renatkhabutdinov", "timestamp": 1781774827, "date_str": "18.06.2026", "is_mutual": false}, {"username": "jiayu.international", "timestamp": 1781768413, "date_str": "18.06.2026", "is_mutual": false}, {"username": "fedotov_dm1triy", "timestamp": 1781737967, "date_str": "17.06.2026", "is_mutual": false}, {"username": "ivankurilenko_", "timestamp": 1781728391, "date_str": "17.06.2026", "is_mutual": false}, {"username": "kodzoev.bogdan", "timestamp": 1781728323, "date_str": "17.06.2026", "is_mutual": false}, {"username": "bogdankodzoev", "timestamp": 1781728311, "date_str": "17.06.2026", "is_mutual": false}, {"username": "litvak_pavel", "timestamp": 1781727886, "date_str": "17.06.2026", "is_mutual": false}, {"username": "irakliy_arobelidze", "timestamp": 1781727759, "date_str": "17.06.2026", "is_mutual": false}, {"username": "amik.grigoryan", "timestamp": 1781727241, "date_str": "17.06.2026", "is_mutual": false}, {"username": "alexanderatamanskiy", "timestamp": 1781727048, "date_str": "17.06.2026", "is_mutual": false}, {"username": "top_boris", "timestamp": 1781726652, "date_str": "17.06.2026", "is_mutual": false}, {"username": "gumerovme", "timestamp": 1781726017, "date_str": "17.06.2026", "is_mutual": false}, {"username": "nikolaev_dimitry", "timestamp": 1781725972, "date_str": "17.06.2026", "is_mutual": false}, {"username": "inna_marchenkooo", "timestamp": 1781725718, "date_str": "17.06.2026", "is_mutual": false}, {"username": "sokolova_marketing_", "timestamp": 1781725302, "date_str": "17.06.2026", "is_mutual": false}, {"username": "tarasova_surdina", "timestamp": 1781725201, "date_str": "17.06.2026", "is_mutual": false}, {"username": "bab.natash", "timestamp": 1781725097, "date_str": "17.06.2026", "is_mutual": false}, {"username": "lana.wanname", "timestamp": 1781625753, "date_str": "16.06.2026", "is_mutual": false}, {"username": "shakhmatki", "timestamp": 1781625383, "date_str": "16.06.2026", "is_mutual": false}, {"username": "aldatpa.kz", "timestamp": 1781624874, "date_str": "16.06.2026", "is_mutual": false}, {"username": "bravo.konstantin", "timestamp": 1781575579, "date_str": "16.06.2026", "is_mutual": false}, {"username": "daria.moskovskayaa", "timestamp": 1781574806, "date_str": "16.06.2026", "is_mutual": false}, {"username": "birco.brand", "timestamp": 1781574785, "date_str": "16.06.2026", "is_mutual": false}, {"username": "perfilev", "timestamp": 1781574342, "date_str": "16.06.2026", "is_mutual": false}, {"username": "julia_basy", "timestamp": 1781573725, "date_str": "16.06.2026", "is_mutual": false}, {"username": "posinator_", "timestamp": 1781573540, "date_str": "16.06.2026", "is_mutual": false}, {"username": "trezvyi_businessmen", "timestamp": 1781572483, "date_str": "16.06.2026", "is_mutual": false}, {"username": "aryunabaldanova", "timestamp": 1781551933, "date_str": "15.06.2026", "is_mutual": false}, {"username": "director_vendinga", "timestamp": 1781551363, "date_str": "15.06.2026", "is_mutual": false}, {"username": "maschenokmp", "timestamp": 1781493901, "date_str": "15.06.2026", "is_mutual": false}, {"username": "ammosow", "timestamp": 1781477628, "date_str": "14.06.2026", "is_mutual": false}, {"username": "seregamexnin", "timestamp": 1781477412, "date_str": "14.06.2026", "is_mutual": false}, {"username": "chek.kz", "timestamp": 1781475709, "date_str": "14.06.2026", "is_mutual": false}, {"username": "andreevdenis_", "timestamp": 1781474238, "date_str": "14.06.2026", "is_mutual": false}, {"username": "valery.glushkov", "timestamp": 1781471340, "date_str": "14.06.2026", "is_mutual": false}, {"username": "kuzznev", "timestamp": 1781471110, "date_str": "14.06.2026", "is_mutual": false}, {"username": "zverev.oleg", "timestamp": 1781471012, "date_str": "14.06.2026", "is_mutual": false}, {"username": "stanislav.rish", "timestamp": 1781459633, "date_str": "14.06.2026", "is_mutual": false}, {"username": "nakaeva_irina", "timestamp": 1781459483, "date_str": "14.06.2026", "is_mutual": false}, {"username": "kirillpeskov", "timestamp": 1781427799, "date_str": "14.06.2026", "is_mutual": false}, {"username": "evgenii.co", "timestamp": 1781391156, "date_str": "13.06.2026", "is_mutual": false}, {"username": "andrey.digital", "timestamp": 1781390765, "date_str": "13.06.2026", "is_mutual": false}, {"username": "xatit_lena", "timestamp": 1781390558, "date_str": "13.06.2026", "is_mutual": false}, {"username": "vuk_varagich", "timestamp": 1781354146, "date_str": "13.06.2026", "is_mutual": false}, {"username": "andreykazaryan_life", "timestamp": 1781353524, "date_str": "13.06.2026", "is_mutual": false}, {"username": "namoivzglyad", "timestamp": 1781353240, "date_str": "13.06.2026", "is_mutual": false}, {"username": "stasya_klementeva", "timestamp": 1781352340, "date_str": "13.06.2026", "is_mutual": false}, {"username": "masorin.m", "timestamp": 1781351320, "date_str": "13.06.2026", "is_mutual": false}, {"username": "emil.corp", "timestamp": 1781351146, "date_str": "13.06.2026", "is_mutual": false}, {"username": "kulsum.china", "timestamp": 1781312316, "date_str": "13.06.2026", "is_mutual": false}, {"username": "evgeniya_sirenko", "timestamp": 1781310043, "date_str": "13.06.2026", "is_mutual": false}, {"username": "tatiana.bratsun", "timestamp": 1781302908, "date_str": "12.06.2026", "is_mutual": false}, {"username": "elen_iro", "timestamp": 1781302761, "date_str": "12.06.2026", "is_mutual": false}, {"username": "yulia_narabote", "timestamp": 1781301955, "date_str": "12.06.2026", "is_mutual": false}, {"username": "anna_tarasova_g", "timestamp": 1781301930, "date_str": "12.06.2026", "is_mutual": false}, {"username": "py6axa_", "timestamp": 1781301623, "date_str": "12.06.2026", "is_mutual": false}, {"username": "maks_filantrop", "timestamp": 1781275393, "date_str": "12.06.2026", "is_mutual": false}, {"username": "borisenkojv", "timestamp": 1781263056, "date_str": "12.06.2026", "is_mutual": false}, {"username": "r.o.m.k.o.l.a", "timestamp": 1781262792, "date_str": "12.06.2026", "is_mutual": false}, {"username": "fitnessmarina", "timestamp": 1781235449, "date_str": "12.06.2026", "is_mutual": false}, {"username": "fedotov.a.w", "timestamp": 1781234868, "date_str": "12.06.2026", "is_mutual": false}, {"username": "olgapereka", "timestamp": 1781221802, "date_str": "11.06.2026", "is_mutual": false}, {"username": "nalogi_angel", "timestamp": 1781221626, "date_str": "11.06.2026", "is_mutual": false}, {"username": "violetta__stekliannikova", "timestamp": 1781220231, "date_str": "11.06.2026", "is_mutual": false}, {"username": "faisomlab", "timestamp": 1781125139, "date_str": "10.06.2026", "is_mutual": false}, {"username": "gregoryvilenskiy", "timestamp": 1781124969, "date_str": "10.06.2026", "is_mutual": false}, {"username": "avetov", "timestamp": 1781124524, "date_str": "10.06.2026", "is_mutual": false}, {"username": "evelson.anton", "timestamp": 1781105066, "date_str": "10.06.2026", "is_mutual": false}, {"username": "paritet.78", "timestamp": 1781052234, "date_str": "10.06.2026", "is_mutual": false}, {"username": "thomaskralowru", "timestamp": 1781051425, "date_str": "10.06.2026", "is_mutual": false}, {"username": "mkulezin", "timestamp": 1781045931, "date_str": "09.06.2026", "is_mutual": false}, {"username": "rebrova1987", "timestamp": 1780956255, "date_str": "08.06.2026", "is_mutual": false}, {"username": "dolgov", "timestamp": 1780954331, "date_str": "08.06.2026", "is_mutual": false}, {"username": "ii_bond", "timestamp": 1780953398, "date_str": "08.06.2026", "is_mutual": false}, {"username": "pavel.yupin", "timestamp": 1780762748, "date_str": "06.06.2026", "is_mutual": false}, {"username": "potatuev.p", "timestamp": 1780749920, "date_str": "06.06.2026", "is_mutual": false}, {"username": "vladimir_krainev", "timestamp": 1780749657, "date_str": "06.06.2026", "is_mutual": false}, {"username": "crimeanmasha", "timestamp": 1780729659, "date_str": "06.06.2026", "is_mutual": false}, {"username": "artemiy.miller", "timestamp": 1780388752, "date_str": "02.06.2026", "is_mutual": false}, {"username": "olegyancevich", "timestamp": 1780349003, "date_str": "01.06.2026", "is_mutual": false}, {"username": "zhavoronkov.ks", "timestamp": 1780346731, "date_str": "01.06.2026", "is_mutual": false}, {"username": "vladimirchallenger", "timestamp": 1780268638, "date_str": "31.05.2026", "is_mutual": false}, {"username": "epustovaya", "timestamp": 1780264231, "date_str": "31.05.2026", "is_mutual": false}, {"username": "reprintseva_", "timestamp": 1780175151, "date_str": "30.05.2026", "is_mutual": false}, {"username": "pavelgitelman", "timestamp": 1780174554, "date_str": "30.05.2026", "is_mutual": false}, {"username": "nadiushakochina", "timestamp": 1780174255, "date_str": "30.05.2026", "is_mutual": false}, {"username": "polagushin", "timestamp": 1780173615, "date_str": "30.05.2026", "is_mutual": false}, {"username": "chernov_creator", "timestamp": 1780162998, "date_str": "30.05.2026", "is_mutual": false}, {"username": "iam.lidam", "timestamp": 1780091016, "date_str": "29.05.2026", "is_mutual": false}, {"username": "sewing.man", "timestamp": 1780061130, "date_str": "29.05.2026", "is_mutual": false}, {"username": "systembiz.kz", "timestamp": 1779994001, "date_str": "28.05.2026", "is_mutual": false}, {"username": "ola.amirova", "timestamp": 1779992267, "date_str": "28.05.2026", "is_mutual": false}, {"username": "arlen.kitaist", "timestamp": 1779991840, "date_str": "28.05.2026", "is_mutual": false}, {"username": "anastasimiz", "timestamp": 1779983357, "date_str": "28.05.2026", "is_mutual": false}, {"username": "serebro_kubachi_777", "timestamp": 1779983250, "date_str": "28.05.2026", "is_mutual": false}, {"username": "radmiraradost", "timestamp": 1779982914, "date_str": "28.05.2026", "is_mutual": false}, {"username": "postelniak_daria", "timestamp": 1779981373, "date_str": "28.05.2026", "is_mutual": false}, {"username": "mulyuk.murahas", "timestamp": 1779980321, "date_str": "28.05.2026", "is_mutual": false}, {"username": "chernax.x", "timestamp": 1779979638, "date_str": "28.05.2026", "is_mutual": false}, {"username": "alex_avirona", "timestamp": 1779978872, "date_str": "28.05.2026", "is_mutual": false}, {"username": "olga.brera.official", "timestamp": 1779978230, "date_str": "28.05.2026", "is_mutual": false}, {"username": "akimov.marketing", "timestamp": 1779958467, "date_str": "28.05.2026", "is_mutual": false}, {"username": "lomyga", "timestamp": 1779808192, "date_str": "26.05.2026", "is_mutual": false}, {"username": "igor.shanchenko", "timestamp": 1779808128, "date_str": "26.05.2026", "is_mutual": false}, {"username": "all4rc", "timestamp": 1779798693, "date_str": "26.05.2026", "is_mutual": false}, {"username": "fridrikh_alexandra", "timestamp": 1779798524, "date_str": "26.05.2026", "is_mutual": false}, {"username": "hi.nataly", "timestamp": 1779797057, "date_str": "26.05.2026", "is_mutual": false}, {"username": "artur_voloshin", "timestamp": 1779796893, "date_str": "26.05.2026", "is_mutual": false}, {"username": "asmik_official", "timestamp": 1779790353, "date_str": "26.05.2026", "is_mutual": false}, {"username": "shishi_julia", "timestamp": 1779789614, "date_str": "26.05.2026", "is_mutual": false}, {"username": "sergiv_efko", "timestamp": 1779741293, "date_str": "25.05.2026", "is_mutual": false}, {"username": "stepan_sherstnev", "timestamp": 1779740962, "date_str": "25.05.2026", "is_mutual": false}, {"username": "kofeinikov", "timestamp": 1779737575, "date_str": "25.05.2026", "is_mutual": false}, {"username": "sewing.mantwo", "timestamp": 1779737408, "date_str": "25.05.2026", "is_mutual": false}, {"username": "mihailgrachev", "timestamp": 1779737068, "date_str": "25.05.2026", "is_mutual": false}, {"username": "sevriukov_vn", "timestamp": 1779730589, "date_str": "25.05.2026", "is_mutual": false}, {"username": "jora.waltz", "timestamp": 1779729987, "date_str": "25.05.2026", "is_mutual": false}, {"username": "diplomant", "timestamp": 1779729697, "date_str": "25.05.2026", "is_mutual": false}, {"username": "serial_producer", "timestamp": 1779726469, "date_str": "25.05.2026", "is_mutual": false}, {"username": "misha_kamaaaa", "timestamp": 1772433682, "date_str": "02.03.2026", "is_mutual": true}, {"username": "ivan_kenzo", "timestamp": 1772366120, "date_str": "01.03.2026", "is_mutual": false}, {"username": "zitizizizi222", "timestamp": 1694255236, "date_str": "09.09.2023", "is_mutual": true}, {"username": "imgmodels.development.jenirose", "timestamp": 1674968568, "date_str": "29.01.2023", "is_mutual": false}, {"username": "valentinsafin", "timestamp": 1674803695, "date_str": "27.01.2023", "is_mutual": false}, {"username": "businessman_inc", "timestamp": 1673946634, "date_str": "17.01.2023", "is_mutual": false}, {"username": "__deleted__bhiebefcbhcfciahc", "timestamp": 1659203186, "date_str": "30.07.2022", "is_mutual": false}, {"username": "difmov", "timestamp": 1658812479, "date_str": "26.07.2022", "is_mutual": false}, {"username": "josefinehjscloset", "timestamp": 1651988049, "date_str": "08.05.2022", "is_mutual": false}, {"username": "al_telepnev_", "timestamp": 1650600389, "date_str": "22.04.2022", "is_mutual": false}, {"username": "mszabelin", "timestamp": 1649910063, "date_str": "14.04.2022", "is_mutual": false}, {"username": "kirya.papyrus", "timestamp": 1649391641, "date_str": "08.04.2022", "is_mutual": false}, {"username": "lina.chizh", "timestamp": 1648885094, "date_str": "02.04.2022", "is_mutual": false}, {"username": "simargl_ns", "timestamp": 1646368523, "date_str": "04.03.2022", "is_mutual": true}, {"username": "princess_adeline2019", "timestamp": 1644006434, "date_str": "04.02.2022", "is_mutual": false}, {"username": "azaminodaminov", "timestamp": 1643694602, "date_str": "01.02.2022", "is_mutual": false}, {"username": "saidmurod_davlatov", "timestamp": 1643694538, "date_str": "01.02.2022", "is_mutual": false}, {"username": "emilio_chtm", "timestamp": 1642535506, "date_str": "18.01.2022", "is_mutual": false}, {"username": "_kooltaar_", "timestamp": 1637099278, "date_str": "16.11.2021", "is_mutual": true}, {"username": "o.timurovna", "timestamp": 1636581322, "date_str": "10.11.2021", "is_mutual": false}, {"username": "maxybraun", "timestamp": 1635345912, "date_str": "27.10.2021", "is_mutual": false}, {"username": "rinat.mp", "timestamp": 1635345854, "date_str": "27.10.2021", "is_mutual": false}, {"username": "daria_ecom", "timestamp": 1635337308, "date_str": "27.10.2021", "is_mutual": false}, {"username": "bilendo_billy_kumbu", "timestamp": 1632310921, "date_str": "22.09.2021", "is_mutual": false}, {"username": "pshmulev", "timestamp": 1632254625, "date_str": "21.09.2021", "is_mutual": false}, {"username": "r_broker", "timestamp": 1631466867, "date_str": "12.09.2021", "is_mutual": false}, {"username": "_teplov.d_", "timestamp": 1631436677, "date_str": "12.09.2021", "is_mutual": false}, {"username": "atlanty_club", "timestamp": 1631014733, "date_str": "07.09.2021", "is_mutual": false}, {"username": "gromovikov_alexey", "timestamp": 1630815343, "date_str": "05.09.2021", "is_mutual": false}, {"username": "aleksandrpage", "timestamp": 1630815227, "date_str": "05.09.2021", "is_mutual": false}, {"username": "ilyapertel", "timestamp": 1629997497, "date_str": "26.08.2021", "is_mutual": false}, {"username": "evbaby.gr", "timestamp": 1629291922, "date_str": "18.08.2021", "is_mutual": false}, {"username": "egor_evlannikov", "timestamp": 1628622877, "date_str": "10.08.2021", "is_mutual": false}, {"username": "rbc_ru", "timestamp": 1624797951, "date_str": "27.06.2021", "is_mutual": false}, {"username": "lynk_tattooart_kn", "timestamp": 1623845237, "date_str": "16.06.2021", "is_mutual": false}, {"username": "amp_art", "timestamp": 1623613901, "date_str": "13.06.2021", "is_mutual": false}, {"username": "timuragga", "timestamp": 1623469126, "date_str": "12.06.2021", "is_mutual": false}, {"username": "__deleted__bhiebeaaedjgffacj", "timestamp": 1622407878, "date_str": "30.05.2021", "is_mutual": false}, {"username": "alakin.denoff", "timestamp": 1620627435, "date_str": "10.05.2021", "is_mutual": false}, {"username": "aleksstarzh", "timestamp": 1616592379, "date_str": "24.03.2021", "is_mutual": false}, {"username": "kravets.alexandra", "timestamp": 1614877381, "date_str": "04.03.2021", "is_mutual": false}, {"username": "__deleted__bhiebeaaecgihgfge", "timestamp": 1612244510, "date_str": "02.02.2021", "is_mutual": false}, {"username": "anton_petrov_architects", "timestamp": 1605260511, "date_str": "13.11.2020", "is_mutual": false}, {"username": "polinkaaa309", "timestamp": 1602783810, "date_str": "15.10.2020", "is_mutual": false}, {"username": "kuz", "timestamp": 1600191058, "date_str": "15.09.2020", "is_mutual": false}, {"username": "v.kobilinskaya", "timestamp": 1593237062, "date_str": "27.06.2020", "is_mutual": false}, {"username": "silauma", "timestamp": 1591921421, "date_str": "12.06.2020", "is_mutual": false}, {"username": "volkov.sdv", "timestamp": 1591921407, "date_str": "12.06.2020", "is_mutual": false}, {"username": "renzhinsergei", "timestamp": 1586436788, "date_str": "09.04.2020", "is_mutual": false}, {"username": "stopcoronavirusrf", "timestamp": 1585900668, "date_str": "03.04.2020", "is_mutual": false}, {"username": "lancer.parts", "timestamp": 1585751449, "date_str": "01.04.2020", "is_mutual": true}, {"username": "lancerrazbor", "timestamp": 1585217881, "date_str": "26.03.2020", "is_mutual": false}, {"username": "paleh_habltant", "timestamp": 1581962947, "date_str": "17.02.2020", "is_mutual": true}, {"username": "romeo_gru", "timestamp": 1581962942, "date_str": "17.02.2020", "is_mutual": false}, {"username": "larizan66", "timestamp": 1581660294, "date_str": "14.02.2020", "is_mutual": false}, {"username": "mehmetdrc5858", "timestamp": 1579882628, "date_str": "24.01.2020", "is_mutual": false}, {"username": "ivanovonewsbars", "timestamp": 1579275955, "date_str": "17.01.2020", "is_mutual": false}, {"username": "rybakov_igor", "timestamp": 1579007167, "date_str": "14.01.2020", "is_mutual": false}, {"username": "andreyromanenko", "timestamp": 1578473685, "date_str": "08.01.2020", "is_mutual": false}, {"username": "mtokovinin", "timestamp": 1578472104, "date_str": "08.01.2020", "is_mutual": false}, {"username": "ibenchik", "timestamp": 1578465154, "date_str": "08.01.2020", "is_mutual": false}, {"username": "lian_rokman", "timestamp": 1578047520, "date_str": "03.01.2020", "is_mutual": false}, {"username": "andrey_burenok", "timestamp": 1577898183, "date_str": "01.01.2020", "is_mutual": false}, {"username": "dave_waiser", "timestamp": 1577897374, "date_str": "01.01.2020", "is_mutual": false}, {"username": "olenalas", "timestamp": 1577784712, "date_str": "31.12.2019", "is_mutual": true}, {"username": "isaacpintosevich", "timestamp": 1577696275, "date_str": "30.12.2019", "is_mutual": false}, {"username": "__deleted__bhiebeacdeijegced", "timestamp": 1577634320, "date_str": "29.12.2019", "is_mutual": false}, {"username": "radislavgandapas", "timestamp": 1577444631, "date_str": "27.12.2019", "is_mutual": false}, {"username": "olegtorbosov", "timestamp": 1577431345, "date_str": "27.12.2019", "is_mutual": false}, {"username": "yurydud", "timestamp": 1577168805, "date_str": "24.12.2019", "is_mutual": false}, {"username": "evgenykemerovsky", "timestamp": 1577039474, "date_str": "22.12.2019", "is_mutual": false}, {"username": "ayazshabutdinov", "timestamp": 1577017595, "date_str": "22.12.2019", "is_mutual": false}, {"username": "olegtinkov", "timestamp": 1577017576, "date_str": "22.12.2019", "is_mutual": false}, {"username": "michael_kuchment", "timestamp": 1577017565, "date_str": "22.12.2019", "is_mutual": false}, {"username": "al_technologies", "timestamp": 1577012562, "date_str": "22.12.2019", "is_mutual": false}, {"username": "nyfw", "timestamp": 1576591096, "date_str": "17.12.2019", "is_mutual": false}, {"username": "a.raginya", "timestamp": 1576061623, "date_str": "11.12.2019", "is_mutual": false}, {"username": "chernyak_yevgeny", "timestamp": 1576060355, "date_str": "11.12.2019", "is_mutual": false}, {"username": "oskar_hartmann", "timestamp": 1576060337, "date_str": "11.12.2019", "is_mutual": false}, {"username": "forbes.russia", "timestamp": 1576060333, "date_str": "11.12.2019", "is_mutual": false}, {"username": "zholdayakov_sergey", "timestamp": 1575705341, "date_str": "07.12.2019", "is_mutual": false}, {"username": "orlov_v.trainer", "timestamp": 1575704693, "date_str": "07.12.2019", "is_mutual": true}, {"username": "aniker2014", "timestamp": 1575703399, "date_str": "07.12.2019", "is_mutual": true}, {"username": "aleksandr76612", "timestamp": 1575702775, "date_str": "07.12.2019", "is_mutual": true}];
+
+    // Базовые константы
+    const INITIAL_FOLLOWING_COUNT = RAW_FOLLOWING.length; // 639
+    const INITIAL_FOLLOWERS_COUNT = RAW_FOLLOWERS.length; // 180
+    const INITIAL_MUTUAL_COUNT = RAW_FOLLOWING.filter(u => u.is_mutual).length; // 12
+    const INITIAL_NON_FOLLOWERS_COUNT = INITIAL_FOLLOWING_COUNT - INITIAL_MUTUAL_COUNT; // 627
+
+    // Ключ хранилища для отмеченных (отписанных) невзаимных аккаунтов
+    const STORAGE_KEY = 'ig_unfollowed_accounts_mashine618_v4';
+    let unfollowedSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+
+    // Текущие фильтры
+    let currentTab = 'non_followers'; // 'all_following' | 'followers' | 'mutual' | 'non_followers' | 'unfollowed'
+    let currentSort = 'newest';
+    let searchQuery = '';
+
+    function saveStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(unfollowedSet)));
+    }
+
+    // АЛГОРИТМ ПЕРЕСЧЕТА ЦИФР
+    function recalculateCounters() {
+      const processedCount = unfollowedSet.size;
+      // Каждый отмеченный пункт = минус 1 невзаимный подписчик/подписка
+      const currentNonFollowers = Math.max(0, INITIAL_NON_FOLLOWERS_COUNT - processedCount);
+      const currentFollowing = Math.max(0, INITIAL_FOLLOWING_COUNT - processedCount);
+
+      // Обновляем числа на карточках
+      document.getElementById('numFollowing').textContent = currentFollowing;
+      document.getElementById('numFollowers').textContent = INITIAL_FOLLOWERS_COUNT;
+      document.getElementById('numMutual').textContent = INITIAL_MUTUAL_COUNT;
+      document.getElementById('numNonFollowers').textContent = currentNonFollowers;
+      document.getElementById('numProcessed').textContent = processedCount;
+    }
+
+    // ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
+    function switchTab(tabKey) {
+      currentTab = tabKey;
+      document.querySelectorAll('.tab-card').forEach(card => {
+        if (card.getAttribute('data-tab') === tabKey) {
+          card.classList.add('active');
+        } else {
+          card.classList.remove('active');
+        }
+      });
+      renderList();
+    }
+
+    // СОРТИРОВКА
+    function setSort(sortKey) {
+      currentSort = sortKey;
+      document.querySelectorAll('.sort-btn').forEach(btn => {
+        if (btn.getAttribute('data-sort') === sortKey) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+      renderList();
+    }
+
+    function handleSearch() {
+      searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+      renderList();
+    }
+
+    // КЛИК ПО ЭЛЕМЕНТУ / ЧЕКБОКСУ (ОТПИСАТЬСЯ / ОТМЕНИТЬ)
+    function toggleUnfollow(username, event) {
+      if (event && event.target.closest('.open-btn')) {
+        return; // Уже обработано open-btn
+      }
+      if (unfollowedSet.has(username)) {
+        unfollowedSet.delete(username);
+      } else {
+        unfollowedSet.add(username);
+      }
+      saveStorage();
+      recalculateCounters();
+      renderList();
+    }
+
+    // КЛИК ПО КНОПКЕ "ОТКРЫТЬ"
+    function handleOpenLink(username) {
+      if (!unfollowedSet.has(username)) {
+        unfollowedSet.add(username);
+        saveStorage();
+        recalculateCounters();
+        renderList();
+      }
+    }
+
+    function resetChecks() {
+      if (confirm('Сбросить все отметки об отписке?')) {
+        unfollowedSet.clear();
+        saveStorage();
+        recalculateCounters();
+        renderList();
+      }
+    }
+
+    // ПОЛУЧЕНИЕ ДАННЫХ ДЛЯ ВЫБРАННОЙ ВКЛАДКИ
+    function getActiveDataset() {
+      let list = [];
+      let desc = '';
+
+      if (currentTab === 'all_following') {
+        // Все подписки (639)
+        list = RAW_FOLLOWING.map(x => ({ ...x, type: 'following' }));
+        desc = 'Все подписки аккаунта';
+      } else if (currentTab === 'followers') {
+        // Подписчики (180)
+        list = RAW_FOLLOWERS.map(x => ({ ...x, type: 'follower' }));
+        desc = 'Ваши подписчики (кто подписан на вас)';
+      } else if (currentTab === 'mutual') {
+        // Взаимные (12)
+        list = RAW_FOLLOWING.filter(x => x.is_mutual).map(x => ({ ...x, type: 'mutual' }));
+        desc = 'Взаимные подписки';
+      } else if (currentTab === 'non_followers') {
+        // Невзаимные, от которых еще НЕ отписались (627 - processed)
+        list = RAW_FOLLOWING.filter(x => !x.is_mutual && !unfollowedSet.has(x.username)).map(x => ({ ...x, type: 'non_follower' }));
+        desc = 'Невзаимные подписки (осталось отписаться)';
+      } else if (currentTab === 'unfollowed') {
+        // Обработано (отписались)
+        list = RAW_FOLLOWING.filter(x => unfollowedSet.has(x.username)).map(x => ({ ...x, type: 'unfollowed' }));
+        desc = 'Обработанные профили (вы от них отписались)';
+      }
+
+      // Поиск
+      if (searchQuery) {
+        list = list.filter(item => item.username.toLowerCase().includes(searchQuery));
+      }
+
+      // Сортировка
+      list.sort((a, b) => {
+        if (currentSort === 'newest') {
+          return (b.timestamp || 0) - (a.timestamp || 0);
+        } else if (currentSort === 'oldest') {
+          return (a.timestamp || 0) - (b.timestamp || 0);
+        } else if (currentSort === 'az') {
+          return a.username.localeCompare(b.username);
+        } else if (currentSort === 'za') {
+          return b.username.localeCompare(a.username);
+        }
+        return 0;
+      });
+
+      return { list, desc };
+    }
+
+    function renderList() {
+      const container = document.getElementById('userList');
+      const { list, desc } = getActiveDataset();
+
+      document.getElementById('viewTitleDesc').innerHTML = `Отображается: <strong>${desc}</strong>`;
+      document.getElementById('viewCountDesc').innerHTML = `Показано: <strong>${list.length}</strong>`;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            В этом списке сейчас нет аккаунтов (или ничего не найдено по поисковому запросу).
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        const u = item.username;
+        const isUnfollowed = unfollowedSet.has(u);
+        const dateText = item.date_str ? `Дата: ${item.date_str}` : '';
+
+        // Бейджи
+        let badgesHtml = '';
+        if (item.is_mutual) {
+          badgesHtml += '<span class="badge-pill mutual">Взаимно</span>';
+        }
+        if (isUnfollowed) {
+          badgesHtml += '<span class="badge-pill unfollowed">Отписались ✓</span>';
+        }
+
+        // Чекбокс кликабелен для отметки
+        html += `
+          <div class="user-item ${isUnfollowed ? 'is-unfollowed' : ''}" id="row-${u}" onclick="toggleUnfollow('${u}', event)">
+            <div class="user-left">
+              <span class="user-index">${i + 1}.</span>
+              <div class="custom-checkbox" title="${isUnfollowed ? 'Снять отметку отписки' : 'Отметить как отписанный'}">
+                <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+              <div class="user-info">
+                <div class="user-name-row">
+                  <a class="user-link" href="https://www.instagram.com/${u}/" target="_blank" rel="noopener noreferrer" onclick="handleOpenLink('${u}')">
+                    @${u}
+                  </a>
+                  ${badgesHtml}
+                </div>
+                ${dateText ? `<span class="user-date">${dateText}</span>` : ''}
+              </div>
+            </div>
+            <a class="open-btn" href="https://www.instagram.com/${u}/" target="_blank" rel="noopener noreferrer" onclick="handleOpenLink('${u}')">
+              Открыть ↗
+            </a>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      recalculateCounters();
+      renderList();
+    });
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72024b9ce569ce0',t:'MTc5ODYyNDI2MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72024b9ce569ce0',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
