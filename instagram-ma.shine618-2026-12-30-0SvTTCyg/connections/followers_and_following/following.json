@@ -1,6 +1,15 @@
 {
   "relationships_following": [
     {
+      "title": "morozov_europaplus",
+      "string_list_data": [
+        {
+          "href": "https://www.instagram.com/_u/morozov_europaplus",
+          "timestamp": 1798568656
+        }
+      ]
+    },
+    {
       "title": "dela_ogoroda22",
       "string_list_data": [
         {
@@ -1693,10 +1702,10 @@
       ]
     },
     {
-      "title": "vadimbayramgulov",
+      "title": "vadim.bairamgulov",
       "string_list_data": [
         {
-          "href": "https://www.instagram.com/_u/vadimbayramgulov",
+          "href": "https://www.instagram.com/_u/vadim.bairamgulov",
           "timestamp": 1785737312
         }
       ]
